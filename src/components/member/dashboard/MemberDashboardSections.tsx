@@ -276,14 +276,12 @@ function SummaryTerm({ label, value }: { label: string; value: string }) {
 export function MobileFinancialCard({
   weeklySavings,
   shareCapital,
-  welfareKitty,
   activeLoanBalance,
   outstandingTotal,
   completion,
 }: {
   weeklySavings: number;
   shareCapital: number;
-  welfareKitty: number;
   activeLoanBalance: number;
   outstandingTotal: number;
   completion: number;
@@ -300,7 +298,6 @@ export function MobileFinancialCard({
       </div>
       <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
         <MiniBankStat label="Share capital" value={money(shareCapital)} />
-        <MiniBankStat label="Welfare kitty" value={money(welfareKitty)} />
         <MiniBankStat label="Active loan" value={money(activeLoanBalance)} />
         <MiniBankStat label="Outstanding" value={money(outstandingTotal)} />
       </div>

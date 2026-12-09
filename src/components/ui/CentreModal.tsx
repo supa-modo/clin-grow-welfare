@@ -131,7 +131,8 @@ export function CentreModal({
           <div
             className="absolute inset-0 bg-slate-900/60 backdrop-blur-[2px]"
             onMouseDown={(event) => {
-              if (closeOnBackdrop && event.target === event.currentTarget) onClose();
+              if (closeOnBackdrop && event.target === event.currentTarget)
+                onClose();
             }}
           />
           <motion.section
@@ -184,7 +185,7 @@ export function CentreModal({
 
             <div
               className={clsx(
-                "min-h-0 shrink overflow-y-auto overscroll-contain px-5 py-5 scrollbar-thin sm:px-6",
+                "min-h-0 shrink overflow-y-auto overscroll-contain px-5 py-5 scrollbar-kanban  sm:px-6",
                 bodyClassName,
               )}
             >

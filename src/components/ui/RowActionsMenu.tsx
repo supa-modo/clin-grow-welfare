@@ -84,8 +84,8 @@ export function RowActionsMenu({
           setOpen((v) => !v);
         }}
         className={clsx(
-          "flex items-center justify-center hover:cursor-pointer rounded-lg text-gray-500 hover:text-gray-700 border border-gray-300 hover:bg-gray-100 transition-colors",
-          size === "sm" && "w-7 h-[1.6rem]",
+          "flex items-center justify-center hover:cursor-pointer rounded-lg text-gray-500 hover:text-gray-700 border-gray-300 hover:bg-gray-300 transition-colors",
+          size === "sm" && "w-7 h-7",
           size === "md" && "w-8 h-8",
           size === "lg" && "w-9 h-9",
           triggerClassName,
@@ -93,7 +93,8 @@ export function RowActionsMenu({
       >
         <RiMoreFill
           className={clsx(
-            size === "sm" && "w-5 h-5",
+            "w-5 h-5 rotate-90",
+            size === "sm" && "w-4 h-4",
             size === "md" && "w-5 h-5",
             size === "lg" && "w-6 h-6",
           )}
@@ -128,7 +129,7 @@ export function RowActionsMenu({
                   }
                 }}
                 className={clsx(
-                  "w-full rounded-[0.6rem] flex items-center gap-2.5 px-4 py-1.5 text-sm text-left transition-colors disabled:opacity-50 disabled:pointer-events-none",
+                  "w-full rounded-[0.6rem] flex items-center gap-2.5 px-4 py-2.5 text-xs md:text-[0.8rem] lg:text-[0.85rem] text-left transition-colors disabled:opacity-50 disabled:pointer-events-none",
                   item.variant === "danger"
                     ? "text-red-600 hover:bg-red-100"
                     : "text-gray-700 hover:bg-gray-200/80 hover:text-gray-900",

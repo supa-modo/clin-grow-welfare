@@ -1187,7 +1187,8 @@ export function useMeetingCeremony(meetingId?: string) {
       }
     }
     toastSuccess('Collection posted', `${type.replace(/_/g, ' ')} receipt was recorded.`);
-    setBusy(`collect-${meeting.id}`);
+    const fineId = defaults?.fineId ?? input.fineId;
+    setBusy(type === 'FINE_PAYMENT' && fineId ? `collect-fine-${fineId}` : `collect-${meeting.id}`);
     try {
       const session = meeting.collectionSessions?.find((row) => row.status === 'OPEN')
         ?? (await api.post(`/meetings/${meeting.id}/collections/open`)).data.session;

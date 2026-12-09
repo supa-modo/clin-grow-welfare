@@ -32,7 +32,7 @@ export function Button({
   return (
     <button
       className={clsx(
-        "inline-flex items-center justify-center gap-2 hover:cursor-pointer font-semibold transition focus:outline-none disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex items-center justify-center gap-1.5 hover:cursor-pointer font-semibold transition focus:outline-none disabled:cursor-not-allowed disabled:opacity-60",
         size === "xxs" &&
           "min-h-5 lg:min-h-6 px-3 text-[0.6rem] md:text-xs lg:text-[0.75rem]",
         size === "xs" &&

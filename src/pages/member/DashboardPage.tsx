@@ -35,6 +35,27 @@ type MemberMeeting = {
   virtualLink?: string | null;
   status: string;
 };
+type MemberFine = {
+  id: string;
+  fineType: string;
+  amount: number | string;
+  status: string;
+  reason?: string | null;
+  fineDate: string;
+  carriedForwardCopies?: Array<{ status: string }>;
+};
+const OPEN_FINE_STATUSES = new Set(["PENDING", "DEFERRED"]);
+const COVERED_COPY_STATUSES = new Set(["PENDING", "DEFERRED", "PAID", "WAIVED"]);
+
+function outstandingFines(fines: MemberFine[]) {
+  return fines.filter(
+    (fine) =>
+      OPEN_FINE_STATUSES.has(fine.status) &&
+      !(fine.carriedForwardCopies ?? []).some((copy) =>
+        COVERED_COPY_STATUSES.has(copy.status),
+      ),
+  );
+}
 const dateKey = (date: Date) =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Nairobi",
@@ -75,6 +96,13 @@ export function MemberDashboardPage() {
         throw new Error("Contribution history is unavailable");
       return result;
     },
+  });
+  const fines = useQuery({
+    ...common,
+    queryKey: ["dashboard-fines", userId],
+    queryFn: async () =>
+      (await api.get<{ fines: MemberFine[] }>("/member-portal/fines")).data
+        .fines,
   });
   const distribution = useMemberDistribution();
   const activeLoans = (loans.data ?? []).filter(
@@ -148,6 +176,11 @@ export function MemberDashboardPage() {
   );
   const greeting =
     hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const pendingFines = fines.isSuccess ? outstandingFines(fines.data ?? []) : [];
+  const pendingFineTotal = pendingFines.reduce(
+    (sum, fine) => sum + Number(fine.amount),
+    0,
+  );
   const preview =
     !distribution.isError && distribution.data?.enabled
       ? distribution.data
@@ -298,6 +331,58 @@ export function MemberDashboardPage() {
         </p>
       )}
 
+      {fines.isError ? (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+          Pending fines could not be loaded.
+          <RefreshIconButton
+            size="sm"
+            title="Try again"
+            onClick={() => void fines.refetch()}
+          />
+        </p>
+      ) : pendingFines.length > 0 ? (
+        <section
+          aria-label="Pending fines"
+          className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-amber-950 lg:text-base">
+                Pending fines
+              </h2>
+              <p className="mt-1 max-w-xl text-xs leading-5 text-amber-900 lg:text-sm">
+                These fines are still unpaid. Settle them at the next meeting.
+                Waived and cancelled fines are not included.
+              </p>
+            </div>
+            <p className="shrink-0 font-google text-lg font-extrabold text-amber-950 lg:text-xl">
+              {memberMoney(pendingFineTotal)}
+            </p>
+          </div>
+          <ul className="mt-3 divide-y divide-amber-200/80">
+            {pendingFines.map((fine) => (
+              <li
+                key={fine.id}
+                className="flex items-start justify-between gap-3 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold capitalize text-slate-900">
+                    {fine.fineType.replace(/_/g, " ").toLowerCase()}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-5 text-slate-600">
+                    {memberDate(fine.fineDate)} ·{" "}
+                    {fine.status === "DEFERRED" ? "Deferred" : "Unpaid"}
+                  </p>
+                </div>
+                <p className="shrink-0 text-sm font-bold tabular-nums text-slate-950">
+                  {memberMoney(Number(fine.amount))}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <div className="overflow-hidden lg:rounded-3xl lg:border border-slate-200 lg:bg-white lg:shadow-[0_8px_32px_-24px_rgba(15,23,42,0.3)]">
         <div className="grid lg:grid-cols-[1.2fr_1fr]">
           <div className="min-w-0 border-b border-slate-200 lg:border-b-0 lg:border-r">
@@ -380,12 +465,22 @@ export function MemberDashboardPage() {
                     }
                   />
                 </div>
-                {activeLoans.length > 1 && (
-                  <p className="mt-3 text-xs text-slate-500">
-                    +{activeLoans.length - 1} more active loan
-                    {activeLoans.length > 2 ? "s" : ""} on your loans page.
-                  </p>
-                )}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  {activeLoans.length > 1 ? (
+                    <p className="text-xs text-slate-500">
+                      +{activeLoans.length - 1} more active loan
+                      {activeLoans.length > 2 ? "s" : ""} on your loans page.
+                    </p>
+                  ) : (
+                    <span />
+                  )}
+                  <Link
+                    to={`/member/loans/${primaryLoan.id}`}
+                    className="text-xs font-semibold text-secondary-700"
+                  >
+                    View loan
+                  </Link>
+                </div>
               </section>
             ) : (
               <p className="mt-3 text-xs leading-5 text-slate-600">

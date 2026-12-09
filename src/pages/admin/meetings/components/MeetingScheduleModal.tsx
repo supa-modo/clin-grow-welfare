@@ -3,7 +3,10 @@ import { FiCalendar, FiMapPin, FiPaperclip } from "react-icons/fi";
 import { Button } from "@/components/ui/Button";
 import { CentreModal } from "@/components/ui/CentreModal";
 import Input from "@/components/ui/Input";
-import { MultiFileUpload, type FileUploadItem } from "@/components/ui/MultiFileUpload";
+import {
+  MultiFileUpload,
+  type FileUploadItem,
+} from "@/components/ui/MultiFileUpload";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import Select from "@/components/ui/Select";
 import ToggleSwitch from "@/components/ui/ToggleSwitch";
@@ -11,7 +14,8 @@ import ToggleSwitch from "@/components/ui/ToggleSwitch";
 const MAX_DOCUMENTS = 6;
 const MAX_DOCUMENT_BYTES = 8 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 15 * 1024 * 1024;
-const ACCEPTED_DOCUMENTS = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.png,.jpg,.jpeg,.webp";
+const ACCEPTED_DOCUMENTS =
+  ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.png,.jpg,.jpeg,.webp";
 
 export type ScheduleForm = {
   meetingType: string;
@@ -67,7 +71,9 @@ export function MeetingScheduleModal({
   function submit() {
     const total = files.reduce((sum, file) => sum + file.size, 0);
     if (total > MAX_TOTAL_BYTES) {
-      setUploadError("These documents together are larger than 15 MB. Remove one before scheduling.");
+      setUploadError(
+        "These documents together are larger than 15 MB. Remove one before scheduling.",
+      );
       return;
     }
     setUploadError("");
@@ -79,7 +85,7 @@ export function MeetingScheduleModal({
   return (
     <CentreModal
       open={open}
-      title="Schedule meeting"
+      title="Schedule New Meeting"
       subtitle="Set the arrangements and attach anything members should read."
       size="xl"
       onClose={() => {
@@ -110,18 +116,17 @@ export function MeetingScheduleModal({
               loadingText="Scheduling..."
               onClick={submit}
             >
-              {form.notifyMembersByEmail ? "Schedule and notify" : "Schedule meeting"}
+              {form.notifyMembersByEmail
+                ? "Schedule and notify"
+                : "Schedule meeting"}
             </Button>
           </div>
         </div>
       }
     >
       <div className="space-y-5">
-        <section className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
-          <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <FiCalendar className="text-secondary-600" /> Meeting arrangements
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+        <section className="">
+          <div className="grid gap-3 sm:grid-cols-2  md:grid-cols-3">
             <Select
               label="Meeting type"
               aria-label="Meeting type"
@@ -130,10 +135,15 @@ export function MeetingScheduleModal({
                 { label: "Ordinary", value: "ORDINARY" },
                 { label: "AGM", value: "AGM" },
                 { label: "Special general", value: "SPECIAL_GENERAL" },
-                { label: "Management committee", value: "MANAGEMENT_COMMITTEE" },
+                {
+                  label: "Management committee",
+                  value: "MANAGEMENT_COMMITTEE",
+                },
               ]}
               value={form.meetingType}
-              onChange={(e) => onChange({ ...form, meetingType: e.target.value })}
+              onChange={(e) =>
+                onChange({ ...form, meetingType: e.target.value })
+              }
             />
             <Input
               label="Date and time (Nairobi)"
@@ -141,16 +151,10 @@ export function MeetingScheduleModal({
               type="datetime-local"
               disabled={busy}
               value={form.meetingDate}
-              onChange={(e) => onChange({ ...form, meetingDate: e.target.value })}
+              onChange={(e) =>
+                onChange({ ...form, meetingDate: e.target.value })
+              }
             />
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-slate-200 p-4">
-          <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <FiMapPin className="text-secondary-600" /> Location and online access
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
             <Input
               label="Venue"
               aria-label="Venue"
@@ -159,6 +163,11 @@ export function MeetingScheduleModal({
               placeholder="Meeting location"
               onChange={(e) => onChange({ ...form, venue: e.target.value })}
             />
+          </div>
+        </section>
+
+        <section className="">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Input
               label="Virtual meeting link (optional)"
               aria-label="Virtual meeting link (optional)"
@@ -166,18 +175,35 @@ export function MeetingScheduleModal({
               disabled={busy}
               value={form.virtualLink ?? ""}
               placeholder="https://meet.google.com/..."
-              onChange={(e) => onChange({ ...form, virtualLink: e.target.value })}
+              onChange={(e) =>
+                onChange({ ...form, virtualLink: e.target.value })
+              }
             />
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-green-600 bg-green-50/70 px-4">
+              <div>
+                <p className="text-sm font-semibold text-slate-800">
+                  Email the meeting notice
+                </p>
+                <p className=" text-xs leading-5 text-slate-600">
+                  Notify members via email about this meeting & its details{" "}
+                </p>
+              </div>
+              <ToggleSwitch
+                checked={form.notifyMembersByEmail}
+                onChange={(checked) =>
+                  onChange({ ...form, notifyMembersByEmail: checked })
+                }
+                variant="success"
+                title="Email members"
+              />
+            </div>
           </div>
-          <p className="mt-2 text-xs leading-5 text-slate-500">
-            The venue and online link are included in the notice sent to members.
-          </p>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 p-4">
+        <section className="">
           {editorReady ? (
             <RichTextEditor
-              label="Agenda"
+              label="Meeting Agenda"
               value={form.agenda}
               disabled={busy}
               onChange={(agenda) => onChange({ ...form, agenda })}
@@ -189,15 +215,10 @@ export function MeetingScheduleModal({
           )}
         </section>
 
-        <section className="rounded-2xl border border-slate-200 p-4">
-          <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <FiPaperclip className="text-secondary-600" /> Supporting documents
-          </div>
-          <p className="mb-4 text-xs leading-5 text-slate-500">
-            Optional. Add an agenda pack, budget, or any other file members should refer to.
-            {form.notifyMembersByEmail
-              ? " Each file is attached to the meeting email."
-              : " Turn on the email notice to attach these files to member emails."}
+        <section className="">
+          <p className="pl-2 mb-4 text-xs leading-5 text-gray-600">
+            Attach a document - an agenda pack, budget, or any other file
+            members should refer to.
           </p>
           <MultiFileUpload
             items={fileItems(files, busy)}
@@ -210,30 +231,18 @@ export function MeetingScheduleModal({
             error={uploadError}
             onSelect={(selected) => {
               setUploadError("");
-              setFiles((current) => [...current, ...selected].slice(0, MAX_DOCUMENTS));
+              setFiles((current) =>
+                [...current, ...selected].slice(0, MAX_DOCUMENTS),
+              );
             }}
             onRemove={(id) => {
               setUploadError("");
-              setFiles((current) => current.filter((_, index) => String(index) !== id));
+              setFiles((current) =>
+                current.filter((_, index) => String(index) !== id),
+              );
             }}
           />
         </section>
-
-        <div className="flex items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
-          <div>
-            <p className="text-sm font-semibold text-slate-800">Email the meeting notice</p>
-            <p className="mt-1 text-xs leading-5 text-slate-600">
-              Members receive the date, venue, online link, agenda
-              {documentCount ? `, and ${documentCount} attached document${documentCount === 1 ? "" : "s"}` : ""}.
-            </p>
-          </div>
-          <ToggleSwitch
-            checked={form.notifyMembersByEmail}
-            onChange={(checked) => onChange({ ...form, notifyMembersByEmail: checked })}
-            variant="success"
-            title="Email members"
-          />
-        </div>
       </div>
     </CentreModal>
   );

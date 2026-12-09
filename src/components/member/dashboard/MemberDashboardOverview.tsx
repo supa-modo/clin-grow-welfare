@@ -93,7 +93,7 @@ export function DashboardBalanceGrid({
   return (
     <MemberSectionCard
       title="My funds"
-      subtitle="Balances across your welfare accounts"
+      subtitle="Share capital and savings are your balance. Welfare is collected every month and is not kept for you."
     >
       <div className="space-y-2">
         <MemberFundRow
@@ -116,13 +116,13 @@ export function DashboardBalanceGrid({
         />
         <MemberFundRow
           icon={<LuShield className="h-5 w-5" />}
-          title="Welfare kitty"
+          title="Welfare this month"
           subtitle={
             welfare.arrears > 0
-              ? `${money(welfare.arrears)} in arrears`
-              : "Up to date"
+              ? "Monthly collection still due"
+              : "Collected for this month"
           }
-          amount={money(welfare.actual)}
+          amount={welfare.arrears > 0 ? money(welfare.arrears) : "Paid"}
           accent="neutral"
         />
       </div>

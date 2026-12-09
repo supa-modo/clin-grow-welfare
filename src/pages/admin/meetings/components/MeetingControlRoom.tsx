@@ -49,6 +49,7 @@ import { CloseStep } from "./steps/CloseStep";
 import { ResolutionsStep } from "./steps/ResolutionsStep";
 import { NotificationModal } from "@/components/ui/NotificationModal";
 import { MeetingDetailsModal } from "./MeetingDetailsModal";
+import { useNavigate } from "react-router-dom";
 
 type Ceremony = ReturnType<typeof useMeetingCeremony>;
 
@@ -180,7 +181,7 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
     clearPendingAction,
     runPendingAction,
   } = ceremony;
-
+  const navigate = useNavigate();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const canReschedule = hasPermission(
@@ -193,9 +194,9 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
   const m = selectedMeeting;
   if (m.status === "CANCELLED")
     return (
-      <Card className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+      <Card className="p-4 h-full flex flex-col justify-center items-center">
+        <div className="text-center ">
+          <div className="mb-4">
             <h2 className="text-base font-bold text-slate-900">
               {m.meetingNumber}
             </h2>
@@ -212,6 +213,12 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
             Meeting details
           </Button>
         </div>
+        <button
+          className="mt-4 text-sm text-blue-600 underline underline-offset-4 hover:cursor-pointer"
+          onClick={() => navigate("/dashboard/meetings")}
+        >
+          Back to meetings page
+        </button>
         <MeetingDetailsModal
           open={detailsOpen}
           meeting={m}
@@ -245,7 +252,8 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
       disabled: Boolean(busy) || !canGoToStep(tab.value, m, roster, pool),
     }));
   const setGuardedStep = (next: MeetingStep) => {
-    if (!busy && canGoToStep(next, m, roster, pool)) void setCeremonyStepWithSync(next);
+    if (!busy && canGoToStep(next, m, roster, pool))
+      void setCeremonyStepWithSync(next);
   };
   const canClose = canCloseMeeting(m, roster, pool);
   const meetingStarted = isMeetingStarted(m);
@@ -377,16 +385,7 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
                   Start meeting
                 </Button>
               ) : null}
-              {meetingStarted && m.status !== "CLOSED" ? (
-                <Button
-                  size="sm"
-                  variant="primary"
-                  disabled={false}
-                  onClick={() => setGuardedStep(continueStep)}
-                >
-                  Continue to {continueStep.replace(/_/g, " ")}
-                </Button>
-              ) : null}
+             
             </div>
           </div>
           <SegmentedTabs<MeetingStep>

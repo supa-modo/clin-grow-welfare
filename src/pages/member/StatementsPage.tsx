@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FiDownload, FiFileText } from "react-icons/fi";
-import { TbPigMoney, TbWallet } from "react-icons/tb";
+import { TbWallet } from "react-icons/tb";
 import { memberPortalApi } from "@/services/memberApi";
 import { loanApi } from "@/services/loanApi";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -74,8 +74,7 @@ export function MemberStatementsPage() {
     );
   }
 
-  const portfolioTotal =
-    balances.shareCapital + balances.weeklySavings + balances.welfareKitty;
+  const portfolioTotal = balances.shareCapital + balances.weeklySavings;
 
   return (
     <div className="space-y-6">
@@ -84,7 +83,7 @@ export function MemberStatementsPage() {
         subtitle="Download loan statements and review your savings portfolio summary"
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           label="Share capital"
           value={money(balances.shareCapital)}
@@ -98,15 +97,9 @@ export function MemberStatementsPage() {
           icon={FiFileText}
         />
         <StatCard
-          label="Welfare kitty"
-          value={money(balances.welfareKitty)}
-          subtitle="Current balance"
-          icon={TbPigMoney}
-        />
-        <StatCard
           label="Portfolio total"
           value={money(portfolioTotal)}
-          subtitle="Excludes active loan balance"
+          subtitle="Share capital and savings. Welfare is collected monthly and is not a balance"
         />
       </div>
 

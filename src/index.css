@@ -86,8 +86,8 @@ body {
   scrollbar-color: rgba(148, 163, 184, 0.9) transparent;
 }
 .scrollbar-thin::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 .scrollbar-thin::-webkit-scrollbar-button {
   display: none;
@@ -109,8 +109,8 @@ body {
   scrollbar-color: rgba(148, 163, 184, 0.75) transparent;
 }
 .scrollbar-kanban::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 12px;
+  height: 12px;
 }
 .scrollbar-kanban::-webkit-scrollbar-track {
   background: transparent;

@@ -168,7 +168,6 @@ export function MemberContributionsPage() {
   const meta = history.data?.meta ?? null;
   const loading = history.isFetching;
 
-  const totalArrears = arrears ? arrears.welfareKitty.arrears : 0;
   const shareCapital = Number(arrears?.shareCapital.actual ?? 0);
   const weeklySavings = Number(arrears?.weeklySavings.actual ?? 0);
   const portfolioTotal = shareCapital + weeklySavings;

@@ -1,13 +1,14 @@
-import { useMemo, useState } from 'react';
-import { FiCheck, FiClock, FiMail, FiPlus, FiXCircle } from 'react-icons/fi';
-import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
-import { Modal } from '@/components/ui/Modal';
-import SearchableDropdown from '@/components/ui/SearchableDropdown';
-import { DataTable, type Column } from '@/components/ui/DataTable';
-import { RowActionsMenu } from '@/components/ui/RowActionsMenu';
-import { money } from '@/pages/admin/shared/adminFormatters';
-import type { MeetingRecord, MeetingRoster } from '../../types';
+import { useMemo, useState } from "react";
+import { FiCheck, FiClock, FiMail, FiPlus, FiXCircle } from "react-icons/fi";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { Modal } from "@/components/ui/Modal";
+import SearchableDropdown from "@/components/ui/SearchableDropdown";
+import { DataTable, type Column } from "@/components/ui/DataTable";
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
+import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
+import { money } from "@/pages/admin/shared/adminFormatters";
+import type { MeetingRecord, MeetingRoster } from "../../types";
 
 type FineRow = {
   id: string;
@@ -25,18 +26,30 @@ type Props = {
   meeting: MeetingRecord;
   roster: MeetingRoster | null;
   busy: string;
-  onCollectFine: (memberId: string, fine: { id: string; amount: number }) => void;
+  onCollectFine: (
+    memberId: string,
+    fine: { id: string; amount: number },
+  ) => void;
   onNotify: (fineId: string) => void;
   onDefer: (fineId: string) => void;
   onWaive: (fineId: string, reason: string) => Promise<void>;
-  onCreateManualFine?: (input: { memberId: string; amount: number; reason: string; fineType?: string }) => void;
+  onCreateManualFine?: (input: {
+    memberId: string;
+    amount: number;
+    reason: string;
+    fineType?: string;
+  }) => void;
   mattersArisingDraft: string;
   onMattersArisingChange: (value: string) => void;
   onSaveMattersArising: () => void;
 };
 
 function isPayableFine(row: FineRow) {
-  return !row.deferredThisMeeting && (row.status === 'PENDING' || (row.carriedForward && row.status === 'DEFERRED'));
+  return (
+    !row.deferredThisMeeting &&
+    (row.status === "PENDING" ||
+      (row.carriedForward && row.status === "DEFERRED"))
+  );
 }
 
 export function FinesStep({
@@ -52,22 +65,25 @@ export function FinesStep({
   onMattersArisingChange,
   onSaveMattersArising,
 }: Props) {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
+  const [fineTab, setFineTab] = useState<"deferred" | "today">("today");
   const [waiverFine, setWaiverFine] = useState<FineRow | null>(null);
-  const [waiverReason, setWaiverReason] = useState('');
+  const [waiverReason, setWaiverReason] = useState("");
   const [showManualModal, setShowManualModal] = useState(false);
-  const [manualMemberId, setManualMemberId] = useState('');
-  const [manualAmount, setManualAmount] = useState('');
-  const [manualReason, setManualReason] = useState('');
-  const [manualFineType, setManualFineType] = useState('');
-  const blocked = !!busy || ['CLOSED', 'COMPLETED', 'CANCELLED'].includes(meeting.status);
+  const [manualMemberId, setManualMemberId] = useState("");
+  const [manualAmount, setManualAmount] = useState("");
+  const [manualReason, setManualReason] = useState("");
+  const [manualFineType, setManualFineType] = useState("");
+  const blocked =
+    !!busy || ["CLOSED", "COMPLETED", "CANCELLED"].includes(meeting.status);
   const finesLocked = Boolean(meeting.finesGeneratedAt);
 
   const memberOptions = useMemo(
-    () => (roster?.members ?? []).map((row) => ({
-      value: row.member.id,
-      label: `${row.member.membershipNumber} — ${row.member.name}`,
-    })),
+    () =>
+      (roster?.members ?? []).map((row) => ({
+        value: row.member.id,
+        label: `${row.member.membershipNumber} — ${row.member.name}`,
+      })),
     [roster],
   );
 
@@ -91,12 +107,20 @@ export function FinesStep({
     const q = search.trim().toLowerCase();
     if (!q) return rows;
     return rows.filter((r) =>
-      [r.memberName, r.membershipNumber, r.fineType].some((v) => v.toLowerCase().includes(q)),
+      [r.memberName, r.membershipNumber, r.fineType].some((v) =>
+        v.toLowerCase().includes(q),
+      ),
     );
   }, [rows, search]);
 
   const submitManualFine = () => {
-    if (!onCreateManualFine || !manualMemberId || Number(manualAmount) <= 0 || manualReason.trim().length < 3) return;
+    if (
+      !onCreateManualFine ||
+      !manualMemberId ||
+      Number(manualAmount) <= 0 ||
+      manualReason.trim().length < 3
+    )
+      return;
     onCreateManualFine({
       memberId: manualMemberId,
       amount: Number(manualAmount),
@@ -104,16 +128,16 @@ export function FinesStep({
       fineType: manualFineType.trim() || undefined,
     });
     setShowManualModal(false);
-    setManualMemberId('');
-    setManualAmount('');
-    setManualReason('');
-    setManualFineType('');
+    setManualMemberId("");
+    setManualAmount("");
+    setManualReason("");
+    setManualFineType("");
   };
 
   const columns: Column<FineRow>[] = [
     {
-      key: 'member',
-      header: 'Member',
+      key: "member",
+      header: "Member",
       render: (r) => (
         <div>
           <p className="font-semibold text-ink-900">{r.memberName}</p>
@@ -122,73 +146,92 @@ export function FinesStep({
       ),
     },
     {
-      key: 'type',
-      header: 'Fine',
+      key: "type",
+      header: "Fine",
       render: (r) => (
         <div className="flex flex-wrap items-center gap-2">
-          <span>{r.fineType.replace(/_/g, ' ')}</span>
-          {r.carriedForward ? <Badge tone="warning">Carried forward</Badge> : null}
+          <span>{r.fineType.replace(/_/g, " ")}</span>
+          {r.carriedForward ? (
+            <Badge tone="warning">Carried forward</Badge>
+          ) : null}
         </div>
       ),
     },
     {
-      key: 'amount',
-      header: 'Amount',
+      key: "amount",
+      header: "Amount",
       sortable: true,
-      sortType: 'number',
+      sortType: "number",
       sortValue: (r) => r.amount,
       render: (r) => <span className="font-semibold">{money(r.amount)}</span>,
     },
     {
-      key: 'status',
-      header: 'Status',
+      key: "status",
+      header: "Status",
       render: (r) => {
-        if (r.deferredThisMeeting) return <Badge tone="neutral">Deferred to next meeting</Badge>;
-        if (r.status === 'PAID') return <Badge tone="success">Paid</Badge>;
-        if (r.status === 'PENDING') return <Badge tone="warning">Pending</Badge>;
-        if (r.carriedForward && r.status === 'DEFERRED') return <Badge tone="warning">Deferred (due)</Badge>;
+        if (r.deferredThisMeeting)
+          return <Badge tone="neutral">Deferred to next meeting</Badge>;
+        if (r.status === "PAID") return <Badge tone="success">Paid</Badge>;
+        if (r.status === "PENDING")
+          return <Badge tone="warning">Pending</Badge>;
+        if (r.carriedForward && r.status === "DEFERRED")
+          return <Badge tone="warning">Deferred (due)</Badge>;
         return <Badge tone="neutral">{r.status}</Badge>;
       },
     },
     {
-      key: 'actions',
-      header: '',
+      key: "actions",
+      header: "",
       render: (r) => {
-        if (!['PENDING', 'DEFERRED'].includes(r.status)) return <span className="text-xs text-ink-500">—</span>;
+        if (!["PENDING", "DEFERRED"].includes(r.status))
+          return <span className="text-xs text-ink-500">—</span>;
+        const paying = busy === `collect-fine-${r.id}`;
         return (
-          <RowActionsMenu
-            ariaLabel={`Fine actions for ${r.memberName}`}
-            items={[
-              {
-                key: 'pay',
-                label: 'Mark paid',
-                icon: <FiCheck size={14} />,
-                disabled: blocked || !isPayableFine(r),
-                onClick: () => onCollectFine(r.memberId, { id: r.id, amount: r.amount }),
-              },
-              {
-                key: 'notify',
-                label: 'Email all pending fines',
-                icon: <FiMail size={14} />,
-                disabled: blocked,
-                onClick: () => onNotify(r.id),
-              },
-              {
-                key: 'defer',
-                label: 'Defer to next meeting',
-                icon: <FiClock size={14} />,
-                disabled: blocked || r.deferredThisMeeting,
-                onClick: () => onDefer(r.id),
-              },
-              {
-                key: 'waive',
-                label: 'Waive fine',
-                icon: <FiXCircle size={14} />,
-                disabled: blocked,
-                onClick: () => { setWaiverFine(r); setWaiverReason(''); },
-              },
-            ]}
-          />
+          <div className="flex items-center justify-end gap-2">
+            {isPayableFine(r) ? (
+              <Button
+                size="xs"
+                rounded="full"
+                icon={<FiCheck className="w-3.5 h-3.5" />}
+                disabled={blocked && !paying}
+                isLoading={paying}
+                onClick={() =>
+                  onCollectFine(r.memberId, { id: r.id, amount: r.amount })
+                }
+              >
+                Mark paid
+              </Button>
+            ) : null}
+            <RowActionsMenu
+              ariaLabel={`Fine actions for ${r.memberName}`}
+              items={[
+                {
+                  key: "notify",
+                  label: "Email all pending fines",
+                  icon: <FiMail size={14} />,
+                  disabled: blocked,
+                  onClick: () => onNotify(r.id),
+                },
+                {
+                  key: "defer",
+                  label: "Defer to next meeting",
+                  icon: <FiClock size={14} />,
+                  disabled: blocked || r.deferredThisMeeting,
+                  onClick: () => onDefer(r.id),
+                },
+                {
+                  key: "waive",
+                  label: "Waive fine",
+                  icon: <FiXCircle size={14} />,
+                  disabled: blocked,
+                  onClick: () => {
+                    setWaiverFine(r);
+                    setWaiverReason("");
+                  },
+                },
+              ]}
+            />
+          </div>
         );
       },
     },
@@ -200,18 +243,25 @@ export function FinesStep({
         <div>
           <p className="font-bold text-ink-900">Review and collect fines</p>
           <p className="text-sm text-ink-600">
-            Attendance fines: late {money(roster?.settings?.lateFine ?? 100)}, apology {money(roster?.settings?.absentWithApologyFine ?? 150)}, absent {money(roster?.settings?.absentWithoutApologyFine ?? 200)}. Deferred fines remain deferred as a single record until paid and can be collected here.
+            Attendance fines: late {money(roster?.settings?.lateFine ?? 100)},
+            apology {money(roster?.settings?.absentWithApologyFine ?? 150)},
+            absent {money(roster?.settings?.absentWithoutApologyFine ?? 200)}.
+            Deferred fines remain deferred as a single record until paid and can
+            be collected here.
           </p>
           {finesLocked ? (
             <p className="mt-1 text-xs font-semibold text-brand-700">
-              Attendance fines generated {new Date(meeting.finesGeneratedAt!).toLocaleString()}
+              Attendance fines generated{" "}
+              {new Date(meeting.finesGeneratedAt!).toLocaleString()}
             </p>
           ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
           {onCreateManualFine ? (
             <Button
-              variant="secondary"
+              variant="secondary2"
+              rounded="full"
+              size="sm"
               icon={<FiPlus />}
               disabled={blocked}
               onClick={() => setShowManualModal(true)}
@@ -219,44 +269,103 @@ export function FinesStep({
               Add manual fine
             </Button>
           ) : null}
-
         </div>
       </div>
 
-      {[
-        { title: 'Deferred / carried-forward fines', carried: true, empty: 'No carried-forward fines.' },
-        { title: "Today's fines", carried: false, empty: 'No fines for this meeting.' },
-      ].map((section) => (
-        <section key={section.title} className="space-y-2">
-          <h3 className="text-sm font-semibold text-ink-900">{section.title}</h3>
-          <DataTable
-            columns={columns}
-            rows={filtered.filter((row) => Boolean(row.carriedForward) === section.carried)}
-            getRowKey={(row) => row.id}
-            search={section.carried}
-            searchValue={search}
-            onSearchChange={setSearch}
-            searchPlaceholder="Search all fines by member or type"
-            emptyTitle={search ? 'No matching fines' : section.empty}
-            emptyMessage={search ? 'Try a different search.' : undefined}
-          />
-        </section>
-      ))}
+      <div className="space-y-3">
+        <SegmentedTabs
+          variant="line"
+          aria-label="Fine lists"
+          value={fineTab}
+          onChange={(next) => setFineTab(next as "deferred" | "today")}
+          tabs={[
+            {
+              value: "deferred",
+              label: "Deferred / carried-forward",
+              count: rows.filter((row) => row.carriedForward).length,
+            },
+            {
+              value: "today",
+              label: "Today's fines",
+              count: rows.filter((row) => !row.carriedForward).length,
+            },
+          ]}
+        />
+        <DataTable
+          columns={columns}
+          showAutoNumber
+          rows={filtered.filter((row) =>
+            fineTab === "deferred"
+              ? Boolean(row.carriedForward)
+              : !row.carriedForward,
+          )}
+          getRowKey={(row) => row.id}
+          search
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search fines by member or type"
+          emptyTitle={
+            search
+              ? "No matching fines"
+              : fineTab === "deferred"
+                ? "No carried-forward fines."
+                : "No fines for this meeting."
+          }
+          emptyMessage={search ? "Try a different search." : undefined}
+        />
+      </div>
 
-      <Modal open={!!waiverFine} title="Waive fine" subtitle={waiverFine ? `${waiverFine.memberName} · ${money(waiverFine.amount)}` : ''}
-        onClose={() => { if (!busy) setWaiverFine(null); }}
-        footer={<div className="flex justify-end gap-2">
-          <Button variant="secondary" disabled={!!busy} onClick={() => setWaiverFine(null)}>Cancel</Button>
-          <Button disabled={blocked || waiverReason.trim().length < 3} isLoading={busy === `fine-waive-${waiverFine?.id}`} onClick={async () => {
-            if (!waiverFine) return;
-            try { await onWaive(waiverFine.id, waiverReason.trim()); setWaiverFine(null); } catch { /* Keep the reason available for retry. */ }
-          }}>Confirm waiver</Button>
-        </div>}
+      <Modal
+        open={!!waiverFine}
+        title="Waive fine"
+        subtitle={
+          waiverFine
+            ? `${waiverFine.memberName} · ${money(waiverFine.amount)}`
+            : ""
+        }
+        onClose={() => {
+          if (!busy) setWaiverFine(null);
+        }}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="secondary"
+              disabled={!!busy}
+              onClick={() => setWaiverFine(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={blocked || waiverReason.trim().length < 3}
+              isLoading={busy === `fine-waive-${waiverFine?.id}`}
+              onClick={async () => {
+                if (!waiverFine) return;
+                try {
+                  await onWaive(waiverFine.id, waiverReason.trim());
+                  setWaiverFine(null);
+                } catch {
+                  /* Keep the reason available for retry. */
+                }
+              }}
+            >
+              Confirm waiver
+            </Button>
+          </div>
+        }
       >
-        <label className="text-sm font-medium text-ink-700">Reason for agreed waiver
-          <textarea className="mt-2 min-h-[96px] w-full rounded-lg border border-ink-200 px-3 py-2" value={waiverReason} maxLength={1000} disabled={!!busy} onChange={(event) => setWaiverReason(event.target.value)} />
+        <label className="text-sm font-medium text-ink-700">
+          Reason for agreed waiver
+          <textarea
+            className="mt-2 min-h-[96px] w-full rounded-lg border border-ink-200 px-3 py-2"
+            value={waiverReason}
+            maxLength={1000}
+            disabled={!!busy}
+            onChange={(event) => setWaiverReason(event.target.value)}
+          />
         </label>
-        <p className="mt-2 text-xs text-ink-500">The fine and waiver decision remain in the audit history.</p>
+        <p className="mt-2 text-xs text-ink-500">
+          The fine and waiver decision remain in the audit history.
+        </p>
       </Modal>
 
       <div className="rounded-xl border border-ink-200 bg-white p-4 shadow-sm">
@@ -276,7 +385,7 @@ export function FinesStep({
             size="sm"
             variant="secondary2"
             disabled={blocked || !!busy}
-            isLoading={busy === 'matters-arising'}
+            isLoading={busy === "matters-arising"}
             onClick={onSaveMattersArising}
           >
             Save matters arising
@@ -289,19 +398,29 @@ export function FinesStep({
         title="Add manual fine"
         subtitle="Record a fine introduced during the meeting (not from attendance)."
         onClose={() => setShowManualModal(false)}
-        footer={(
+        footer={
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setShowManualModal(false)}>Cancel</Button>
+            <Button
+              variant="secondary"
+              onClick={() => setShowManualModal(false)}
+            >
+              Cancel
+            </Button>
             <Button
               variant="secondary2"
-              disabled={blocked || !manualMemberId || Number(manualAmount) <= 0 || manualReason.trim().length < 3}
-              isLoading={busy === 'manual-fine'}
+              disabled={
+                blocked ||
+                !manualMemberId ||
+                Number(manualAmount) <= 0 ||
+                manualReason.trim().length < 3
+              }
+              isLoading={busy === "manual-fine"}
               onClick={submitManualFine}
             >
               Add fine
             </Button>
           </div>
-        )}
+        }
       >
         <div className="space-y-3">
           <SearchableDropdown

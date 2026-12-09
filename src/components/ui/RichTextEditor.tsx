@@ -10,7 +10,10 @@ function EditorFallback() {
   );
 }
 
-class EditorErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class EditorErrorBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -21,7 +24,8 @@ class EditorErrorBoundary extends Component<{ children: ReactNode }, { failed: b
     if (this.state.failed) {
       return (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800">
-          The agenda editor could not be opened. Close this dialog and try again.
+          The agenda editor could not be opened. Close this dialog and try
+          again.
         </p>
       );
     }
@@ -29,7 +33,13 @@ class EditorErrorBoundary extends Component<{ children: ReactNode }, { failed: b
   }
 }
 
-export function RichTextEditor(props: { value: string; onChange: (value: string) => void; label?: string; disabled?: boolean; placeholder?: string }) {
+export function RichTextEditor(props: {
+  value: string;
+  onChange: (value: string) => void;
+  label?: string;
+  disabled?: boolean;
+  placeholder?: string;
+}) {
   return (
     <EditorErrorBoundary>
       <Suspense fallback={<EditorFallback />}>

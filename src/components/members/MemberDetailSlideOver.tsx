@@ -357,9 +357,9 @@ export function MemberDetailSlideOver({
                 <p className="mt-2 text-xl font-extrabold">{money(welfareSummary.balances.weeklySavings)}</p>
               </div>
               <div className="rounded-xl border border-gray-200 bg-white p-4">
-                <p className="text-xs font-semibold uppercase text-gray-400">Welfare kitty</p>
-                <p className="mt-2 text-xl font-extrabold">{money(welfareSummary.balances.welfareKitty)}</p>
-                <p className="mt-1 text-xs text-gray-500">Paid this month: {money(welfareSummary.welfarePaidThisMonth)}</p>
+                <p className="text-xs font-semibold uppercase text-gray-400">Welfare this month</p>
+                <p className="mt-2 text-xl font-extrabold">{money(welfareSummary.welfarePaidThisMonth)}</p>
+                <p className="mt-1 text-xs text-gray-500">Non-refundable monthly collection. It is not kept as a member balance.</p>
               </div>
               <div className="rounded-xl border border-gray-200 bg-white p-4">
                 <p className="text-xs font-semibold uppercase text-gray-400">Outstanding fines</p>

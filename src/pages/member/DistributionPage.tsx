@@ -470,7 +470,7 @@ function BasisSection({ data }: { data: DistributionView }) {
         }
       />
       <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[32rem] text-left text-sm">
+        <table className="w-full min-w-lg text-left text-sm">
           <caption className="sr-only">
             Recorded and projected distribution values
           </caption>

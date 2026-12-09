@@ -23,6 +23,7 @@ import { MemberDashboardPage } from "@/pages/member/DashboardPage";
 import { MemberProfilePage } from "@/pages/member/ProfilePage";
 import { MemberContributionsPage } from "@/pages/member/ContributionsPage";
 import { MemberLoansPage } from "@/pages/member/LoansPage";
+import { MemberLoanDetailPage } from "@/pages/member/MemberLoanDetailPage";
 import { MemberMeetingsPage } from "@/pages/member/MeetingsPage";
 import { MemberMeetingDetailPage } from "@/pages/member/MemberMeetingDetailPage";
 import { MemberWelfareClaimsPage } from "@/pages/member/WelfareClaimsPage";
@@ -379,6 +380,7 @@ export const router = createBrowserRouter([
                     element: <MemberContributionsPage />,
                   },
                   { path: "loans", element: <MemberLoansPage /> },
+                  { path: "loans/:loanId", element: <MemberLoanDetailPage /> },
                   { path: "meetings", element: <MemberMeetingsPage /> },
                   {
                     path: "meetings/:id",

@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import clsx from "clsx";
-import { FiFileText, FiChevronDown, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
+import {
+  FiFileText,
+  FiChevronDown,
+  FiChevronLeft,
+  FiChevronRight,
+  FiChevronsLeft,
+  FiChevronsRight,
+} from "react-icons/fi";
 import { HiArrowsUpDown } from "react-icons/hi2";
 import MultiFilterDropdown, {
   type MultiFilterSection,
@@ -125,7 +132,13 @@ function resolveColumnId<T>(column: Column<T>, index: number) {
 }
 
 function isActionColumn<T>(column: Column<T>, lastColumn: boolean) {
-  return lastColumn && (!column.header.trim() || [column.id, column.key, column.header].some(value => value && /^(actions?|options)$/i.test(value.trim())));
+  return (
+    lastColumn &&
+    (!column.header.trim() ||
+      [column.id, column.key, column.header].some(
+        (value) => value && /^(actions?|options)$/i.test(value.trim()),
+      ))
+  );
 }
 
 function compareValues(
@@ -217,10 +230,7 @@ export function DataTableToolbar({
                 onChange={onSearchChange!}
                 placeholder={searchPlaceholder}
                 aria-label={searchAriaLabel}
-                wrapperClassName={clsx(
-                  "w-full max-w-none",
-                  "md:max-w-md",
-                )}
+                wrapperClassName={clsx("w-full max-w-none", "md:max-w-md")}
               />
             ) : null}
             {showFilter ? (
@@ -234,7 +244,9 @@ export function DataTableToolbar({
               />
             ) : null}
             {showActionsButtons ? (
-              <div className="flex shrink-0 flex-wrap gap-2 md:ml-auto">{actionsButtons}</div>
+              <div className="flex shrink-0 flex-wrap gap-2 md:ml-auto">
+                {actionsButtons}
+              </div>
             ) : null}
           </div>
         ) : null}
@@ -304,21 +316,43 @@ export function DataTable<T>({
   const serverPagination = Boolean(onPageChange);
   const paginateLocally = clientPagination && !serverPagination;
   const effectivePageSize = pageSize ?? localPageSize;
-  const effectiveTotalPages = serverPagination ? Math.max(1, totalPages) : paginateLocally ? Math.max(1, Math.ceil(rows.length / effectivePageSize)) : 1;
-  const effectivePage = serverPagination ? currentPage : paginateLocally ? Math.min(localPage, effectiveTotalPages) : 1;
+  const effectiveTotalPages = serverPagination
+    ? Math.max(1, totalPages)
+    : paginateLocally
+      ? Math.max(1, Math.ceil(rows.length / effectivePageSize))
+      : 1;
+  const effectivePage = serverPagination
+    ? currentPage
+    : paginateLocally
+      ? Math.min(localPage, effectiveTotalPages)
+      : 1;
   const changePage = (next: number) => {
     const bounded = Math.min(effectiveTotalPages, Math.max(1, next));
-    if (serverPagination) onPageChange?.(bounded); else setLocalPage(bounded);
+    if (serverPagination) onPageChange?.(bounded);
+    else setLocalPage(bounded);
   };
-  useEffect(() => { setLocalPage(1); }, [searchValue, filterValue, rows.length]);
-  const effectiveStartIndex = serverPagination ? startIndex : rows.length ? (paginateLocally ? (effectivePage - 1) * effectivePageSize + 1 : 1) : 0;
-  const options = [...new Set([...pageSizeOptions, effectivePageSize])].sort((a, b) => a - b);
+  useEffect(() => {
+    setLocalPage(1);
+  }, [searchValue, filterValue, rows.length]);
+  const effectiveStartIndex = serverPagination
+    ? startIndex
+    : rows.length
+      ? paginateLocally
+        ? (effectivePage - 1) * effectivePageSize + 1
+        : 1
+      : 0;
+  const options = [...new Set([...pageSizeOptions, effectivePageSize])].sort(
+    (a, b) => a - b,
+  );
 
   const resolvedShowCheckboxes =
     showCheckboxes ?? Boolean(onToggleRow || onToggleAll);
   const resolvedTotalItems = totalItems ?? rows.length;
-  const resolvedEndIndex =
-    serverPagination ? (endIndex ?? (rows.length ? startIndex + rows.length - 1 : 0)) : paginateLocally ? Math.min(effectivePage * effectivePageSize, rows.length) : rows.length;
+  const resolvedEndIndex = serverPagination
+    ? (endIndex ?? (rows.length ? startIndex + rows.length - 1 : 0))
+    : paginateLocally
+      ? Math.min(effectivePage * effectivePageSize, rows.length)
+      : rows.length;
   const colSpan =
     columns.length +
     (resolvedShowCheckboxes ? 1 : 0) +
@@ -368,13 +402,22 @@ export function DataTable<T>({
     setSortDirection(null);
   }
 
-  const visibleRows = paginateLocally ? sortedRows.slice((effectivePage - 1) * effectivePageSize, effectivePage * effectivePageSize) : sortedRows;
+  const visibleRows = paginateLocally
+    ? sortedRows.slice(
+        (effectivePage - 1) * effectivePageSize,
+        effectivePage * effectivePageSize,
+      )
+    : sortedRows;
   const paginationButtonClassName =
     "inline-flex h-8 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-secondary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent";
   const commitPageInput = (input: HTMLInputElement) => {
     const next = Number(input.value);
     if (Number.isInteger(next) && next >= 1) changePage(next);
-    input.value = String(Number.isInteger(next) && next >= 1 ? Math.min(next, effectiveTotalPages) : effectivePage);
+    input.value = String(
+      Number.isInteger(next) && next >= 1
+        ? Math.min(next, effectiveTotalPages)
+        : effectivePage,
+    );
   };
 
   return (
@@ -456,7 +499,11 @@ export function DataTable<T>({
                     aria-sort={column.sortable ? ariaSort : undefined}
                     className={clsx(
                       "px-3 py-2.5 text-left",
-                      isActionColumn(column, index === columns.length - 1 && !actions) && "sticky right-0 z-[2] whitespace-nowrap border-l border-slate-200 bg-slate-50",
+                      isActionColumn(
+                        column,
+                        index === columns.length - 1 && !actions,
+                      ) &&
+                        "sticky right-0 z-[2] whitespace-nowrap border-l border-slate-200 bg-slate-50",
                       column.headerClassName,
                     )}
                   >
@@ -476,7 +523,15 @@ export function DataTable<T>({
                         />
                       </button>
                     ) : (
-                      <span className="block text-left">{column.header || (isActionColumn(column, index === columns.length - 1 && !actions) ? "Actions" : "")}</span>
+                      <span className="block text-left">
+                        {column.header ||
+                          (isActionColumn(
+                            column,
+                            index === columns.length - 1 && !actions,
+                          )
+                            ? "Actions"
+                            : "")}
+                      </span>
                     )}
                   </th>
                 );
@@ -495,34 +550,43 @@ export function DataTable<T>({
 
           <tbody>
             {tableLoading ? (
-              Array.from({ length: Math.max(1, loadingSkeletonRows) }).map((_, rowIndex) => (
-                <tr key={`skeleton-${rowIndex}`} className="animate-pulse">
-                  {resolvedShowCheckboxes ? (
-                    <td className="hidden px-3 py-4 sm:table-cell">
-                      <div className="h-4 w-4 rounded bg-slate-200" />
-                    </td>
-                  ) : null}
-                  {showAutoNumber ? (
-                    <td className="px-3 py-4">
-                      <div className="h-4 w-4 rounded bg-slate-200" />
-                    </td>
-                  ) : null}
+              Array.from({ length: Math.max(1, loadingSkeletonRows) }).map(
+                (_, rowIndex) => (
+                  <tr key={`skeleton-${rowIndex}`} className="animate-pulse">
+                    {resolvedShowCheckboxes ? (
+                      <td className="hidden px-3 py-4 sm:table-cell">
+                        <div className="h-4 w-4 rounded bg-slate-200" />
+                      </td>
+                    ) : null}
+                    {showAutoNumber ? (
+                      <td className="px-3 py-4">
+                        <div className="h-4 w-4 rounded bg-slate-200" />
+                      </td>
+                    ) : null}
 
-                  {columns.map((column, columnIndex) => (
-                    <td
-                      key={`${resolveColumnId(column, columnIndex)}-skeleton-${rowIndex}`}
-                      className={clsx("px-3 py-4", column.cellClassName, isActionColumn(column, columnIndex === columns.length - 1 && !actions) && "sticky right-0 bg-white")}
-                    >
-                      <div className="h-4 rounded bg-slate-200" />
-                    </td>
-                  ))}
-                  {actions ? (
-                    <td className="sticky right-0 bg-white px-3 py-4">
-                      <div className="ml-auto h-4 w-14 rounded bg-slate-200" />
-                    </td>
-                  ) : null}
-                </tr>
-              ))
+                    {columns.map((column, columnIndex) => (
+                      <td
+                        key={`${resolveColumnId(column, columnIndex)}-skeleton-${rowIndex}`}
+                        className={clsx(
+                          "px-3 py-4",
+                          column.cellClassName,
+                          isActionColumn(
+                            column,
+                            columnIndex === columns.length - 1 && !actions,
+                          ) && "sticky right-0 bg-white",
+                        )}
+                      >
+                        <div className="h-4 rounded bg-slate-200" />
+                      </td>
+                    ))}
+                    {actions ? (
+                      <td className="sticky right-0 bg-white px-3 py-4">
+                        <div className="ml-auto h-4 w-14 rounded bg-slate-200" />
+                      </td>
+                    ) : null}
+                  </tr>
+                ),
+              )
             ) : sortedRows.length === 0 ? (
               <tr>
                 <td colSpan={colSpan} className="px-3 py-12 text-center">
@@ -549,7 +613,9 @@ export function DataTable<T>({
               </tr>
             ) : (
               visibleRows.map((row, visibleIndex) => {
-                const rowIndex = serverPagination ? visibleIndex : (effectivePage - 1) * effectivePageSize + visibleIndex;
+                const rowIndex = serverPagination
+                  ? visibleIndex
+                  : (effectivePage - 1) * effectivePageSize + visibleIndex;
                 const rowId = resolveRowId(row);
                 const selected =
                   isRowSelected?.(row) ??
@@ -560,8 +626,31 @@ export function DataTable<T>({
                   <tr
                     key={`row-${rowId}`}
                     tabIndex={onRowClick ? 0 : undefined}
-                    onClick={onRowClick ? event => { if (!(event.target as HTMLElement).closest('button, a, input, select, textarea, [role="button"]')) onRowClick(row); } : undefined}
-                    onKeyDown={onRowClick ? event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onRowClick(row); } } : undefined}
+                    onClick={
+                      onRowClick
+                        ? (event) => {
+                            if (
+                              !(event.target as HTMLElement).closest(
+                                'button, a, input, select, textarea, [role="button"]',
+                              )
+                            )
+                              onRowClick(row);
+                          }
+                        : undefined
+                    }
+                    onKeyDown={
+                      onRowClick
+                        ? (event) => {
+                            if (
+                              event.target === event.currentTarget &&
+                              (event.key === "Enter" || event.key === " ")
+                            ) {
+                              event.preventDefault();
+                              onRowClick(row);
+                            }
+                          }
+                        : undefined
+                    }
                     className={clsx(
                       "group border-b border-slate-100 outline-none transition-colors last:border-b-0 hover:bg-[#EFF6FF] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500",
                       selected && "bg-blue-100 hover:bg-blue-100",
@@ -587,7 +676,10 @@ export function DataTable<T>({
 
                     {showAutoNumber ? (
                       <td className="px-3 py-2 text-xs font-medium tabular-nums text-slate-500">
-                        {effectiveStartIndex > 0 ? effectiveStartIndex + visibleIndex : visibleIndex + 1}.
+                        {effectiveStartIndex > 0
+                          ? effectiveStartIndex + visibleIndex
+                          : visibleIndex + 1}
+                        .
                       </td>
                     ) : null}
 
@@ -598,8 +690,18 @@ export function DataTable<T>({
                           key={`cell-${columnId}-${rowId}`}
                           className={clsx(
                             "px-3 py-2 text-left align-middle",
-                            isActionColumn(column, columnIndex === columns.length - 1 && !actions) && "sticky right-0 whitespace-nowrap border-l border-slate-100 group-hover:bg-[#EFF6FF]",
-                            isActionColumn(column, columnIndex === columns.length - 1 && !actions) && (selected ? "bg-blue-100 group-hover:bg-blue-100" : "bg-white"),
+                            isActionColumn(
+                              column,
+                              columnIndex === columns.length - 1 && !actions,
+                            ) &&
+                              "sticky right-0 whitespace-nowrap border-l border-slate-100 group-hover:bg-[#EFF6FF]",
+                            isActionColumn(
+                              column,
+                              columnIndex === columns.length - 1 && !actions,
+                            ) &&
+                              (selected
+                                ? "bg-blue-100 group-hover:bg-blue-100"
+                                : "bg-white"),
                             column.cellClassName,
                           )}
                         >
@@ -614,7 +716,12 @@ export function DataTable<T>({
 
                     {actions ? (
                       <td
-                        className={clsx("sticky right-0 whitespace-nowrap border-l border-slate-100 px-3 py-2 text-right text-slate-700 group-hover:bg-[#EFF6FF]", selected ? "bg-blue-100 group-hover:bg-blue-100" : "bg-white")}
+                        className={clsx(
+                          "sticky right-0 whitespace-nowrap border-l border-slate-100 px-3 py-2 text-right text-slate-700 group-hover:bg-[#EFF6FF]",
+                          selected
+                            ? "bg-blue-100 group-hover:bg-blue-100"
+                            : "bg-white",
+                        )}
                         onClick={(event) => event.stopPropagation()}
                       >
                         {actions(row)}
@@ -629,65 +736,133 @@ export function DataTable<T>({
       </div>
 
       <div className="flex flex-col gap-3 border-t border-slate-200 px-3 py-3 sm:flex-row sm:items-center sm:justify-between lg:px-6">
-        <span className="text-[0.75rem] font-semibold tracking-tight text-secondary-600 lg:text-[0.8rem]" role="status">
-          {resolvedTotalItems > 0 ? `Showing ${effectiveStartIndex} to ${resolvedEndIndex} of ${resolvedTotalItems}` : "Showing 0 to 0 of 0"}
+        <span
+          className="text-[0.75rem] font-semibold tracking-tight text-gray-500 lg:text-[0.8rem]"
+          role="status"
+        >
+          {resolvedTotalItems > 0
+            ? `Showing ${effectiveStartIndex} to ${resolvedEndIndex} of ${resolvedTotalItems}`
+            : "Showing 0 to 0 of 0"}
         </span>
         {serverPagination || paginateLocally ? (
-        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-[0.7rem] font-normal text-gray-600 lg:text-[0.8rem]">
-          <label className="flex items-center gap-2 whitespace-nowrap">
-            <span className="text-[0.7rem] font-semibold lg:text-[0.8rem]">Rows per page</span>
-            <span className="relative">
-              <select
-                aria-label="Rows per page"
-                value={effectivePageSize}
-                disabled={tableLoading || (serverPagination && !onPageSizeChange)}
-                onChange={(event) => {
-                  const size = Number(event.target.value);
-                  if (onPageSizeChange) {
-                    onPageSizeChange(size);
-                    if (!serverPagination) setLocalPage(1);
-                  } else {
-                    setLocalPageSize(size);
-                    changePage(1);
+          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-[0.7rem] font-normal text-gray-600 lg:text-[0.8rem]">
+            <label className="flex items-center gap-2 whitespace-nowrap">
+              <span className="text-[0.7rem] font-semibold lg:text-[0.8rem]">
+                Rows per page
+              </span>
+              <span className="relative">
+                <select
+                  aria-label="Rows per page"
+                  value={effectivePageSize}
+                  disabled={
+                    tableLoading || (serverPagination && !onPageSizeChange)
+                  }
+                  onChange={(event) => {
+                    const size = Number(event.target.value);
+                    if (onPageSizeChange) {
+                      onPageSizeChange(size);
+                      if (!serverPagination) setLocalPage(1);
+                    } else {
+                      setLocalPageSize(size);
+                      changePage(1);
+                    }
+                  }}
+                  className="h-6 min-w-[4.5rem] appearance-none rounded-lg border border-slate-300 bg-white pl-2.5 pr-8 text-[0.7rem] font-semibold outline-none transition focus:border-primary-600 disabled:opacity-50 lg:text-[0.8rem]"
+                >
+                  {options.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+                <FiChevronDown
+                  aria-hidden
+                  className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                />
+              </span>
+            </label>
+            <nav
+              aria-label="Table pagination"
+              className="flex items-center gap-1 border-l border-slate-200 pl-4"
+            >
+              <button
+                type="button"
+                aria-label="First page"
+                title="First page"
+                onClick={() => changePage(1)}
+                disabled={
+                  tableLoading || effectivePage <= 1 || !resolvedTotalItems
+                }
+                className={paginationButtonClassName}
+              >
+                <FiChevronsLeft aria-hidden className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Previous page"
+                title="Previous page"
+                onClick={() => changePage(effectivePage - 1)}
+                disabled={
+                  tableLoading || effectivePage <= 1 || !resolvedTotalItems
+                }
+                className={paginationButtonClassName}
+              >
+                <FiChevronLeft aria-hidden className="h-4 w-4" />
+              </button>
+              <input
+                key={effectivePage}
+                type="text"
+                inputMode="numeric"
+                aria-label="Page number"
+                defaultValue={effectivePage}
+                disabled={
+                  tableLoading ||
+                  effectiveTotalPages <= 1 ||
+                  !resolvedTotalItems
+                }
+                onBlur={(event) => commitPageInput(event.currentTarget)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.currentTarget.blur();
+                  if (event.key === "Escape") {
+                    event.currentTarget.value = String(effectivePage);
+                    event.currentTarget.blur();
                   }
                 }}
-                className="h-6 min-w-[4.5rem] appearance-none rounded-lg border border-slate-300 bg-white pl-2.5 pr-8 text-[0.7rem] font-semibold outline-none transition focus:border-primary-600 disabled:opacity-50 lg:text-[0.8rem]"
-              >
-                {options.map((option) => (
-                  <option key={option} value={option}>{option}</option>
-                ))}
-              </select>
-              <FiChevronDown
-                aria-hidden
-                className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                className="mx-1 h-6 w-12 rounded-lg border border-slate-300 bg-white px-2 text-center text-[0.7rem] font-semibold tabular-nums outline-none transition focus:border-primary-600 disabled:opacity-100 lg:text-[0.8rem]"
               />
-            </span>
-          </label>
-          <nav aria-label="Table pagination" className="flex items-center gap-1 border-l border-slate-200 pl-4">
-            <button type="button" aria-label="First page" title="First page" onClick={() => changePage(1)} disabled={tableLoading || effectivePage <= 1 || !resolvedTotalItems} className={paginationButtonClassName}><FiChevronsLeft aria-hidden className="h-4 w-4" /></button>
-            <button type="button" aria-label="Previous page" title="Previous page" onClick={() => changePage(effectivePage - 1)} disabled={tableLoading || effectivePage <= 1 || !resolvedTotalItems} className={paginationButtonClassName}><FiChevronLeft aria-hidden className="h-4 w-4" /></button>
-            <input
-              key={effectivePage}
-              type="text"
-              inputMode="numeric"
-              aria-label="Page number"
-              defaultValue={effectivePage}
-              disabled={tableLoading || effectiveTotalPages <= 1 || !resolvedTotalItems}
-              onBlur={(event) => commitPageInput(event.currentTarget)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") event.currentTarget.blur();
-                if (event.key === "Escape") {
-                  event.currentTarget.value = String(effectivePage);
-                  event.currentTarget.blur();
+              <span className="mr-1 whitespace-nowrap font-semibold tabular-nums">
+                of {effectiveTotalPages}
+              </span>
+              <button
+                type="button"
+                aria-label="Next page"
+                title="Next page"
+                onClick={() => changePage(effectivePage + 1)}
+                disabled={
+                  tableLoading ||
+                  effectivePage >= effectiveTotalPages ||
+                  !resolvedTotalItems
                 }
-              }}
-              className="mx-1 h-6 w-12 rounded-lg border border-slate-300 bg-white px-2 text-center text-[0.7rem] font-semibold tabular-nums outline-none transition focus:border-primary-600 disabled:opacity-100 lg:text-[0.8rem]"
-            />
-            <span className="mr-1 whitespace-nowrap font-semibold tabular-nums">of {effectiveTotalPages}</span>
-            <button type="button" aria-label="Next page" title="Next page" onClick={() => changePage(effectivePage + 1)} disabled={tableLoading || effectivePage >= effectiveTotalPages || !resolvedTotalItems} className={paginationButtonClassName}><FiChevronRight aria-hidden className="h-4 w-4" /></button>
-            <button type="button" aria-label="Last page" title="Last page" onClick={() => changePage(effectiveTotalPages)} disabled={tableLoading || effectivePage >= effectiveTotalPages || !resolvedTotalItems} className={paginationButtonClassName}><FiChevronsRight aria-hidden className="h-4 w-4" /></button>
-          </nav>
-        </div>
+                className={paginationButtonClassName}
+              >
+                <FiChevronRight aria-hidden className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Last page"
+                title="Last page"
+                onClick={() => changePage(effectiveTotalPages)}
+                disabled={
+                  tableLoading ||
+                  effectivePage >= effectiveTotalPages ||
+                  !resolvedTotalItems
+                }
+                className={paginationButtonClassName}
+              >
+                <FiChevronsRight aria-hidden className="h-4 w-4" />
+              </button>
+            </nav>
+          </div>
         ) : null}
       </div>
     </div>

@@ -20,6 +20,7 @@ import { Modal } from "./Modal";
 import { Button } from "./Button";
 import { agendaHtml } from "@/lib/meetingAgenda";
 import { richTextClassName } from "./RichTextContent";
+import Select from "./Select";
 
 export default function RichTextEditorContent({
   value,
@@ -55,22 +56,27 @@ export default function RichTextEditorContent({
     ],
     [placeholder],
   );
-  const editor = useEditor({
-    immediatelyRender: false,
-    extensions,
-    content: agendaHtml(value),
-    editable: !disabled,
-    editorProps: {
-      attributes: {
-        role: "textbox",
-        "aria-label": label,
-        "aria-multiline": "true",
-        class: `${richTextClassName} min-h-44 max-h-72 overflow-y-auto px-4 py-3 outline-none`,
+  const editor = useEditor(
+    {
+      immediatelyRender: false,
+      extensions,
+      content: agendaHtml(value),
+      editable: !disabled,
+      editorProps: {
+        attributes: {
+          role: "textbox",
+          "aria-label": label,
+          "aria-multiline": "true",
+          class: `${richTextClassName} min-h-44 max-h-72 overflow-y-auto px-4 py-3 outline-none`,
+        },
       },
+      onUpdate: ({ editor: current }) =>
+        onChange(
+          current.isDestroyed || current.isEmpty ? "" : current.getHTML(),
+        ),
     },
-    onUpdate: ({ editor: current }) =>
-      onChange(current.isDestroyed || current.isEmpty ? "" : current.getHTML()),
-  }, [extensions]);
+    [extensions],
+  );
   const state = useEditorState({
     editor,
     selector: ({ editor: current }) =>
@@ -101,7 +107,8 @@ export default function RichTextEditorContent({
   useEffect(() => {
     if (!editor || editor.isDestroyed || editor.isFocused) return;
     const next = agendaHtml(value);
-    if (editor.getHTML() !== next) editor.commands.setContent(next, { emitUpdate: false });
+    if (editor.getHTML() !== next)
+      editor.commands.setContent(next, { emitUpdate: false });
   }, [editor, value]);
   useEffect(() => {
     if (editor && !editor.isDestroyed) editor.setEditable(!disabled, false);
@@ -152,17 +159,23 @@ export default function RichTextEditorContent({
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-700">{label}</span>
+        <span className="text-xs lg:text-[0.8rem] font-bold text-secondary-700 pl-2">
+          {label}
+        </span>
         <span className="text-[0.7rem] text-slate-400">Formatted text</span>
       </div>
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white focus-within:border-brand-400 focus-within:ring-1 focus-within:ring-brand-100">
+      <div className="overflow-hidden rounded-2xl border border-gray-300 bg-white focus-within:border-brand-400 focus-within:ring-1 focus-within:ring-brand-100">
         <div
           role="toolbar"
           aria-label={`${label} formatting`}
-          className="flex flex-wrap items-center gap-0.5 border-b border-slate-200 bg-slate-50 px-2 py-1.5"
+          className="flex flex-wrap items-center gap-0.5  border-b border-gray-200 px-2 py-1.5"
         >
-          <select
-            aria-label="Text style"
+          <Select
+            options={[
+              { label: "Normal text", value: "p" },
+              { label: "Heading", value: "h2" },
+              { label: "Subheading", value: "h3" },
+            ]}
             value={state?.heading ?? "p"}
             disabled={disabled}
             onChange={(event) =>
@@ -176,12 +189,10 @@ export default function RichTextEditorContent({
                     })
                     .run()
             }
-            className="mr-1 h-8 rounded-md border border-slate-200 bg-white px-2 text-xs"
-          >
-            <option value="p">Normal text</option>
-            <option value="h2">Heading</option>
-            <option value="h3">Subheading</option>
-          </select>
+            className="mr-1 h-8  text-[0.6rem]"
+            wrapperClassName="max-w-48"
+          />
+
           {tool(
             "Bold",
             <FiBold />,
@@ -273,10 +284,6 @@ export default function RichTextEditorContent({
           )}
         </div>
         <EditorContent editor={editor} />
-        <div className="flex items-center justify-between border-t border-slate-100 px-3 py-1.5 text-[0.65rem] text-slate-400">
-          <span>Formatting is included in member notices.</span>
-          <span>{state?.words ?? 0} words</span>
-        </div>
       </div>
       <Modal
         open={linkOpen}

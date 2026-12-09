@@ -1,12 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { FiDownload, FiInfo, FiPlus } from "react-icons/fi";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Modal } from "@/components/ui/Modal";
-import {
-  CashTransactionHistory,
-  type CashTransactionRow,
-} from "@/components/member/CashTransactionHistory";
 import { Spinner, EmptyState } from "@/components/ui/Feedback";
 import { Badge } from "@/components/ui/Badge";
 import { findActiveLoan, money } from "@/components/member/MemberCards";
@@ -16,7 +13,6 @@ import {
 } from "@/components/member/MemberFinancePrimitives";
 import {
   MemberHeroCard,
-  MemberSectionCard,
   MemberWelcomeHeader,
 } from "@/components/member/MemberPortalUi";
 import { loanApi } from "@/services/loanApi";
@@ -84,11 +80,8 @@ export function MemberLoansPage() {
   );
   const [loading, setLoading] = useState(true);
   const [showApply, setShowApply] = useState(false);
-  const [showDetail, setShowDetail] = useState<{
-    loan: Loan;
-    statement: LoanStatement;
-  } | null>(null);
   const [saving, setSaving] = useState(false);
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     requestedAmount: "",
     purpose: "",
@@ -122,13 +115,8 @@ export function MemberLoansPage() {
     void load();
   }, []);
 
-  const openDetail = async (loan: Loan) => {
-    try {
-      const detail = await loanApi.myLoan(loan.id);
-      setShowDetail(detail);
-    } catch {
-      toastError("Could not load loan details");
-    }
+  const openDetail = (loan: Loan) => {
+    navigate(`/member/loans/${loan.id}`);
   };
 
   const apply = async () => {
@@ -222,7 +210,7 @@ export function MemberLoansPage() {
             icon={<FiInfo size={12} />}
             onClick={(e) => {
               e.stopPropagation();
-              void openDetail(l);
+              openDetail(l);
             }}
           >
             Details
@@ -346,7 +334,7 @@ export function MemberLoansPage() {
                 : undefined
           }
           formatDate={formatDate}
-          onViewDetails={() => void openDetail(activeLoan)}
+          detailsHref={`/member/loans/${activeLoan.id}`}
         />
       ) : !loading && eligibility && !eligibility.hasActiveLoan ? (
         <MemberHeroCard
@@ -386,16 +374,15 @@ export function MemberLoansPage() {
                 columns={columns}
                 rows={loans}
                 getRowKey={(l) => l.id}
-                onRowClick={(l) => void openDetail(l)}
+                onRowClick={openDetail}
               />
             </div>
             <div className=" md:hidden">
               {loans.map((l) => (
                 <MobileRecordCard key={l.id}>
-                  <button
-                    type="button"
-                    onClick={() => void openDetail(l)}
-                    className="w-full text-left relative"
+                  <Link
+                    to={`/member/loans/${l.id}`}
+                    className="relative block w-full pr-6 text-left"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="font-mono text-xs font-bold text-brand-700">
@@ -409,38 +396,19 @@ export function MemberLoansPage() {
                       {money(l.approvedAmount ?? l.requestedAmount)}
                     </p>
                     <p className="mt-1 text-xs text-ink-500">
-                      {l.interestRate}% pm ·{" "}
-                      Applied {formatLoanDate(l.applicationDate)}
+                      {l.interestRate}% pm · Applied {formatLoanDate(l.applicationDate)}
                     </p>
                     {loanDueDate(l) ? (
                       <p className="mt-1 text-xs font-bold text-amber-700">
                         Due: {formatLoanDate(loanDueDate(l))}
                       </p>
                     ) : null}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="absolute bottom-2 right-2"
-                      icon={<TbChevronRight size={14} />}
-                      onClick={() => void openDetail(l)}
-                    ></Button>
-                  </button>
-                  {/* <div className="mt-1.5 flex flex-wrap gap-2 border-t border-ink-100 pt-3">
-                    
-                   
-                    {l.status === "AGREEMENT_PENDING" ? (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        icon={<FiDownload size={12} />}
-                        onClick={() =>
-                          loanApi.downloadMyAgreement(l.id, l.loanNumber)
-                        }
-                      >
-                        Agreement
-                      </Button>
-                    ) : null}
-                  </div> */}
+                    <TbChevronRight
+                      size={18}
+                      className="absolute bottom-0 right-0 text-ink-400"
+                      aria-hidden
+                    />
+                  </Link>
                 </MobileRecordCard>
               ))}
             </div>
@@ -508,125 +476,6 @@ export function MemberLoansPage() {
         </div>
       </Modal>
 
-      {showDetail ? (
-        <Modal
-          open={!!showDetail}
-          title={`Loan — ${showDetail.loan.loanNumber}`}
-          onClose={() => setShowDetail(null)}
-          size="lg"
-        >
-          <div className="space-y-4 p-5">
-            <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <span className="font-semibold text-slate-600">Status:</span>{" "}
-                <Badge tone={STATUS_TONE[showDetail.loan.status] ?? "neutral"}>
-                  {showDetail.loan.status.replace(/_/g, " ")}
-                </Badge>
-              </div>
-              <div>
-                <span className="font-semibold text-slate-600">Rate:</span>{" "}
-                {showDetail.loan.interestRate}% per month
-              </div>
-              <div>
-                <span className="font-semibold text-slate-600">Applied:</span>{" "}
-                {money(showDetail.loan.requestedAmount)}
-              </div>
-              {loanDueDate(showDetail.loan) ? (
-                <div>
-                  <span className="font-semibold text-slate-600">Due:</span>{" "}
-                  {formatLoanDate(loanDueDate(showDetail.loan))}
-                </div>
-              ) : null}
-              {showDetail.loan.approvedAmount ? (
-                <div>
-                  <span className="font-semibold text-slate-600">
-                    Approved:
-                  </span>{" "}
-                  {money(showDetail.loan.approvedAmount)}
-                </div>
-              ) : null}
-              {showDetail.loan.purpose ? (
-                <div className="col-span-2">
-                  <span className="font-semibold text-slate-600">Purpose:</span>{" "}
-                  {showDetail.loan.purpose}
-                </div>
-              ) : null}
-            </div>
-            {showDetail.statement ? (
-              <div className="space-y-2 rounded-lg bg-slate-50 p-4 text-sm">
-                <h3 className="font-bold text-slate-900">Statement Summary</h3>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <span className="text-slate-500">Disbursed:</span>{" "}
-                    <span className="font-semibold">
-                      {money(showDetail.statement.disbursed)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">Interest:</span>{" "}
-                    <span className="font-semibold">
-                      {money(showDetail.statement.totalInterest)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">Penalties:</span>{" "}
-                    <span className="font-semibold">
-                      {money(showDetail.statement.totalPenalties)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">Repaid:</span>{" "}
-                    <span className="font-semibold text-green-700">
-                      {money(showDetail.statement.totalRepaid)}
-                    </span>
-                  </div>
-                  <div className="col-span-2 border-t border-slate-200 pt-2">
-                    <span className="font-semibold text-slate-600">
-                      Outstanding:
-                    </span>{" "}
-                    <span
-                      className={`text-lg font-bold ${showDetail.statement.outstanding > 0 ? "text-red-700" : "text-green-700"}`}
-                    >
-                      {money(showDetail.statement.outstanding)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-            {showDetail.loan.repayments &&
-            showDetail.loan.repayments.length > 0 ? (
-              <CashTransactionHistory
-                title="Repayment history"
-                rows={showDetail.loan.repayments.map(
-                  (r): CashTransactionRow => ({
-                    id: r.id,
-                    date: r.paymentDate,
-                    amount: Number(r.amount),
-                    reference: r.paymentReference ?? null,
-                    paymentMethod: r.paymentMethod,
-                    status: "POSTED",
-                  }),
-                )}
-              />
-            ) : null}
-            <div className="flex justify-end">
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={<FiDownload size={13} />}
-                onClick={() =>
-                  loanApi.downloadMyStatement(
-                    showDetail.loan.id,
-                    showDetail.loan.loanNumber,
-                  )
-                }
-              >
-                Download Full Statement
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      ) : null}
     </div>
   );
 }
