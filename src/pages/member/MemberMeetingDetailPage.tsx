@@ -55,6 +55,7 @@ type DetailResponse = {
     report?: { summary?: Record<string, unknown> } | null;
     minutesPublishedAt?: string | null;
     resolutions?: Array<{ id: string; resolutionNumber?: string; title: string; decision: string; description?: string }>;
+    documents?: Array<{ id: string; fileName: string; mimeType: string; sizeBytes: number }>;
   };
   fines: Array<{ id: string; fineType: string; amount: number; status: string }>;
   pool?: { remainingAmount: number; totalLoanablePool: number } | null;
@@ -62,6 +63,13 @@ type DetailResponse = {
 
 function money(value: unknown) {
   return `KES ${Number(value ?? 0).toLocaleString()}`;
+}
+
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  const megabytes = bytes / (1024 * 1024);
+  return Number.isInteger(megabytes) ? `${megabytes} MB` : `${megabytes.toFixed(1)} MB`;
 }
 
 function humanizeStatus(status: string) {
@@ -201,6 +209,7 @@ export function MemberMeetingDetailPage() {
   const [loanAmount, setLoanAmount] = useState("");
   const [loanPurpose, setLoanPurpose] = useState("");
   const [summaryBusy, setSummaryBusy] = useState<"view" | "download" | "">("");
+  const [documentBusyId, setDocumentBusyId] = useState("");
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -275,6 +284,21 @@ export function MemberMeetingDetailPage() {
       toastError("Loan request failed", getApiError(e));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const downloadDocument = async (documentId: string, fileName: string) => {
+    if (!id) return;
+    setDocumentBusyId(documentId);
+    try {
+      const response = await api.get<Blob>(`/member-portal/meetings/${id}/documents/${documentId}`, {
+        responseType: "blob",
+      });
+      await downloadBlobResponse(response, fileName);
+    } catch (error: unknown) {
+      toastError("Could not download document", getApiError(error));
+    } finally {
+      setDocumentBusyId("");
     }
   };
 
@@ -538,6 +562,34 @@ export function MemberMeetingDetailPage() {
               </div>
             ) : null}
           </Panel>
+
+          {meeting.documents?.length ? (
+            <Panel
+              title="Supporting documents"
+              subtitle="Files shared with the meeting notice"
+            >
+              <ul className="divide-y divide-slate-100">
+                {meeting.documents.map((document) => (
+                  <li key={document.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">{document.fileName}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">{formatFileSize(document.sizeBytes)}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="secondary2"
+                      icon={<LuDownload className="h-3.5 w-3.5" />}
+                      isLoading={documentBusyId === document.id}
+                      loadingText="Downloading..."
+                      onClick={() => void downloadDocument(document.id, document.fileName)}
+                    >
+                      Download
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          ) : null}
 
           <Panel
             title="Your activity"

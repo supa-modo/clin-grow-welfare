@@ -42,7 +42,7 @@ export function Button({
         size === "md" &&
           "min-h-8 lg:min-h-9 px-5 text-[0.7rem] md:text-xs lg:text-[0.85rem]",
         size === "lg" &&
-          "minh-9 lg:min-h-10 px-5 text-[0.7rem] md:text-xs lg:text-[0.85rem]",
+          "min-h-9 lg:min-h-10 px-5 text-[0.7rem] md:text-xs lg:text-[0.85rem]",
         rounded === "full" && "rounded-full",
         rounded === "lg" && "rounded-lg",
         rounded === "md" && "rounded-md",

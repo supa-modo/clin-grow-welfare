@@ -160,7 +160,7 @@ export function MeetingsPage() {
   }, [page, pageSize, status, search, revision]);
   const openMeeting = (meeting: MeetingRecord) =>
     navigate(meeting.id, { state: { meetingsSearch: location.search } });
-  const create = async () => {
+  const create = async (documents: File[]) => {
     if (!form.meetingDate) {
       toastError("Meeting date required", "Choose the meeting date and time.");
       return;
@@ -171,18 +171,33 @@ export function MeetingsPage() {
     }
     setBusy(true);
     try {
-      await api.post("/meetings", {
-        ...form,
-        meetingDate: new Date(`${form.meetingDate}:00+03:00`).toISOString(),
-      });
+      const meetingDate = new Date(`${form.meetingDate}:00+03:00`).toISOString();
+      if (documents.length) {
+        const body = new FormData();
+        body.append("meetingType", form.meetingType);
+        body.append("meetingDate", meetingDate);
+        body.append("venue", form.venue);
+        body.append("virtualLink", form.virtualLink);
+        body.append("agenda", form.agenda);
+        body.append("notifyMembersByEmail", String(form.notifyMembersByEmail));
+        for (const file of documents) body.append("documents", file);
+        await api.post("/meetings", body);
+      } else {
+        await api.post("/meetings", { ...form, meetingDate });
+      }
       setScheduleOpen(false);
       changeQuery({ page: "1", search: "", status: "" });
       await refresh();
+      const attachmentNote = documents.length
+        ? form.notifyMembersByEmail
+          ? ` ${documents.length} document${documents.length === 1 ? "" : "s"} will be attached to the email.`
+          : ` ${documents.length} document${documents.length === 1 ? "" : "s"} are saved on the meeting for members to download.`
+        : "";
       toastSuccess(
         "Meeting scheduled",
-        form.notifyMembersByEmail
+        (form.notifyMembersByEmail
           ? "Members will receive the meeting notice according to their notification settings."
-          : "Members have been notified in the portal.",
+          : "Members have been notified in the portal.") + attachmentNote,
       );
     } catch (err) {
       toastError("Could not schedule meeting", getApiError(err));
@@ -432,7 +447,7 @@ export function MeetingsPage() {
         form={form}
         onChange={setForm}
         onClose={() => setScheduleOpen(false)}
-        onSubmit={() => void create()}
+        onSubmit={(documents) => void create(documents)}
       />
       {rescheduling ? (
         <MeetingRescheduleModal
