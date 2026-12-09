@@ -356,7 +356,7 @@ export function FinesStep({
         <label className="text-sm font-medium text-ink-700">
           Reason for agreed waiver
           <textarea
-            className="mt-2 min-h-[96px] w-full rounded-lg border border-ink-200 px-3 py-2"
+            className="mt-2 min-h-24 w-full rounded-lg border border-ink-200 px-3 py-2"
             value={waiverReason}
             maxLength={1000}
             disabled={!!busy}
@@ -374,7 +374,7 @@ export function FinesStep({
           Record any matters arising before proceeding to collections.
         </p>
         <textarea
-          className="mt-3 min-h-[120px] w-full rounded-lg border border-ink-200 px-3 py-2 text-sm text-ink-800"
+          className="mt-3 min-h-30 w-full rounded-lg border border-ink-200 px-3 py-2 text-sm text-ink-800"
           value={mattersArisingDraft}
           onChange={(e) => onMattersArisingChange(e.target.value)}
           placeholder="Type matters arising from this sitting..."
@@ -452,7 +452,7 @@ export function FinesStep({
           <label className="text-xs font-semibold text-ink-600">
             Reason (required)
             <textarea
-              className="mt-1 min-h-[88px] w-full rounded-lg border border-ink-200 px-3 py-2 text-sm"
+              className="mt-1 min-h-22 w-full rounded-lg border border-ink-200 px-3 py-2 text-sm"
               value={manualReason}
               onChange={(e) => setManualReason(e.target.value)}
               placeholder="Describe why this fine was imposed"
