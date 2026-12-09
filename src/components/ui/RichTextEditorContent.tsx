@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
@@ -37,8 +37,8 @@ export default function RichTextEditorContent({
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState("");
   const [linkError, setLinkError] = useState("");
-  const editor = useEditor({
-    extensions: [
+  const extensions = useMemo(
+    () => [
       StarterKit.configure({
         heading: { levels: [2, 3] },
         codeBlock: false,
@@ -53,6 +53,11 @@ export default function RichTextEditorContent({
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       Placeholder.configure({ placeholder }),
     ],
+    [placeholder],
+  );
+  const editor = useEditor({
+    immediatelyRender: false,
+    extensions,
     content: agendaHtml(value),
     editable: !disabled,
     editorProps: {
@@ -63,41 +68,43 @@ export default function RichTextEditorContent({
         class: `${richTextClassName} min-h-44 max-h-72 overflow-y-auto px-4 py-3 outline-none`,
       },
     },
-    onUpdate: ({ editor }) => onChange(editor.isEmpty ? "" : editor.getHTML()),
-  });
+    onUpdate: ({ editor: current }) =>
+      onChange(current.isDestroyed || current.isEmpty ? "" : current.getHTML()),
+  }, [extensions]);
   const state = useEditorState({
     editor,
-    selector: ({ editor }) =>
-      editor
+    selector: ({ editor: current }) =>
+      current && !current.isDestroyed
         ? {
-            bold: editor.isActive("bold"),
-            italic: editor.isActive("italic"),
-            underline: editor.isActive("underline"),
-            strike: editor.isActive("strike"),
-            bullet: editor.isActive("bulletList"),
-            ordered: editor.isActive("orderedList"),
-            quote: editor.isActive("blockquote"),
-            link: editor.isActive("link"),
-            heading: editor.isActive("heading", { level: 2 })
+            bold: current.isActive("bold"),
+            italic: current.isActive("italic"),
+            underline: current.isActive("underline"),
+            strike: current.isActive("strike"),
+            bullet: current.isActive("bulletList"),
+            ordered: current.isActive("orderedList"),
+            quote: current.isActive("blockquote"),
+            link: current.isActive("link"),
+            heading: current.isActive("heading", { level: 2 })
               ? "h2"
-              : editor.isActive("heading", { level: 3 })
+              : current.isActive("heading", { level: 3 })
                 ? "h3"
                 : "p",
-            left: editor.isActive({ textAlign: "left" }),
-            center: editor.isActive({ textAlign: "center" }),
-            right: editor.isActive({ textAlign: "right" }),
-            undo: editor.can().undo(),
-            redo: editor.can().redo(),
-            words: editor.getText().trim().split(/\s+/).filter(Boolean).length,
+            left: current.isActive({ textAlign: "left" }),
+            center: current.isActive({ textAlign: "center" }),
+            right: current.isActive({ textAlign: "right" }),
+            undo: current.can().undo(),
+            redo: current.can().redo(),
+            words: current.getText().trim().split(/\s+/).filter(Boolean).length,
           }
         : null,
   });
   useEffect(() => {
-    if (editor && !editor.isFocused && editor.getHTML() !== agendaHtml(value))
-      editor.commands.setContent(agendaHtml(value), { emitUpdate: false });
+    if (!editor || editor.isDestroyed || editor.isFocused) return;
+    const next = agendaHtml(value);
+    if (editor.getHTML() !== next) editor.commands.setContent(next, { emitUpdate: false });
   }, [editor, value]);
   useEffect(() => {
-    editor?.setEditable(!disabled, false);
+    if (editor && !editor.isDestroyed) editor.setEditable(!disabled, false);
   }, [editor, disabled]);
   if (!editor) return null;
   const tool = (

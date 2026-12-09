@@ -51,12 +51,17 @@ export function MeetingScheduleModal({
 }: Props) {
   const [files, setFiles] = useState<File[]>([]);
   const [uploadError, setUploadError] = useState("");
+  const [editorReady, setEditorReady] = useState(false);
 
   useEffect(() => {
     if (!open) {
       setFiles([]);
       setUploadError("");
+      setEditorReady(false);
+      return;
     }
+    const frame = requestAnimationFrame(() => setEditorReady(true));
+    return () => cancelAnimationFrame(frame);
   }, [open]);
 
   function submit() {
@@ -83,7 +88,7 @@ export function MeetingScheduleModal({
       footer={
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-xs text-slate-500">
-            All meeting times use Nairobi time.
+            All meeting times use East Africa Time (EAT).
             {documentCount
               ? ` ${documentCount} document${documentCount === 1 ? "" : "s"} will be saved with this meeting.`
               : ""}
@@ -170,12 +175,18 @@ export function MeetingScheduleModal({
         </section>
 
         <section className="rounded-2xl border border-slate-200 p-4">
-          <RichTextEditor
-            label="Agenda"
-            value={form.agenda}
-            disabled={busy}
-            onChange={(agenda) => onChange({ ...form, agenda })}
-          />
+          {editorReady ? (
+            <RichTextEditor
+              label="Agenda"
+              value={form.agenda}
+              disabled={busy}
+              onChange={(agenda) => onChange({ ...form, agenda })}
+            />
+          ) : (
+            <div className="min-h-48 rounded-lg border border-slate-200 p-4 text-sm text-slate-500">
+              Loading agenda editor...
+            </div>
+          )}
         </section>
 
         <section className="rounded-2xl border border-slate-200 p-4">
