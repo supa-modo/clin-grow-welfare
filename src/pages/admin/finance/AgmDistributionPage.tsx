@@ -97,20 +97,31 @@ export function AgmDistributionPage() {
     if (!data || !action) return;
     setBusy(true);
     try {
-      if (typeof action === "object")
-        await api.post(`/audit-year-end/allocations/${action.id}/pay`, {
+      if (typeof action === "object") {
+        const response = await api.post(`/audit-year-end/allocations/${action.id}/pay`, {
           paymentReference: reference,
           paymentMethod: method,
         });
-      else
+        const confirmationEmail = response.data.allocation?.confirmationEmail;
+        if (confirmationEmail === "FAILED") {
+          failure("Payout recorded. The confirmation email could not be queued.");
+        } else if (confirmationEmail === "NO_EMAIL") {
+          failure("Payout recorded. The member has no email address on file.");
+        } else {
+          success(confirmationEmail === "QUEUED"
+            ? "Payout recorded and confirmation email queued."
+            : "Payout recorded.");
+        }
+      } else {
         await api.post(
           `/audit-year-end/year-end/${action === "initiate" ? year : data.closing?.id}/${action}`,
           {},
         );
+        success("AGM register updated");
+      }
       setAction(null);
       setReference("");
       await load();
-      success("AGM register updated");
     } catch (e: any) {
       failure(e.response?.data?.error ?? "Unable to update AGM register");
     } finally {
@@ -352,7 +363,8 @@ export function AgmDistributionPage() {
               <p>
                 Record the actual payment of{" "}
                 <strong>{money(action.totalPayout)}</strong>. This clears this
-                member’s shares, savings and allocated surplus.
+                member’s shares, savings and allocated surplus. The confirmation
+                email asks the member to verify the amount received.
               </p>
               <label className="block">
                 Payment reference

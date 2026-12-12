@@ -29,17 +29,19 @@ test('AGM payout requires a reference and clears one member after recording paym
  await setup(page,(path,method,body)=>{
   if(path==='/ledger/financial-years')return {years:[year]};
   if(path==='/audit-year-end/year-end/fy')return {data:{financialYear:year,closing:{id:'closing',status:'POSTED'},members:[{...member,...(paid?{paidAt:new Date().toISOString(),paymentReference:paid.paymentReference}:{})}],blockers:[],memberCapital:5000,surplus:1100,totalPayout:6100,paidAmount:paid?6100:0,remainingPayout:paid?0:6100,welfareKitty:2000,availableCash:paid?2000:8100}};
-  if(path==='/audit-year-end/allocations/allocation/pay'){paid=body;return {data:{}};}
+  if(path==='/audit-year-end/allocations/allocation/pay'){paid=body;return {allocation:{confirmationEmail:'QUEUED'}};}
  });
  await page.goto('/officials/ledger/agm-distribution');
  await expect(page.getByRole('button',{name:'Close year after payouts'})).toBeDisabled();
  await page.screenshot({path:'../output/ui/agm-register.png',fullPage:true});
  await page.getByRole('button',{name:'Record disbursement'}).click();
  const modal=page.getByRole('dialog');await expect(modal.getByRole('button',{name:'Confirm',exact:true})).toBeDisabled();
- await modal.getByLabel('Payment reference',{exact:true}).fill('BANK-TEST-001');
+ await modal.getByLabel('Payment method',{exact:true}).selectOption('CASH');
+ await modal.getByLabel('Payment reference',{exact:true}).fill('CASH-TEST-001');
  await modal.getByRole('button',{name:'Confirm',exact:true}).click();
- await expect.poll(()=>paid?.paymentReference).toBe('BANK-TEST-001');expect(paid.paymentMethod).toBe('BANK');
- await expect(page.getByText('BANK-TEST-001',{exact:true})).toBeVisible();
+ await expect.poll(()=>paid?.paymentReference).toBe('CASH-TEST-001');expect(paid.paymentMethod).toBe('CASH');
+ await expect(page.getByText('Payout recorded and confirmation email queued.',{exact:true})).toBeVisible();
+ await expect(page.getByText('CASH-TEST-001',{exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Close year after payouts'})).toBeEnabled();
 });
 test('welfare expense approval precedes recording its payment',async({page})=>{
