@@ -1,0 +1,22 @@
+name: ClinGrow closeout frontend checks
+on:
+  push:
+    branches: [agm-2026-closeout-build]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          sed -e "s/channel: 'msedge', //;s/npm.cmd/npm/" playwright.recovery.config.ts > playwright.ci.config.ts
+          npx playwright test --config playwright.ci.config.ts tests/recovery/agm-financial-year.spec.ts --grep 'AGM payout requires'
