@@ -11,6 +11,7 @@ import {
   TbShieldLock,
   TbUsers,
   TbReceiptTax,
+  TbWallet,
 } from "react-icons/tb";
 import { FiCheckCircle, FiCreditCard } from "react-icons/fi";
 import { MdSpaceDashboard } from "react-icons/md";
@@ -94,6 +95,12 @@ export const adminNavItems: NavItemDef[] = [
     permission: "officialsPortal.contributions.view",
   },
   {
+    path: "/dashboard/welfare-kitty",
+    label: "Welfare kitty",
+    icon: TbWallet,
+    permission: "officialsPortal.contributions.view",
+  },
+  {
     path: "/dashboard/loans",
     label: "Loans",
     icon: FiCreditCard,
@@ -166,6 +173,12 @@ export const officialsNavItems: NavItemDef[] = [
     path: "/officials/contributions",
     label: "Contributions",
     icon: TbCoin,
+    permission: "officialsPortal.contributions.view",
+  },
+  {
+    path: "/officials/welfare-kitty",
+    label: "Welfare kitty",
+    icon: TbWallet,
     permission: "officialsPortal.contributions.view",
   },
   {

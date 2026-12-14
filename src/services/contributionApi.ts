@@ -1,6 +1,59 @@
 import { api } from './api';
 import type { Contribution, ContributionBatch, MemberArrears } from '@/types/contribution';
 
+export type WelfareKittyStatus = 'PAID' | 'PARTIAL' | 'UNPAID';
+
+export type WelfareKittyPayment = {
+  id: string;
+  amount: number;
+  periodDate: string;
+  receiptNo: string | null;
+  paymentMethod: string;
+  paymentReference: string | null;
+  financialYearName: string;
+};
+
+export type WelfareKittyRow = {
+  memberId: string;
+  name: string;
+  membershipNumber: string;
+  memberStatus: string;
+  expected: number;
+  paid: number;
+  outstanding: number;
+  paymentStatus: WelfareKittyStatus;
+  payments: WelfareKittyPayment[];
+};
+
+export type WelfareKittyRegister = {
+  financialYear: {
+    id: string;
+    name: string;
+    status: string;
+    startDate: string;
+    endDate: string;
+  };
+  openYear: { id: string; name: string; startDate: string; endDate: string } | null;
+  month: string;
+  monthLabel: string;
+  months: string[];
+  expectedAmount: number;
+  recordWindow: { from: string; to: string } | null;
+  guidance: string;
+  nextYearStartsOn: string | null;
+  spansClosedYear: boolean;
+  needsNextYear: boolean;
+  summary: {
+    members: number;
+    paid: number;
+    partial: number;
+    unpaid: number;
+    collected: number;
+    outstanding: number;
+  };
+  rows: WelfareKittyRow[];
+};
+
 export const contributionApi = {
   async list(params?: { page?: number; pageSize?: number; search?: string; status?: string; memberId?: string; type?: string; fundId?: string; from?: string; to?: string }) {
     const { data } = await api.get('/contributions', { params });
@@ -53,6 +106,11 @@ export const contributionApi = {
   async getBatch(id: string) {
     const { data } = await api.get(`/contributions/batches/${id}`);
     return data.batch as ContributionBatch;
+  },
+
+  async welfareKitty(params: { financialYearId: string; month?: string }) {
+    const { data } = await api.get<WelfareKittyRegister>('/contributions/welfare-kitty', { params });
+    return data;
   },
 
   async getArrears(memberId?: string) {

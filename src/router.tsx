@@ -43,6 +43,7 @@ import { FinancialYearsPage } from "@/pages/admin/finance/FinancialYearsPage";
 import { Navigate } from "react-router-dom";
 import { LedgerHubPage } from "@/pages/admin/finance/LedgerHubPage";
 import { ContributionsPage } from "@/pages/admin/finance/ContributionsPage";
+import { WelfareKittyPage } from "@/pages/admin/finance/WelfareKittyPage";
 import { LoansPage } from "@/pages/admin/finance/LoansPage";
 import { VouchersPage } from "@/pages/admin/finance/VouchersPage";
 import { ScrollToTop } from "@/components/routing/ScrollToTop";
@@ -156,6 +157,14 @@ export const router = createBrowserRouter([
                     element: (
                       <PermissionGate permission="officialsPortal.contributions.view">
                         <ContributionsPage />
+                      </PermissionGate>
+                    ),
+                  },
+                  {
+                    path: "welfare-kitty",
+                    element: (
+                      <PermissionGate permission="officialsPortal.contributions.view">
+                        <WelfareKittyPage />
                       </PermissionGate>
                     ),
                   },
@@ -293,6 +302,14 @@ export const router = createBrowserRouter([
                     element: (
                       <PermissionGate permission="officialsPortal.contributions.view">
                         <ContributionsPage />
+                      </PermissionGate>
+                    ),
+                  },
+                  {
+                    path: "welfare-kitty",
+                    element: (
+                      <PermissionGate permission="officialsPortal.contributions.view">
+                        <WelfareKittyPage />
                       </PermissionGate>
                     ),
                   },
