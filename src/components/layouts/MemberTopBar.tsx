@@ -13,6 +13,7 @@ import {
   FiCreditCard,
   FiFileText,
   FiLogOut,
+  FiPieChart,
 } from "react-icons/fi";
 import { MdSpaceDashboard } from "react-icons/md";
 import { TbUsers } from "react-icons/tb";
@@ -45,6 +46,7 @@ const desktopNavItems: MemberNavItem[] = [
   { label: "Contributions", href: "/member/contributions", icon: FiCreditCard },
   { label: "Loans", href: "/member/loans", icon: FiFileText },
   { label: "Meetings", href: "/member/meetings", icon: TbUsers },
+  { label: "Share-out", href: "/member/distribution", icon: FiPieChart },
   { label: "Claims", href: "/member/welfare", icon: FiFileText },
 ];
 

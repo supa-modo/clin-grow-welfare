@@ -287,9 +287,11 @@ export function MemberDashboardPage() {
             <div>
               <div className="flex items-start justify-between gap-2 lg:gap-3">
                 <p className="text-xs md:text-[0.8rem] lg:text-sm font-semibold leading-6 text-emerald-900">
-                  {preview.status === "APPROVED"
-                    ? "Approved income share"
-                    : "Projected year-end income share"}
+                    {"disbursed" in preview && preview.disbursed
+                    ? "Income distribution"
+                    : preview.status === "APPROVED"
+                      ? "Approved income share"
+                      : "Projected year-end income share"}
                 </p>
               </div>
               {preview.status === "UNAVAILABLE" ? (
@@ -300,23 +302,35 @@ export function MemberDashboardPage() {
               ) : (
                 <>
                   <p className="mt-1 wrap-break-word text-xl md:text-2xl font-extrabold font-google  leading-tight  text-[#102e26] lg:text-4xl">
-                    {memberMoney(preview.allocation.projectedShare)}
+                    {memberMoney(preview.disbursed === true ? 0 : preview.allocation.projectedShare)}
                   </p>
                   <p className="mt-2 text-xs md:text-[0.8rem] lg:text-sm leading-6 text-slate-700">
-                    {preview.status === "APPROVED"
-                      ? "Saved AGM-approved allocation."
-                      : "Based on recorded amounts, with no assumed future income. This is not an approved payout."}
+                    {preview.disbursed
+                      ? "Already paid out. Nothing is left to distribute."
+                      : preview.status === "APPROVED"
+                        ? "Saved AGM-approved allocation."
+                        : "Based on recorded amounts, with no assumed future income. This is not an approved payout."}
                   </p>
                 </>
               )}
             </div>
-            <Link
-              to="/member/distribution"
-              className="mt-1 inline-flex lg:min-h-8 py-1.5 lg:py-2 items-center gap-2 self-start rounded-lg lg:rounded-xl bg-[#075e46] px-4 md:px-5 text-xs md:text-[0.8rem] lg:text-sm font-semibold text-white shadow-sm transition hover:bg-[#064e3b]"
-            >
-              View more details
-              <TbChevronsRight className="h-4 w-4" />
-            </Link>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <Link
+                to="/member/distribution"
+                className="inline-flex lg:min-h-8 py-1.5 lg:py-2 items-center gap-2 self-start rounded-lg lg:rounded-xl bg-[#075e46] px-4 md:px-5 text-xs md:text-[0.8rem] lg:text-sm font-semibold text-white shadow-sm transition hover:bg-[#064e3b]"
+              >
+                View more details
+                <TbChevronsRight className="h-4 w-4" />
+              </Link>
+              {preview.status !== "UNAVAILABLE" && preview.disbursed ? (
+                <Link
+                  to="/member/distribution/payouts"
+                  className="inline-flex items-center rounded-lg px-2 py-1.5 text-xs font-semibold text-emerald-900 underline-offset-2 hover:underline md:text-[0.8rem]"
+                >
+                  Past payouts
+                </Link>
+              ) : null}
+            </div>
           </section>
         )}
       </div>

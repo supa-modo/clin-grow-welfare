@@ -31,6 +31,12 @@ export type DistributionView = {
       adjustments: number;
     };
   };
+  disbursed: boolean;
+  paidAt: string | null;
+  approval: null | {
+    approvedAt: string | null;
+    meeting: null | { id: string; number: string | null };
+  };
   allocation: {
     percentage: number;
     currentShare: number;
@@ -60,6 +66,21 @@ export type CapitalHistory = {
     savings: number;
   }>;
 };
+export type PayoutHistory = {
+  rows: Array<{
+    financialYear: DistributionYear;
+    shareCapital: number;
+    savings: number;
+    capital: number;
+    groupCapital: number;
+    memberCount: number;
+    percentage: number;
+    incomeShare: number;
+    amountReceived: number;
+    paidAt: string;
+    meetingNumber: string | null;
+  }>;
+};
 export const memberDistributionApi = {
   view: async () =>
     (await api.get<MemberDistribution>("/member-portal/distribution")).data,
@@ -69,6 +90,8 @@ export const memberDistributionApi = {
         params: { page },
       })
     ).data,
+  payouts: async () =>
+    (await api.get<PayoutHistory>("/member-portal/distribution/payouts")).data,
 };
 export const memberMoney = (amount: number) =>
   `KES ${Number(amount).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

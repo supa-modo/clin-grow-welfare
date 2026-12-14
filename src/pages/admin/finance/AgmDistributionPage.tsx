@@ -352,7 +352,9 @@ export function AgmDistributionPage() {
               <p>
                 Record the actual payment of{" "}
                 <strong>{money(action.totalPayout)}</strong>. This clears this
-                member’s shares, savings and allocated surplus.
+                member’s shares, savings and allocated surplus. The member is
+                emailed and asked to confirm that the cash in the envelope
+                matches this amount.
               </p>
               <label className="block">
                 Payment reference

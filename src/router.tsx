@@ -49,6 +49,7 @@ import { ScrollToTop } from "@/components/routing/ScrollToTop";
 import { ConstitutionSuggestionsPage } from '@/pages/ConstitutionSuggestionsPage';
 import { ConstitutionRecommendationsPage } from '@/pages/admin/ConstitutionRecommendationsPage';
 import { MemberDistributionPage } from '@/pages/member/DistributionPage';
+import { MemberPayoutHistoryPage } from '@/pages/member/PayoutHistoryPage';
 
 function RouteShell() {
   return (
@@ -373,6 +374,7 @@ export const router = createBrowserRouter([
                 children: [
                   { path: "constitution", element: <MemberConstitutionPage /> },
                   { path: "distribution", element: <MemberDistributionPage /> },
+                  { path: "distribution/payouts", element: <MemberPayoutHistoryPage /> },
                   { index: true, element: <MemberDashboardPage /> },
                   { path: "profile", element: <MemberProfilePage /> },
                   {

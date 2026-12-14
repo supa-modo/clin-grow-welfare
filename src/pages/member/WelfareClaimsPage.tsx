@@ -109,7 +109,8 @@ export function MemberWelfareClaimsPage() {
     setTypes(typeList);
     setClaims(claimsRes.data.data ?? []);
     setClaimTypeId((current) => {
-      if (current && typeList.some((type) => type.id === current)) return current;
+      if (current && typeList.some((type) => type.id === current))
+        return current;
       return typeList[0]?.id ?? "";
     });
     if (dash) {
@@ -140,7 +141,10 @@ export function MemberWelfareClaimsPage() {
 
   const submit = async () => {
     if (!user?.memberId) {
-      toastError("Member profile required", "Sign in with a member account to submit a claim.");
+      toastError(
+        "Member profile required",
+        "Sign in with a member account to submit a claim.",
+      );
       return;
     }
     if (!claimTypeId) {
@@ -191,14 +195,6 @@ export function MemberWelfareClaimsPage() {
 
   return (
     <div className="space-y-6">
-      <MemberHero
-        firstName={hero.firstName}
-        membershipNumber={hero.membershipNumber}
-        status={hero.status}
-        registrationFeePaid={hero.registrationFeePaid}
-        subtitle="Submit and track constitution-backed welfare support requests."
-      />
-
       <PageHeader
         title="Welfare claims"
         subtitle="Apply for welfare benefits within published limits"
@@ -254,7 +250,8 @@ export function MemberWelfareClaimsPage() {
             />
 
             <p className="text-xs text-ink-500">
-              Amounts follow the Clin-Grow Welfare Constitution Article 12.3 schedules.
+              Amounts follow the Clin-Grow Welfare Constitution Article 12.3
+              schedules.
             </p>
 
             <div className="flex justify-end">
@@ -287,7 +284,9 @@ export function MemberWelfareClaimsPage() {
                 className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0"
               >
                 <div>
-                  <p className="font-bold text-slate-900">{claim.claimNumber}</p>
+                  <p className="font-bold text-slate-900">
+                    {claim.claimNumber}
+                  </p>
                   <p className="mt-1 text-sm text-slate-500">
                     {claim.claimType?.name ?? "Welfare"} ·{" "}
                     {money(claim.amountRequested)}
