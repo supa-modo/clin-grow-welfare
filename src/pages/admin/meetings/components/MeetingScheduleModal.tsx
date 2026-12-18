@@ -7,7 +7,8 @@ import {
   MultiFileUpload,
   type FileUploadItem,
 } from "@/components/ui/MultiFileUpload";
-import { RichTextEditor } from "@/components/ui/RichTextEditor";
+import { AgendaItemsEditor } from "@/components/ui/AgendaItemsEditor";
+import type { AgendaItem } from "@/lib/meetingAgenda";
 import Select from "@/components/ui/Select";
 import ToggleSwitch from "@/components/ui/ToggleSwitch";
 
@@ -22,7 +23,7 @@ export type ScheduleForm = {
   meetingDate: string;
   venue: string;
   virtualLink: string;
-  agenda: string;
+  agendaItems: AgendaItem[];
   notifyMembersByEmail: boolean;
 };
 type Props = {
@@ -55,17 +56,12 @@ export function MeetingScheduleModal({
 }: Props) {
   const [files, setFiles] = useState<File[]>([]);
   const [uploadError, setUploadError] = useState("");
-  const [editorReady, setEditorReady] = useState(false);
 
   useEffect(() => {
     if (!open) {
       setFiles([]);
       setUploadError("");
-      setEditorReady(false);
-      return;
     }
-    const frame = requestAnimationFrame(() => setEditorReady(true));
-    return () => cancelAnimationFrame(frame);
   }, [open]);
 
   function submit() {
@@ -201,18 +197,12 @@ export function MeetingScheduleModal({
         </section>
 
         <section className="">
-          {editorReady ? (
-            <RichTextEditor
-              label="Meeting Agenda"
-              value={form.agenda}
-              disabled={busy}
-              onChange={(agenda) => onChange({ ...form, agenda })}
-            />
-          ) : (
-            <div className="min-h-48 rounded-lg border border-slate-200 p-4 text-sm text-slate-500">
-              Loading agenda editor...
-            </div>
-          )}
+          <AgendaItemsEditor
+            label="Meeting agenda"
+            value={form.agendaItems}
+            disabled={busy}
+            onChange={(agendaItems) => onChange({ ...form, agendaItems })}
+          />
         </section>
 
         <section className="">

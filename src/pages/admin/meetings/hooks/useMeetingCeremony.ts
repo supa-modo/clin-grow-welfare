@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cleanAgendaItems, DEFAULT_AGENDA_ITEMS } from '@/lib/meetingAgenda';
 import { api } from '@/services/api';
 import { useUiStore } from '@/store/uiStore';
 import { getApiError } from '@/pages/admin/shared/adminFormatters';
@@ -87,7 +88,7 @@ export function useMeetingCeremony(meetingId?: string) {
     meetingDate: '',
     venue: 'CREATES Meeting Room',
     virtualLink: '',
-    agenda: 'Attendance, collections, loan window, welfare claims, resolutions',
+    agendaItems: DEFAULT_AGENDA_ITEMS,
     notifyMembersByEmail: true,
   });
   const [attendanceDraft, setAttendanceDraft] = useState<Record<string, string>>({});
@@ -647,7 +648,7 @@ export function useMeetingCeremony(meetingId?: string) {
         meetingDate: new Date(scheduleForm.meetingDate).toISOString(),
         venue: scheduleForm.venue,
         virtualLink: scheduleForm.virtualLink,
-        agenda: scheduleForm.agenda,
+        agendaItems: cleanAgendaItems(scheduleForm.agendaItems),
         notifyMembersByEmail: scheduleForm.notifyMembersByEmail,
       });
       setShowSchedule(false);

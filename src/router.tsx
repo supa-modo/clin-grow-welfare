@@ -49,6 +49,7 @@ import { VouchersPage } from "@/pages/admin/finance/VouchersPage";
 import { ScrollToTop } from "@/components/routing/ScrollToTop";
 import { ConstitutionSuggestionsPage } from '@/pages/ConstitutionSuggestionsPage';
 import { ConstitutionRecommendationsPage } from '@/pages/admin/ConstitutionRecommendationsPage';
+import { ConstitutionVersionsPage } from '@/pages/admin/ConstitutionVersionsPage';
 import { MemberDistributionPage } from '@/pages/member/DistributionPage';
 import { MemberPayoutHistoryPage } from '@/pages/member/PayoutHistoryPage';
 
@@ -84,6 +85,7 @@ export const router = createBrowserRouter([
                 element: <AdminLayout />,
                 children: [
                   { path: 'constitution-recommendations', element: <ConstitutionRecommendationsPage /> },
+                  { path: 'constitution', element: <ConstitutionVersionsPage /> },
                   {
                     index: true,
                     element: <PortalDashboardPage portal="admin" />,
@@ -253,6 +255,7 @@ export const router = createBrowserRouter([
                 element: <OfficialsLayout />,
                 children: [
                   { path: 'constitution-recommendations', element: <ConstitutionRecommendationsPage /> },
+                  { path: 'constitution', element: <ConstitutionVersionsPage /> },
                   {
                     index: true,
                     element: <PortalDashboardPage portal="officials" />,

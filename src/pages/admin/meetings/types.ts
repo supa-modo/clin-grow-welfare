@@ -8,6 +8,7 @@ export type MeetingRecord = {
   venue?: string;
   virtualLink?: string;
   agenda?: string;
+  agendaItems?: { title: string; details?: string }[] | null;
   status: string;
   scheduledBy?: string | null;
   createdAt?: string;

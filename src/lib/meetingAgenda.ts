@@ -77,3 +77,45 @@ export function meetingVirtualUrl(value?: string | null) {
     return undefined;
   }
 }
+
+/**
+ * Structured agenda items. Officials record each item with a title and
+ * optional details. The server renders `agenda` HTML from them for PDFs,
+ * emails and older screens; the member app lists the items directly.
+ */
+export type AgendaItem = { title: string; details?: string };
+
+export const DEFAULT_AGENDA_ITEMS: AgendaItem[] = [
+  { title: "Opening prayer and apologies" },
+  { title: "Attendance" },
+  { title: "Collections" },
+  { title: "Loan window" },
+  { title: "Welfare claims" },
+  { title: "Resolutions and any other business" },
+];
+
+const LIST_MARKER = /^\s*(?:\d+[.)]|[a-z][.)]|[-*•–])\s+/i;
+
+/** Items for an existing meeting: the stored list, or a best-effort split of an older free-text agenda. */
+export function agendaItemsOf(meeting?: { agenda?: string | null; agendaItems?: AgendaItem[] | null } | null): AgendaItem[] {
+  const stored = (meeting?.agendaItems ?? []).filter((item) => item?.title?.trim());
+  if (stored.length) return stored.map((item) => ({ title: item.title, details: item.details ?? "" }));
+  const lines = agendaText(meeting?.agenda)
+    .split(/\r?\n/)
+    .map((line) => line.replace(LIST_MARKER, "").trim())
+    .filter(Boolean);
+  if (lines.length === 1) {
+    const parts = lines[0].split(/\s*[,;]\s*/).map((part) => part.replace(/^and\s+/i, "").replace(/\.$/, "")).filter(Boolean);
+    if (parts.length >= 3 && parts.every((part) => part.split(/\s+/).length <= 6)) {
+      return parts.map((part) => ({ title: part[0].toUpperCase() + part.slice(1), details: "" }));
+    }
+  }
+  return lines.map((line) => ({ title: line, details: "" }));
+}
+
+export function cleanAgendaItems(items: AgendaItem[]): AgendaItem[] {
+  return items
+    .map((item) => ({ title: item.title.trim(), details: item.details?.trim() ?? "" }))
+    .filter((item) => item.title)
+    .map((item) => (item.details ? item : { title: item.title }));
+}

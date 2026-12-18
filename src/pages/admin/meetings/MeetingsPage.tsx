@@ -26,7 +26,7 @@ import { api } from "@/services/api";
 import { getApiError, tone } from "@/pages/admin/shared/adminFormatters";
 import { MeetingScheduleModal } from "./components/MeetingScheduleModal";
 import { MeetingRescheduleModal } from "./components/MeetingRescheduleModal";
-import { agendaText } from '@/lib/meetingAgenda';
+import { agendaText, cleanAgendaItems, DEFAULT_AGENDA_ITEMS } from '@/lib/meetingAgenda';
 import type { MeetingRecord } from "./types";
 
 const statuses = [
@@ -88,7 +88,7 @@ export function MeetingsPage() {
     meetingDate: "",
     venue: "CREATES Meeting Room",
     virtualLink: "",
-    agenda: "Attendance, collections, loan window, welfare claims, resolutions",
+    agendaItems: DEFAULT_AGENDA_ITEMS,
     notifyMembersByEmail: true,
   });
   const user = useAuthStore((s) => s.user);
@@ -178,12 +178,12 @@ export function MeetingsPage() {
         body.append("meetingDate", meetingDate);
         body.append("venue", form.venue);
         body.append("virtualLink", form.virtualLink);
-        body.append("agenda", form.agenda);
+        body.append("agendaItems", JSON.stringify(cleanAgendaItems(form.agendaItems)));
         body.append("notifyMembersByEmail", String(form.notifyMembersByEmail));
         for (const file of documents) body.append("documents", file);
         await api.post("/meetings", body);
       } else {
-        await api.post("/meetings", { ...form, meetingDate });
+        await api.post("/meetings", { ...form, agendaItems: cleanAgendaItems(form.agendaItems), meetingDate });
       }
       setScheduleOpen(false);
       changeQuery({ page: "1", search: "", status: "" });
