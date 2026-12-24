@@ -13,6 +13,8 @@ test('the home page opens without signing in and leads to sign in, application a
     await expect(page.getByRole('heading', { level: 1, name: 'Together we rise' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   }
+  await expect(page.getByRole('heading', { name: 'Download the app for a smoother experience' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Download for Android' })).toHaveAttribute('href', /\/public\/app\/android$/);
   await expect(page.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
   await expect(page.getByRole('link', { name: 'Terms and Conditions' })).toHaveAttribute('href', '/terms');
   await page.getByRole('link', { name: 'Apply for membership' }).click();

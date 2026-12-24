@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { DownloadAppSection } from "@/components/home/DownloadAppSection";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { RiUserSharedLine } from "react-icons/ri";
 
@@ -85,6 +86,8 @@ export function HomePage() {
             </li>
           ))}
         </ul>
+
+        <DownloadAppSection />
       </main>
 
       <footer className="mx-auto flex w-full max-w-6xl flex-wrap text-center items-center justify-center lg:justify-between gap-x-6 gap-y-2 px-5 pb-6 pt-2 text-[13px] text-ink-600 sm:px-8">
