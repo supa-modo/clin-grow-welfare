@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import AuthLeftPanel from "@/components/ui/AuthLeftPanel";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 
 export const AUTH_CARD_CLASS = "backdrop-blur-xs";
 
@@ -84,7 +85,8 @@ export function AuthPageShell({
               <div className={`${AUTH_CARD_CLASS} ${cardClassName}`}>
                 {children}
               </div>
-              <p className="mt-6 text-center text-[0.65rem] leading-relaxed text-gray-400 md:text-xs lg:text-[0.8rem]">
+              <LegalLinks className="mt-6 justify-center text-xs lg:text-[0.8rem]" />
+              <p className="mt-2 text-center text-[0.65rem] leading-relaxed text-gray-400 md:text-xs lg:text-[0.8rem]">
                 © {new Date().getFullYear()} Clin-Grow Welfare Group.
               </p>
             </div>

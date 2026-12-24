@@ -13,6 +13,8 @@ import { LoginPage } from "@/pages/auth/LoginPage";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
 import { MemberRegistrationPage } from "@/pages/auth/MemberRegistrationPage";
+import { PrivacyPolicyPage } from "@/pages/legal/PrivacyPolicyPage";
+import { TermsPage } from "@/pages/legal/TermsPage";
 import { Placeholder } from "@/pages/auth/Placeholder";
 import { MembersPage } from "@/pages/admin/members";
 import { UserRolesPage } from "@/pages/admin/UserRolesPage";
@@ -72,6 +74,8 @@ export const router = createBrowserRouter([
       { path: "/login", element: <LoginPage /> },
       { path: "/constitution-suggestions", element: <ConstitutionSuggestionsPage /> },
       { path: "/register", element: <MemberRegistrationPage /> },
+      { path: "/privacy", element: <PrivacyPolicyPage /> },
+      { path: "/terms", element: <TermsPage /> },
       { path: "/forgot-password", element: <ForgotPasswordPage /> },
       { path: "/reset-password", element: <ResetPasswordPage /> },
       {

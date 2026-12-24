@@ -1,0 +1,58 @@
+import { expect, test, type Page } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/auth/google/status', (route) => route.fulfill({ json: { enabled: false } }));
+});
+
+const pages = [
+  { path: '/privacy', title: 'Privacy Policy' },
+  { path: '/terms', title: 'Terms and Conditions' },
+];
+
+async function hasSidewaysScroll(page: Page) {
+  return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+}
+
+for (const { path, title } of pages) {
+  test(`${path} opens without signing in, on desktop and phone`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 812 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+      await expect(page).toHaveTitle(new RegExp(title));
+      expect(await hasSidewaysScroll(page)).toBe(false);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test(`${path} contents links all point at a section`, async ({ page }) => {
+    await page.goto(path);
+    const broken = await page.locator('a[href*="#"]').evaluateAll((links) =>
+      links
+        .map((link) => new URL((link as HTMLAnchorElement).href))
+        .filter((url) => url.pathname === location.pathname && !document.getElementById(url.hash.slice(1)))
+        .map((url) => url.hash));
+    expect(broken).toEqual([]);
+  });
+}
+
+test('sign-in and application pages link to both', async ({ page }) => {
+  for (const path of ['/login', '/register']) {
+    await page.goto(path);
+    const legal = page.getByRole('navigation', { name: 'Legal' });
+    await expect(legal.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
+    await expect(legal.getByRole('link', { name: 'Terms and Conditions' })).toHaveAttribute('href', '/terms');
+  }
+});
+
+test('the account deletion link opens at its section', async ({ page }) => {
+  await page.goto('/terms');
+  await page.getByRole('link', { name: 'Deleting your account' }).click();
+  await expect(page).toHaveURL(/\/privacy#delete-account$/);
+  await expect(page.getByRole('heading', { name: /Deleting your account/ })).toBeInViewport();
+  await page.goto('/login');
+  await page.goto('/privacy#delete-account');
+  await expect(page.getByRole('heading', { name: /Deleting your account/ })).toBeInViewport();
+});

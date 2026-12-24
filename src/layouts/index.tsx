@@ -1,6 +1,7 @@
 import { Link, Outlet } from "react-router-dom";
 import { Toasts } from "@/components/ui/Feedback";
 import { MemberTopBar } from "@/components/layouts/MemberTopBar";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { adminNavItems, officialsNavItems } from "@/navigation/adminNav";
 
@@ -38,6 +39,7 @@ export function MemberLayout() {
           <p className="font-semibold text-primary-600">
             &copy; {new Date().getFullYear()} Clin-Grow Welfare Group
           </p>
+          <LegalLinks className="justify-center" />
           <Link to="/constitution-suggestions" className="font-semibold text-primary-700 underline underline-offset-4">Suggest a constitution amendment</Link>
         </div>
       </footer>
