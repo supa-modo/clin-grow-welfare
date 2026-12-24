@@ -68,7 +68,7 @@ test('both pages show the date they took effect and how to reach the group', asy
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('In force from 12 December 2026')).toBeVisible();
     await expect(page.getByText('This is a draft')).toHaveCount(0);
-    await expect(page.locator('address a[href^="mailto:"]')).toBeVisible();
+    await expect(page.locator('address a[href="mailto:support@clingrowwelfare.com"]')).toBeVisible();
     await expect(page.locator('address a[href="tel:0790193402"]')).toBeVisible();
   }
 });

@@ -22,7 +22,7 @@ type LegalDetails = {
 
 export const legalDetails: LegalDetails = {
   effectiveDate: "2026-12-12",
-  contactEmail: "eddie.oodhiambo@gmail.com",
+  contactEmail: "support@clingrowwelfare.com",
   contactPhone: "0790 193 402",
   registrationNumber: null,
 };
