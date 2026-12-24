@@ -56,10 +56,17 @@ export function DownloadAppSection() {
       aria-labelledby="download-app-heading"
       className="mb-8 flex flex-wrap items-center gap-x-4 gap-y-3.5 rounded-2xl rounded-br-[2.5rem] rounded-tl-[2.5rem] bg-primary-900 px-6 py-4 text-white sm:px-8"
     >
-      <MdPhoneAndroid size={30} aria-hidden="true" className="shrink-0 text-primary-300" />
+      <MdPhoneAndroid
+        size={30}
+        aria-hidden="true"
+        className="shrink-0 text-primary-300"
+      />
       <div className="min-w-0 flex-1">
-        <h2 id="download-app-heading" className="font-google text-base font-semibold leading-6">
-          Get the mobile app
+        <h2
+          id="download-app-heading"
+          className="font-google text-base font-semibold leading-6"
+        >
+          Download the mobile app
         </h2>
         <p className="text-[13px] leading-5 text-primary-100">
           For Android phones{sizeLabel ? ` · ${sizeLabel}` : ""}

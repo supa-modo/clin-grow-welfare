@@ -41,7 +41,7 @@ export function HomePage() {
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-5 sm:px-8">
         <div className="grid items-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16 lg:pb-12">
           <div>
-            <h1 className="font-google text-xl md:text-2xl lg:text-3xl font-semibold leading-[1.05] tracking-tight text-primary-900 sm:text-6xl">
+            <h1 className="font-google text-[1.2rem] md:text-2xl lg:text-3xl font-semibold leading-[1.05] tracking-tight text-primary-900 sm:text-6xl">
               Together we rise
             </h1>
             <p className="mt-3 lg:mt-5 max-w-md text-base leading-7 sm:text-lg sm:leading-8">
