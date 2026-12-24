@@ -231,25 +231,7 @@ export function MemberRegistrationPage() {
           </div>
         </div>
 
-        <p className="px-1 text-xs leading-5 text-ink-600 lg:px-4 lg:text-[0.8rem]">
-          Before you apply, please read our{" "}
-          <Link
-            to="/privacy"
-            target="_blank"
-            className="font-semibold text-brand-700 underline underline-offset-4"
-          >
-            Privacy Policy
-          </Link>{" "}
-          and{" "}
-          <Link
-            to="/terms"
-            target="_blank"
-            className="font-semibold text-brand-700 underline underline-offset-4"
-          >
-            Terms and Conditions
-          </Link>
-          . They explain how we use your details and your beneficiary's.
-        </p>
+       
 
         <Button
           variant="primary"

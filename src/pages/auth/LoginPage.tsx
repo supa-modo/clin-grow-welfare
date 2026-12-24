@@ -408,14 +408,14 @@ export function LoginPage() {
           </Link>
         </p>
       </form>
-      <p className="mt-4 text-center text-[0.8rem] lg:text-[0.85rem]">
+      {/* <p className="mt-4 text-center text-[0.8rem] lg:text-[0.85rem]">
         <Link
           to="/constitution-suggestions"
           className="font-semibold text-brand-700 underline underline-offset-4"
         >
           Suggest a constitution amendment
         </Link>
-      </p>
+      </p> */}
     </AuthPageShell>
   );
 }
