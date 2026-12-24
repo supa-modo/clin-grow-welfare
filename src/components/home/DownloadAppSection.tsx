@@ -54,67 +54,25 @@ export function DownloadAppSection() {
   return (
     <section
       aria-labelledby="download-app-heading"
-      className="mb-8 overflow-hidden rounded-3xl border border-primary-100 bg-primary-50"
+      className="mb-8 flex flex-wrap items-center gap-x-4 gap-y-3.5 rounded-2xl rounded-br-[2.5rem] rounded-tl-[2.5rem] bg-primary-900 px-6 py-4 text-white sm:px-8"
     >
-      <div className="grid gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)] lg:items-center lg:gap-12 lg:px-10 lg:py-10">
-        <div>
-          <p className="font-google text-[12px] font-semibold uppercase tracking-[0.16em] text-primary-700">
-            Mobile app
-          </p>
-          <h2
-            id="download-app-heading"
-            className="mt-2 font-google text-xl font-semibold tracking-tight text-primary-900 sm:text-2xl"
-          >
-            Download the app for a smoother experience
-          </h2>
-          <p className="mt-3 max-w-xl text-sm leading-6 sm:text-base sm:leading-7">
-            Keep savings, loans, meetings and welfare claims with you. Sign in
-            with the same account you use on this website.
-          </p>
-          <ul className="mt-5 grid gap-2 text-sm leading-6 text-ink-800 sm:grid-cols-2">
-            <li>See your savings and loan balances on your phone</li>
-            <li>Follow meetings, notices and welfare claims</li>
-            <li>Download statements and receipts when you need them</li>
-            <li>Stay signed in on the app for up to 30 days</li>
-          </ul>
-        </div>
-
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-primary-100 sm:p-6">
-          <div className="flex items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-700 text-white">
-              <MdPhoneAndroid size={24} aria-hidden="true" />
-            </span>
-            <div>
-              <p className="font-google text-base font-bold text-ink-900">
-                Android app
-              </p>
-              <p className="mt-0.5 text-sm text-ink-600">
-                {sizeLabel
-                  ? `Direct download · ${sizeLabel}`
-                  : "Direct download for Android phones"}
-              </p>
-            </div>
-          </div>
-
-          <a
-            href={downloadHref}
-            className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary-700 px-6 text-sm font-semibold text-white transition-colors hover:bg-primary-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-700"
-          >
-            <FiDownload size={18} aria-hidden="true" />
-            Download for Android
-          </a>
-
-          <ol className="mt-4 space-y-1.5 text-[13px] leading-5 text-ink-600">
-            <li>1. Download the file on your Android phone.</li>
-            <li>2. Open it and allow the install if the phone asks.</li>
-            <li>3. Open Clin-Grow and sign in.</li>
-          </ol>
-          <p className="mt-3 text-[12px] leading-5 text-ink-500">
-            Google Play and App Store links will replace this download when the
-            app is listed there.
-          </p>
-        </div>
+      <MdPhoneAndroid size={30} aria-hidden="true" className="shrink-0 text-primary-300" />
+      <div className="min-w-0 flex-1">
+        <h2 id="download-app-heading" className="font-google text-base font-semibold leading-6">
+          Get the mobile app
+        </h2>
+        <p className="text-[13px] leading-5 text-primary-100">
+          For Android phones{sizeLabel ? ` · ${sizeLabel}` : ""}
+        </p>
       </div>
+      <a
+        href={downloadHref}
+        aria-label="Download for Android"
+        className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-primary-900 transition-colors hover:bg-primary-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:w-auto"
+      >
+        <FiDownload size={17} aria-hidden="true" />
+        Download
+      </a>
     </section>
   );
 }
