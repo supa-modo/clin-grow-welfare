@@ -19,7 +19,7 @@ for (const { path, title } of pages) {
     page.on('pageerror', (error) => errors.push(error.message));
     for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 812 }]) {
       await page.setViewportSize(viewport);
-      await page.goto(path);
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
       await expect(page).toHaveTitle(new RegExp(title));
       expect(await hasSidewaysScroll(page)).toBe(false);
@@ -28,19 +28,23 @@ for (const { path, title } of pages) {
   });
 
   test(`${path} contents links all point at a section`, async ({ page }) => {
-    await page.goto(path);
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
     const broken = await page.locator('a[href*="#"]').evaluateAll((links) =>
       links
         .map((link) => new URL((link as HTMLAnchorElement).href))
         .filter((url) => url.pathname === location.pathname && !document.getElementById(url.hash.slice(1)))
         .map((url) => url.hash));
     expect(broken).toEqual([]);
+
+    // The contents list stays in view while reading on a desktop.
+    await page.locator('main section').nth(8).scrollIntoViewIfNeeded();
+    await expect(page.getByRole('navigation', { name: 'On this page' })).toBeInViewport();
   });
 }
 
 test('sign-in and application pages link to both', async ({ page }) => {
   for (const path of ['/login', '/register']) {
-    await page.goto(path);
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
     const legal = page.getByRole('navigation', { name: 'Legal' });
     await expect(legal.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
     await expect(legal.getByRole('link', { name: 'Terms and Conditions' })).toHaveAttribute('href', '/terms');
@@ -48,11 +52,11 @@ test('sign-in and application pages link to both', async ({ page }) => {
 });
 
 test('the account deletion link opens at its section', async ({ page }) => {
-  await page.goto('/terms');
+  await page.goto('/terms', { waitUntil: 'domcontentloaded' });
   await page.getByRole('link', { name: 'Deleting your account' }).click();
   await expect(page).toHaveURL(/\/privacy#delete-account$/);
   await expect(page.getByRole('heading', { name: /Deleting your account/ })).toBeInViewport();
-  await page.goto('/login');
-  await page.goto('/privacy#delete-account');
+  await page.goto('/login', { waitUntil: 'domcontentloaded' });
+  await page.goto('/privacy#delete-account', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: /Deleting your account/ })).toBeInViewport();
 });

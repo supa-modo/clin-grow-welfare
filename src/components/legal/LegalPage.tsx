@@ -31,18 +31,13 @@ export function LegalTable({
   rows: ReactNode[][];
 }) {
   return (
-    <div
-      className="overflow-x-auto rounded-xl border border-ink-200"
-      role="region"
-      aria-label={caption}
-      tabIndex={0}
-    >
-      <table className="w-full min-w-[34rem] border-collapse text-left text-sm leading-6">
+    <div className="overflow-hidden rounded-xl border border-ink-200">
+      <table className="w-full border-collapse text-left text-sm leading-6">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-ink-50 text-ink-800">
           <tr>
             {headings.map((heading) => (
-              <th key={heading} scope="col" className="px-4 py-3 font-semibold">
+              <th key={heading} scope="col" className="px-3 py-3 sm:px-4 font-semibold">
                 {heading}
               </th>
             ))}
@@ -53,11 +48,11 @@ export function LegalTable({
             <tr key={rowIndex} className="border-t border-ink-200 align-top">
               {row.map((cell, index) =>
                 index === 0 ? (
-                  <th key={index} scope="row" className="px-4 py-3 font-semibold text-ink-900">
+                  <th key={index} scope="row" className="w-1/3 px-3 py-3 font-semibold sm:px-4 text-ink-900">
                     {cell}
                   </th>
                 ) : (
-                  <td key={index} className="px-4 py-3">
+                  <td key={index} className="px-3 py-3 sm:px-4">
                     {cell}
                   </td>
                 ),
@@ -113,6 +108,15 @@ export function LegalPage({
       document.title = previous;
     };
   }, [title]);
+
+  // The global overflow rule on <body> stops the contents list from sticking.
+  useEffect(() => {
+    const previous = document.body.style.overflowX;
+    document.body.style.overflowX = "visible";
+    return () => {
+      document.body.style.overflowX = previous;
+    };
+  }, []);
 
   // The page renders after the browser has already looked for the #section.
   useEffect(() => {

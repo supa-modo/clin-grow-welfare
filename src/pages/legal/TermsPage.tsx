@@ -112,7 +112,7 @@ const sections: LegalSection[] = [
             "The most you can borrow is three times your total savings and shares.",
             "Members approve loans at the weekly meeting. An eligibility figure in the portal or app is a guide and does not promise a loan.",
             "Interest is 10% a month and compounds. Unpaid interest is added to the balance, and the next interest is charged on the new total. The system counts a loan month as four weeks.",
-            "Repayment is due within one month, and must not take longer than three. A loan that is rolled over within that time keeps earning compound interest.",
+            "Repayment is due within one month, and must not take longer than three. A loan that is rolled over within that time keeps attracting compound interest.",
             "A loan still unpaid after three months attracts a penalty of 20% in addition to the amount owed. The system currently adds this 20%, together with the 10% interest, for each four-week period after the third.",
             "Members who keep defaulting may be refused loans and face disciplinary or legal action.",
           ]}
