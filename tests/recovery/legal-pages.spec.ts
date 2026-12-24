@@ -63,6 +63,16 @@ test('the account deletion link opens at its section', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Deleting your account/ })).toBeInViewport();
 });
 
+test('both pages show the date they took effect and how to reach the group', async ({ page }) => {
+  for (const { path } of pages) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('In force from 12 December 2026')).toBeVisible();
+    await expect(page.getByText('This is a draft')).toHaveCount(0);
+    await expect(page.locator('address a[href^="mailto:"]')).toBeVisible();
+    await expect(page.locator('address a[href="tel:0790193402"]')).toBeVisible();
+  }
+});
+
 test('the mobile app holds the same wording', () => {
   const mobile = resolve('../mobile/lib/legalContent.ts');
   test.skip(!fs.existsSync(mobile), 'The mobile app is not checked out beside the portal.');

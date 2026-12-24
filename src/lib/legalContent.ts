@@ -21,9 +21,9 @@ type LegalDetails = {
 };
 
 export const legalDetails: LegalDetails = {
-  effectiveDate: null,
-  contactEmail: null,
-  contactPhone: null,
+  effectiveDate: "2026-12-12",
+  contactEmail: "eddie.oodhiambo@gmail.com",
+  contactPhone: "0790 193 402",
   registrationNumber: null,
 };
 
@@ -260,8 +260,8 @@ export const legalDocuments: Record<LegalPageName, LegalDocument> = {
           {
             type: "list",
             items: [
-              "Hosting companies: Vercel delivers the web portal, and Akamai (Linode) hosts the server that holds our records.",
-              "An email delivery company sends our notices, receipts and password messages. If we send text messages, a text message company receives your phone number and the message.",
+              "Hosting companies: Vercel delivers the web portal, and Akamai (Linode) hosts the server that holds our records, in Germany.",
+              "Amazon Web Services sends our notices, receipts and password messages through its email service, Amazon SES. If we send text messages, a text message company receives your phone number and the message.",
               "Google signs you in if you choose Google sign-in. The web portal also loads its fonts from Google, which receives your IP address when it does.",
               "Technicians who maintain the system may see records when they fix a problem.",
             ],
@@ -309,7 +309,7 @@ export const legalDocuments: Record<LegalPageName, LegalDocument> = {
         blocks: [
           {
             type: "paragraph",
-            text: "Some of the companies named above store or handle information outside Kenya. Kenyan law allows this only with proper safeguards, where it is necessary for reasons the law recognises, or with your consent. You can ask the Secretary where your information is held and what safeguards apply.",
+            text: "Our records are stored on a server in Germany, and some of the other companies named above also handle information outside Kenya. Kenyan law allows this only with proper safeguards, where it is necessary for reasons the law recognises, or with your consent. You can ask the Secretary what safeguards apply.",
           },
         ],
       },
