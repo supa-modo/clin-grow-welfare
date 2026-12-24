@@ -1,14 +1,23 @@
-import { useState } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { FcGoogle } from "react-icons/fc";
 import { FiArrowRight } from "react-icons/fi";
 import { TbMailFilled } from "react-icons/tb";
 import { PiPasswordDuotone, PiSignInDuotone } from "react-icons/pi";
 
 import { api } from "@/services/api";
+import {
+  finishGoogleSignIn,
+  googleErrorMessage,
+  googleSignInEnabled,
+  readGoogleReturn,
+  startGoogleSignIn,
+  takePendingGoogleSignIn,
+} from "@/services/googleSignIn";
 import { useAuthStore } from "@/store/auth";
 import { Button } from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -90,6 +99,11 @@ export function LoginPage() {
   const status = useAuthStore((s) => s.status);
   const setAuth = useAuthStore((s) => s.setAuth);
   const navigate = useNavigate();
+  const location = useLocation();
+  const [googleReturn] = useState(() => readGoogleReturn(location.hash));
+  const googleReturnHandled = useRef(false);
+  const [googleEnabled, setGoogleEnabled] = useState(Boolean(googleReturn));
+  const [googleBusy, setGoogleBusy] = useState(Boolean(googleReturn?.code));
   const [searchParams] = useSearchParams();
   const sessionExpired = searchParams.get("session") === "expired";
   const initialIdentifier = prefilledLoginIdentifier(searchParams);
@@ -108,6 +122,100 @@ export function LoginPage() {
     },
   });
 
+  function finishSignIn(
+    data: { token: string; user: AuthUser },
+    chosenWorkspace: WorkspaceKey,
+    destinationOverride?: string | null,
+  ) {
+    const signedInUser = data.user;
+    const workspaceAllowed = canAccessWorkspace(signedInUser, chosenWorkspace);
+    const fallbackDestination = defaultRouteForUser(signedInUser);
+    const destination =
+      destinationOverride ??
+      (workspaceAllowed
+        ? routeForWorkspace(signedInUser, chosenWorkspace)
+        : fallbackDestination);
+
+    localStorage.setItem(
+      "clingrow.intendedWorkspace",
+      workspaceAllowed
+        ? chosenWorkspace
+        : preferredWorkspaceForUser(signedInUser),
+    );
+
+    setAuth(data.token, signedInUser);
+    navigate(
+      destination && destination !== "/login"
+        ? destination
+        : fallbackDestination,
+      { replace: true },
+    );
+  }
+
+  // Show the Google button only when the server has it set up.
+  useEffect(() => {
+    let cancelled = false;
+    googleSignInEnabled().then(
+      (enabled) => {
+        if (!cancelled) setGoogleEnabled(enabled);
+      },
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // The browser's Back button can restore this page with the button still busy.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setGoogleBusy(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
+  // Finish a Google sign-in when Google sends the person back here.
+  useEffect(() => {
+    if (!googleReturn || googleReturnHandled.current) return;
+    googleReturnHandled.current = true;
+    const pending = takePendingGoogleSignIn();
+    const fail = (message: string) => {
+      setApiError(message);
+      setGoogleBusy(false);
+      navigate(location.pathname + location.search, { replace: true });
+    };
+    if (!googleReturn.code || !pending) {
+      fail(googleErrorMessage(googleReturn.error ?? "expired"));
+      return;
+    }
+    finishGoogleSignIn(googleReturn.code, pending.verifier).then(
+      (data) =>
+        finishSignIn(
+          data,
+          pending.workspace,
+          constitutionReturnTo(pending.returnTo ?? null),
+        ),
+      (error) => {
+        setWorkspace(pending.workspace);
+        fail(apiErrorMessage(error));
+      },
+    );
+    // Runs once for the address this page opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function continueWithGoogle() {
+    setApiError("");
+    setGoogleBusy(true);
+    try {
+      await startGoogleSignIn({ workspace, returnTo: returnTo ?? undefined });
+    } catch {
+      setApiError(googleErrorMessage());
+      setGoogleBusy(false);
+    }
+  }
+
   if (status === "ready" && token) {
     return <Navigate to={returnTo ?? defaultRouteForUser(user)} replace />;
   }
@@ -119,8 +227,6 @@ export function LoginPage() {
         "/auth/login",
         values,
       );
-      const signedInUser = data.user;
-
       if (rememberIdentifier) {
         localStorage.setItem("clingrow.rememberIdentifier", "true");
         localStorage.setItem(
@@ -132,26 +238,7 @@ export function LoginPage() {
         localStorage.removeItem("clingrow.rememberedIdentifier");
       }
 
-      const workspaceAllowed = canAccessWorkspace(signedInUser, workspace);
-      const fallbackDestination = defaultRouteForUser(signedInUser);
-      const destination =
-        returnTo ??
-        (workspaceAllowed
-          ? routeForWorkspace(signedInUser, workspace)
-          : fallbackDestination);
-
-      localStorage.setItem(
-        "clingrow.intendedWorkspace",
-        workspaceAllowed ? workspace : preferredWorkspaceForUser(signedInUser),
-      );
-
-      setAuth(data.token, signedInUser);
-      navigate(
-        destination && destination !== "/login"
-          ? destination
-          : fallbackDestination,
-        { replace: true },
-      );
+      finishSignIn(data, workspace, returnTo);
     } catch (error) {
       setApiError(apiErrorMessage(error));
     }
@@ -253,7 +340,7 @@ export function LoginPage() {
           variant="primary"
           rounded="full"
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || googleBusy}
           isLoading={isSubmitting}
           className="w-full py-[0.6rem] md:py-2.5 lg:py-3 bg-brand-700 hover:bg-brand-600"
           loadingText="Signing in…"
@@ -271,6 +358,45 @@ export function LoginPage() {
             )}
           </div>
         </Button>
+
+        {googleEnabled ? (
+          <>
+            <div
+              className="flex items-center gap-3 px-1 lg:px-4 py-1"
+              role="separator"
+              aria-label="or"
+            >
+              <span className="h-px flex-1 bg-gray-200" />
+              <span className="text-[0.7rem] lg:text-[0.78rem] font-medium text-gray-500">
+                or
+              </span>
+              <span className="h-px flex-1 bg-gray-200" />
+            </div>
+            <button
+              type="button"
+              onClick={() => void continueWithGoogle()}
+              disabled={googleBusy || isSubmitting}
+              aria-busy={googleBusy}
+              data-testid="login-google"
+              className="flex w-full items-center justify-center gap-2.5 rounded-full border border-gray-300 bg-white py-[0.6rem] md:py-2.5 lg:py-3 font-google text-[0.7rem] md:text-[0.78rem] lg:text-[0.82rem] font-medium text-gray-800 shadow-xs transition-colors hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {googleBusy ? (
+                <span
+                  className="h-[1.1rem] w-[1.1rem] lg:h-5 lg:w-5 animate-spin rounded-full border-2 border-gray-300 border-t-brand-700"
+                  aria-hidden="true"
+                />
+              ) : (
+                <FcGoogle
+                  className="h-[1.1rem] w-[1.1rem] lg:h-5 lg:w-5"
+                  aria-hidden="true"
+                />
+              )}
+              <span>
+                {googleBusy ? "Signing in with Google…" : "Sign in with Google"}
+              </span>
+            </button>
+          </>
+        ) : null}
 
         <p className="text-center text-xs md:text-[0.8rem] lg:text-[0.85rem] text-ink-500 pt-3 lg:pt-4">
           Are you a New member?{" "}

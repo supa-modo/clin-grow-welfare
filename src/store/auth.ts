@@ -57,6 +57,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: () => {
+    // End the session on the server too. The browser forgets it either way.
+    const token = readStoredToken();
+    if (token) {
+      void api
+        .post('/auth/logout', undefined, {
+          headers: { Authorization: `Bearer ${token}` },
+          skipAuthRedirect: true,
+        })
+        .catch(() => undefined);
+    }
     get().clearSession();
   },
 
