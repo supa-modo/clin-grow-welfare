@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -14,10 +16,10 @@ async function hasSidewaysScroll(page: Page) {
 }
 
 for (const { path, title } of pages) {
-  test(`${path} opens without signing in, on desktop and phone`, async ({ page }) => {
+  test(`${path} opens without signing in, on desktop, tablet and phone`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 812 }]) {
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }, { width: 320, height: 640 }]) {
       await page.setViewportSize(viewport);
       await page.goto(path, { waitUntil: 'domcontentloaded' });
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
@@ -59,4 +61,11 @@ test('the account deletion link opens at its section', async ({ page }) => {
   await page.goto('/login', { waitUntil: 'domcontentloaded' });
   await page.goto('/privacy#delete-account', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: /Deleting your account/ })).toBeInViewport();
+});
+
+test('the mobile app holds the same wording', () => {
+  const mobile = resolve('../mobile/lib/legalContent.ts');
+  test.skip(!fs.existsSync(mobile), 'The mobile app is not checked out beside the portal.');
+  const read = (file: string) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  expect(read(mobile)).toBe(read('src/lib/legalContent.ts'));
 });
