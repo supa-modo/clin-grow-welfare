@@ -21,10 +21,8 @@ export type MeetingRecord = {
   correctionModeAt?: string | null;
   correctionReason?: string | null;
   loanStageReachedAt?: string | null;
-  minutesFilePath?: string | null;
-  minutesFileName?: string | null;
-  minutesMimeType?: string | null;
   summaryEmailedAt?: string | null;
+  closedAt?: string | null;
   mattersArising?: string | null;
   anyOtherBusiness?: string | null;
   collectionWaivers?: Record<string, { weeklyWaived?: boolean; welfareWaived?: boolean }> | null;

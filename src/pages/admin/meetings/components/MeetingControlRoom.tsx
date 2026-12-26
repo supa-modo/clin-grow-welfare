@@ -128,8 +128,6 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
     setAttendanceDraft,
     collectionDraft,
     setCollectionDraft,
-    minutesDraft,
-    setMinutesDraft,
     mattersArisingDraft,
     setMattersArisingDraft,
     aobDraft,
@@ -168,12 +166,9 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
     markAllNotPaying,
     clearNotPaying,
     runLoanAction,
-    saveMinutes,
     saveMattersArising,
     saveAob,
-    publishMinutes,
     sendSummaryToMembers,
-    uploadMinutesDocument,
     loadPool,
     refreshWorkspace,
     workspaceSyncing,
@@ -611,8 +606,18 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
           />
         ) : null}
         {step === "close" ? (
-          <div className="space-y-4">
-            {closed ? null : (
+          <CloseStep
+            meeting={m}
+            busy={busy}
+            meetingReport={meetingReport}
+            collectionTotals={collectionTotals}
+            onCloseMeeting={() => void closeMeeting(m.id)}
+            onSendSummary={() => void sendSummaryToMembers(m.id)}
+            onGoToStep={setGuardedStep}
+            canGoToStep={(next) => canGoToStep(next, m, roster, pool)}
+            canReopen={canReopen}
+            canClose={canClose}
+            aob={
               <AobSection
                 meeting={m}
                 busy={busy}
@@ -622,22 +627,8 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
                 }
                 onSave={() => void saveAob(m)}
               />
-            )}
-            <CloseStep
-              meeting={m}
-              busy={busy}
-              minutesDraft={minutesDraft}
-              setMinutesDraft={setMinutesDraft}
-              meetingReport={meetingReport}
-              onCloseMeeting={() => void closeMeeting(m.id)}
-              onSaveMinutes={() => void saveMinutes(m)}
-              onPublish={() => void publishMinutes(m.id)}
-              onUploadMinutes={(file) => void uploadMinutesDocument(m.id, file)}
-              onSendSummary={() => void sendSummaryToMembers(m.id)}
-              onReopen={canReopen ? () => setReopenOpen(true) : undefined}
-              canClose={canClose}
-            />
-          </div>
+            }
+          />
         ) : null}
       </div>
 

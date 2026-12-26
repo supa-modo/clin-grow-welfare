@@ -55,6 +55,7 @@ type DetailResponse = {
     }>;
     report?: { summary?: Record<string, unknown> } | null;
     minutesPublishedAt?: string | null;
+    summaryEmailedAt?: string | null;
     resolutions?: Array<{ id: string; resolutionNumber?: string; title: string; decision: string; description?: string }>;
     documents?: Array<{ id: string; fileName: string; mimeType: string; sizeBytes: number }>;
   };
@@ -708,10 +709,11 @@ export function MemberMeetingDetailPage() {
             </Panel>
           ) : null}
 
-          {meeting.minutesPublishedAt && meeting.resolutions?.length ? (
+          {(meeting.minutesPublishedAt || meeting.summaryEmailedAt) &&
+          meeting.resolutions?.length ? (
             <Panel
-              title="Published resolutions"
-              subtitle="Decisions recorded after the minutes were published"
+              title="Resolutions"
+              subtitle="Decisions made at this meeting"
             >
               <ol className="space-y-3">
                 {meeting.resolutions.map((row, index) => (
