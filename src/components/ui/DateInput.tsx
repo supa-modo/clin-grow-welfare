@@ -94,6 +94,28 @@ function fromTyped(text: string, mode: DateMode): Date | null {
   return isValid(date) ? date : null;
 }
 
+const watched = new WeakSet<HTMLInputElement>();
+
+/**
+ * Reports values set directly on the element. Form libraries such as
+ * react-hook-form do this when they fill or reset a form.
+ */
+function watchValue(node: HTMLInputElement, onSet: (value: string) => void) {
+  if (watched.has(node)) return;
+  watched.add(node);
+  const current =
+    Object.getOwnPropertyDescriptor(node, "value") ??
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  Object.defineProperty(node, "value", {
+    configurable: true,
+    get: () => current?.get?.call(node) as string,
+    set: (next: string) => {
+      current?.set?.call(node, next);
+      onSet(node.value);
+    },
+  });
+}
+
 /** Adds the separators while typing forwards: 26122026 becomes 26/12/2026. */
 function withSeparators(text: string, mode: DateMode): string {
   if (!/^[\d/: ]+$/.test(text)) return text;
@@ -207,9 +229,17 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
           configurable: true,
           value: (options?: FocusOptions) => textRef.current?.focus(options),
         });
+        if (!isControlled) {
+          watchValue(node, (next) => {
+            setDraft(null);
+            setOwnValue(next);
+          });
+        }
       }
       if (typeof ref === "function") ref(node);
       else if (ref) ref.current = node;
+      // The caller's ref may have filled the field in.
+      if (node && !isControlled) setOwnValue(node.value);
     };
 
     /** Sends the value through the native input so onChange gets a real event. */
