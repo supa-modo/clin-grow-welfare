@@ -69,6 +69,13 @@ function getApiError(e: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
+function turnText(turn: LoanEligibility["turn"]) {
+  if (!turn) return "Apply when a meeting loan window is open";
+  if (turn.status === "SERVED") return "You have had your loan turn in this round";
+  if (turn.inTurn) return `Number ${turn.allocationNumber} on the rotation register. It is your turn`;
+  return `Number ${turn.allocationNumber} on the rotation register. ${turn.membersAhead} ${turn.membersAhead === 1 ? "member" : "members"} ahead of you`;
+}
+
 export function MemberLoansPage() {
   const toastSuccess = useUiStore((s) => s.toastSuccess);
   const toastError = useUiStore((s) => s.toastError);
@@ -340,8 +347,12 @@ export function MemberLoansPage() {
         <MemberHeroCard
           label="Maximum eligible to borrow"
           value={money(eligibility.maxEligible)}
-          hint={`${eligibility.multiplier}× base · ${money(eligibility.baseAmount)} contribution base`}
-          trendLabel="Apply when a meeting loan window is open"
+          hint={
+            eligibility.minEligible !== undefined
+              ? `Minimum ${money(eligibility.minEligible)} · ${eligibility.multiplier}× your ${money(eligibility.baseAmount)} savings and share capital`
+              : `${eligibility.multiplier}× base · ${money(eligibility.baseAmount)} contribution base`
+          }
+          trendLabel={turnText(eligibility.turn)}
         />
       ) : null}
 
@@ -442,6 +453,12 @@ export function MemberLoansPage() {
               Maximum eligible:{" "}
               <strong>{money(eligibility.maxEligible)}</strong> (
               {eligibility.multiplier}× base)
+              {eligibility.minEligible !== undefined ? (
+                <p className="mt-1">
+                  Minimum: <strong>{money(eligibility.minEligible)}</strong>. A lower amount is only possible when the money available is less than this.
+                </p>
+              ) : null}
+              {eligibility.turn ? <p className="mt-1">{turnText(eligibility.turn)}.</p> : null}
             </div>
           ) : null}
           <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800">

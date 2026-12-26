@@ -3,8 +3,9 @@ import { cleanAgendaItems, DEFAULT_AGENDA_ITEMS } from '@/lib/meetingAgenda';
 import { api } from '@/services/api';
 import { useUiStore } from '@/store/uiStore';
 import { getApiError } from '@/pages/admin/shared/adminFormatters';
-import { mapDisburseError } from '@/components/loans/LoanDisbursementPanel';
+import { mapDisburseError } from '@/components/loans/disburseError';
 import { useLoad } from '@/pages/admin/shared/adminUi';
+import type { ReserveLoanInput } from '@/types/lending';
 import type { LoanPool, MeetingRecord, MeetingRoster, MeetingStep, LoanReservation, RolloverCandidate } from '../types';
 import {
   clampCeremonyStep,
@@ -12,6 +13,7 @@ import {
   collectionTotalsFromMeeting,
   periodDateToIso,
   resolveAttendanceStatus,
+  unpaidSavingsFine,
 } from '../utils';
 
 const CEREMONY_STORAGE_KEY = 'clingrow.ceremony.v1';
@@ -82,8 +84,6 @@ export function useMeetingCeremony(meetingId?: string) {
   const [unclaimedCarryover, setUnclaimedCarryover] = useState(0);
   const [unclaimedOutside, setUnclaimedOutside] = useState(0);
   const [meetingReport, setMeetingReport] = useState<Record<string, unknown> | null>(null);
-  const [showReserveModal, setShowReserveModal] = useState(false);
-  const [reserveForm, setReserveForm] = useState({ memberId: '', amount: '', purpose: '' });
   const [scheduleForm, setScheduleForm] = useState({
     meetingType: 'ORDINARY',
     meetingDate: '',
@@ -94,7 +94,6 @@ export function useMeetingCeremony(meetingId?: string) {
   });
   const [attendanceDraft, setAttendanceDraft] = useState<Record<string, string>>({});
   const [collectionDraft, setCollectionDraft] = useState<Record<string, { type: string; amount: string; reference: string; paymentMethod?: string; loanId?: string; fineId?: string; periodDate?: string }>>({});
-  const [reservationDraft, setReservationDraft] = useState<Record<string, string>>({});
   const [minutesDraft, setMinutesDraft] = useState<Record<string, string>>({});
   const [mattersArisingDraft, setMattersArisingDraft] = useState<Record<string, string>>({});
   const [aobDraft, setAobDraft] = useState<Record<string, string>>({});
@@ -111,6 +110,7 @@ export function useMeetingCeremony(meetingId?: string) {
       weeklyOk: boolean;
       welfareOk: boolean;
       weeklyWaived?: boolean;
+      weeklyNotPaying?: boolean;
       welfareWaived?: boolean;
       ready: boolean;
     }>;
@@ -987,6 +987,7 @@ export function useMeetingCeremony(meetingId?: string) {
         mergeMeetingIntoList({ ...selectedMeeting, collectionWaivers: waivers });
       }
       void loadCollectionsReadiness(meetingId);
+      void loadRoster(meetingId);
       toastSuccess('Waiver updated', 'Constitutional readiness has been recalculated.');
     } catch (err) {
       toastError('Waiver update failed', getApiError(err));
@@ -1013,6 +1014,7 @@ export function useMeetingCeremony(meetingId?: string) {
           const meeting = res.data.meeting as MeetingRecord | undefined;
           if (meeting) mergeMeetingFromResponse(meeting);
           void loadCollectionsReadiness(meetingId);
+          void loadRoster(meetingId);
           toastSuccess(
             weeklyWaived ? 'Weekly savings waived' : 'Weekly savings restored',
             `Applied to ${res.data.memberCount ?? 0} active members.`,
@@ -1024,6 +1026,46 @@ export function useMeetingCeremony(meetingId?: string) {
         }
       },
     });
+  };
+
+  const markNotPaying = async (meetingId: string, memberIds: string[]) => {
+    setBusy('not-paying');
+    try {
+      const res = await api.post(`/meetings/${meetingId}/unpaid-savings`, { memberIds });
+      await Promise.all([loadRoster(meetingId), loadCollectionsReadiness(meetingId)]);
+      const fined = (res.data.fines ?? []).length as number;
+      const skipped = (res.data.skipped ?? []) as Array<{ reason: string }>;
+      if (!fined && skipped.length) toastError('No fine added', skipped[0].reason);
+      else toastSuccess('Marked as not paying', `${fined} ${fined === 1 ? 'member' : 'members'} fined.`);
+    } catch (err) {
+      toastError('Could not mark as not paying', getApiError(err));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const markAllNotPaying = (meetingId: string, memberIds: string[]) => {
+    const amount = roster?.settings.unpaidWeeklySavingsFine ?? 250;
+    confirmAction({
+      key: 'not-paying-all',
+      title: `Mark ${memberIds.length} ${memberIds.length === 1 ? 'member' : 'members'} as not paying?`,
+      message: `Each one is fined KES ${amount.toLocaleString()}. The fine is removed if they pay before the loan window opens.`,
+      confirmText: 'Mark as not paying',
+      run: () => markNotPaying(meetingId, memberIds),
+    });
+  };
+
+  const clearNotPaying = async (meetingId: string, memberId: string) => {
+    setBusy('not-paying');
+    try {
+      await api.delete(`/meetings/${meetingId}/unpaid-savings/${memberId}`);
+      await Promise.all([loadRoster(meetingId), loadCollectionsReadiness(meetingId)]);
+      toastSuccess('Mark removed', 'The fine has been removed.');
+    } catch (err) {
+      toastError('Could not remove the mark', getApiError(err));
+    } finally {
+      setBusy('');
+    }
   };
 
   const deferFine = (fineId: string) => {
@@ -1234,6 +1276,10 @@ export function useMeetingCeremony(meetingId?: string) {
         await loadRolloverCandidates(meeting.id);
       }
       void loadCollectionsReadiness(meeting.id);
+      // A member who pays after being marked as not paying has the fine removed on the server.
+      if (type === 'WEEKLY_SAVINGS' && roster?.members.some((row) => row.member.id === memberId && unpaidSavingsFine(row))) {
+        void loadRoster(meeting.id);
+      }
     } catch (err) {
       if (previousMeeting) mergeMeetingIntoList(previousMeeting);
       if (previousRoster) setRoster(previousRoster);
@@ -1270,22 +1316,19 @@ export function useMeetingCeremony(meetingId?: string) {
     });
   };
 
-  const updateReservation = async (reservation: { id: string; amount: number }) => {
-    const amount = Number(reservationDraft[reservation.id] ?? reservation.amount);
-    if (!amount || amount <= 0) {
-      toastError('Amount required', 'Enter a valid reservation amount.');
-      return;
-    }
+  const changeReservationAmount = async (reservation: LoanReservation, amount: number, minimumOverrideReason?: string) => {
     setBusy(`reservation-${reservation.id}`);
     try {
-      const res = await api.patch(`/meetings/loan-reservations/${reservation.id}`, { amount });
+      const res = await api.patch(`/meetings/loan-reservations/${reservation.id}`, { amount, minimumOverrideReason });
       if (res.data.reservation && selectedMeeting?.id && activeLoanWindow?.id) {
         mergeReservationIntoMeeting(selectedMeeting.id, activeLoanWindow.id, res.data.reservation);
       }
       if (selectedMeeting?.id) void loadPool(selectedMeeting.id);
-      toastSuccess('Reservation updated', 'The loan pool balance has been recalculated.');
+      toastSuccess('Amount changed', 'The money left in the pool has been recalculated.');
+      return true;
     } catch (err) {
-      toastError('Reservation update failed', getApiError(err));
+      toastError('Amount not changed', getApiError(err));
+      return false;
     } finally {
       setBusy('');
     }
@@ -1319,47 +1362,27 @@ export function useMeetingCeremony(meetingId?: string) {
     });
   };
 
-  const officialReserve = () => {
-    if (!activeLoanWindow?.id) {
-      toastError('Loan window closed', 'Open the loan window before reserving.');
-      return;
+  const reserveLoan = async (input: ReserveLoanInput) => {
+    if (!activeLoanWindow?.id || !selectedMeeting?.id) return false;
+    setBusy('official-reserve');
+    try {
+      const res = await api.post(`/meetings/loan-window/${activeLoanWindow.id}/official-reservations`, input);
+      if (res.data.reservation) {
+        mergeReservationIntoMeeting(selectedMeeting.id, activeLoanWindow.id, {
+          ...res.data.reservation,
+          member: { name: roster?.members.find((row) => row.member.id === input.memberId)?.member.name ?? 'Member' },
+          loan: res.data.loan,
+        });
+      }
+      void loadPool(selectedMeeting.id);
+      toastSuccess('Loan reserved', 'The Treasurer can now verify it.');
+      return true;
+    } catch (err) {
+      toastError('Loan not reserved', getApiError(err));
+      return false;
+    } finally {
+      setBusy('');
     }
-    const amount = Number(reserveForm.amount);
-    if (!reserveForm.memberId || !amount || amount <= 0) {
-      toastError('Reservation incomplete', 'Select a member and enter a valid amount.');
-      return;
-    }
-    const memberName = roster?.members.find((r) => r.member.id === reserveForm.memberId)?.member.name ?? 'member';
-    confirmAction({
-      key: 'official-reserve',
-      title: 'Create official reservation?',
-      message: `Reserve ${amount} from the pool for ${memberName}?`,
-      confirmText: 'Reserve',
-      run: async () => {
-        setBusy('official-reserve');
-        try {
-          const res = await api.post(`/meetings/loan-window/${activeLoanWindow!.id}/official-reservations`, {
-            memberId: reserveForm.memberId,
-            requestedAmount: amount,
-            purpose: reserveForm.purpose || undefined,
-          });
-          setShowReserveModal(false);
-          setReserveForm({ memberId: '', amount: '', purpose: '' });
-          if (res.data.reservation && selectedMeeting?.id) {
-            mergeReservationIntoMeeting(selectedMeeting.id, activeLoanWindow!.id, {
-              ...res.data.reservation,
-              loan: res.data.loan,
-            });
-          }
-          if (selectedMeeting?.id) void loadPool(selectedMeeting.id);
-          toastSuccess('Loan reserved', 'Official reservation recorded in the meeting pool.');
-        } catch (err) {
-          toastError('Reservation failed', getApiError(err));
-        } finally {
-          setBusy('');
-        }
-      },
-    });
   };
 
   const patchLoanOnReservation = useCallback((
@@ -1601,18 +1624,12 @@ export function useMeetingCeremony(meetingId?: string) {
     roster,
     pool,
     meetingReport,
-    showReserveModal,
-    setShowReserveModal,
-    reserveForm,
-    setReserveForm,
     scheduleForm,
     setScheduleForm,
     attendanceDraft,
     setAttendanceDraft,
     collectionDraft,
     setCollectionDraft,
-    reservationDraft,
-    setReservationDraft,
     minutesDraft,
     setMinutesDraft,
     mattersArisingDraft,
@@ -1650,9 +1667,12 @@ export function useMeetingCeremony(meetingId?: string) {
     reviewApology,
     notifyFine,
     collect,
-    updateReservation,
+    changeReservationAmount,
     releaseReservation,
-    officialReserve,
+    reserveLoan,
+    markNotPaying,
+    markAllNotPaying,
+    clearNotPaying,
     runLoanAction,
     saveMinutes,
     saveMattersArising,

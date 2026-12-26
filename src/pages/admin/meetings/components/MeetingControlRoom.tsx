@@ -117,8 +117,6 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
     setAttendanceDraft,
     collectionDraft,
     setCollectionDraft,
-    reservationDraft,
-    setReservationDraft,
     minutesDraft,
     setMinutesDraft,
     mattersArisingDraft,
@@ -126,10 +124,6 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
     aobDraft,
     setAobDraft,
     meetingReport,
-    showReserveModal,
-    setShowReserveModal,
-    reserveForm,
-    setReserveForm,
     action,
     sendNotice,
     createManualFine,
@@ -156,9 +150,12 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
     adminReopenMeeting,
     reverseCollectionItem,
     adjustCollectionItem,
-    updateReservation,
+    changeReservationAmount,
     releaseReservation,
-    officialReserve,
+    reserveLoan,
+    markNotPaying,
+    markAllNotPaying,
+    clearNotPaying,
     runLoanAction,
     saveMinutes,
     saveMattersArising,
@@ -466,6 +463,9 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
             onFinalize={() => finalizeCollections(m.id)}
             onReopen={(reason) => reopenCollections(m.id, reason)}
             onSkip={() => skipCollections(m.id)}
+            onNotPaying={(memberId) => void markNotPaying(m.id, [memberId])}
+            onAllNotPaying={(memberIds) => markAllNotPaying(m.id, memberIds)}
+            onClearNotPaying={(memberId) => void clearNotPaying(m.id, memberId)}
             onBulkWaiveWeekly={(weeklyWaived) =>
               bulkWaiveWeeklySavings(m.id, weeklyWaived)
             }
@@ -554,20 +554,14 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
             pool={pool}
             busy={busy}
             activeLoanWindow={activeLoanWindow}
-            reservationDraft={reservationDraft}
-            setReservationDraft={setReservationDraft}
-            showReserveModal={showReserveModal}
-            setShowReserveModal={setShowReserveModal}
-            reserveForm={reserveForm}
-            setReserveForm={setReserveForm}
             onOpenWindow={() => void openLoanWindow(m.id)}
             onCloseWindow={(id, options) =>
               void closeLoanWindow(id, m, options)
             }
             onReopenWindow={(id) => void reopenLoanWindow(id)}
-            onUpdateReservation={(r) => void updateReservation(r)}
+            onChangeAmount={changeReservationAmount}
             onReleaseReservation={(r) => void releaseReservation(r)}
-            onOfficialReserve={() => void officialReserve()}
+            onReserve={reserveLoan}
             onRefreshPool={() => void loadPool(m.id)}
             unclaimedCarryover={unclaimedCarryover}
             unclaimedOutside={unclaimedOutside}

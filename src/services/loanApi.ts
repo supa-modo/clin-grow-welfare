@@ -37,8 +37,8 @@ export const loanApi = {
     return data.loan as Loan;
   },
 
-  async approve(id: string, approvedAmount?: number) {
-    const { data } = await api.post(`/loans/${id}/approve`, { approvedAmount });
+  async approve(id: string, approvedAmount?: number, minimumOverrideReason?: string) {
+    const { data } = await api.post(`/loans/${id}/approve`, { approvedAmount, minimumOverrideReason });
     return data.loan as Loan;
   },
 

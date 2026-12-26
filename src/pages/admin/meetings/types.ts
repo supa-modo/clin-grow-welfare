@@ -66,6 +66,10 @@ export type LoanReservation = {
   amount: number;
   memberId: string;
   member?: { name: string };
+  minimumAmount?: number | null;
+  minimumOverrideReason?: string | null;
+  turnType?: string | null;
+  turnReason?: string | null;
   loan?: {
     id: string;
     loanNumber?: string;
@@ -132,6 +136,8 @@ export type MeetingRoster = {
     maxShareCapital: number;
     monthlyWelfareContribution: number;
     loanMultiplierLimit?: number;
+    loanMinimumPercent?: number;
+    unpaidWeeklySavingsFine?: number;
   };
   members: RosterMember[];
 };

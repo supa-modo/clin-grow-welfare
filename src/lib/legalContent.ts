@@ -510,10 +510,10 @@ export const legalDocuments: Record<LegalPageName, LegalDocument> = {
         id: "contributions",
         title: "Contributions",
         blocks: [
-          { type: "paragraph", text: "The constitution of May 2026 sets these amounts:" },
+          { type: "paragraph", text: "The revised constitution sets these amounts:" },
           {
             type: "table",
-            caption: "Contributions in the May 2026 constitution",
+            caption: "Contributions in the revised constitution",
             headings: ["Contribution", "Amount", "When"],
             rows: [
               ["Registration fee", "KES 1,000", "Once, on admission. Not refundable"],
@@ -542,13 +542,16 @@ export const legalDocuments: Record<LegalPageName, LegalDocument> = {
         blocks: [
           {
             type: "paragraph",
-            text: "Loans are for members only. The loan agreement you accept for each loan sets its terms. Under the constitution of May 2026:",
+            text: "Loans are for members only. The loan agreement you accept for each loan sets its terms. Under the revised constitution:",
           },
           {
             type: "list",
             items: [
               "You can apply after one month of membership.",
               "The most you can borrow is three times your total savings and shares.",
+              "The least you can borrow is 70% of that maximum. Members may approve less when the money available is not enough.",
+              "Loans follow a rotation register, so each member is offered a turn before anyone has a second one. Two members may agree to exchange turns.",
+              "New loans stop on the last Thursday of September each year.",
               "Members approve loans at the weekly meeting. An eligibility figure in the portal or app is a guide and does not promise a loan.",
               "Interest is 10% a month and compounds. Unpaid interest is added to the balance, and the next interest is charged on the new total. The system counts a loan month as four weeks.",
               "Repayment is due within one month, and must not take longer than three. A loan that is rolled over within that time keeps attracting compound interest.",
@@ -572,17 +575,17 @@ export const legalDocuments: Record<LegalPageName, LegalDocument> = {
         blocks: [
           {
             type: "paragraph",
-            text: "The welfare fund is kept apart from savings and loans. The constitution of May 2026 provides:",
+            text: "The welfare fund is kept apart from savings and loans. The revised constitution provides:",
           },
           {
             type: "table",
-            caption: "Welfare support in the May 2026 constitution",
+            caption: "Welfare support in the revised constitution",
             headings: ["Event", "Support"],
             rows: [
               ["Hospitalisation", "KES 5,000 during the hospital stay"],
               ["Death of a member", "KES 20,000"],
               ["Death of a parent, spouse or child", "KES 15,000"],
-              ["Newborn (member)", "KES 10,000"],
+              ["Newborn (member)", "KES 25,000"],
               ["Wedding (member)", "KES 15,000"],
               ["Other emergency", "An amount approved by members"],
             ],
@@ -603,12 +606,13 @@ export const legalDocuments: Record<LegalPageName, LegalDocument> = {
           },
           {
             type: "table",
-            caption: "Meeting fines in the May 2026 constitution",
+            caption: "Fines in the revised constitution",
             headings: ["Reason", "Fine"],
             rows: [
               ["Arriving late or leaving before the end", "KES 100"],
               ["Absent with an apology", "KES 150"],
               ["Absent without an apology", "KES 200"],
+              ["Not paying the weekly saving", "KES 250"],
             ],
           },
         ],

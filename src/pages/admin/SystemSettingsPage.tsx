@@ -66,7 +66,7 @@ const groups: Array<{
   },
   {
     title: "Financial year",
-    description: "Controls the open operating period and AGM/end-year dates. On or after the savings stop date, meetings collect fines and loan repayments only. Lending stays closed until the next financial year opens.",
+    description: "Controls the open operating period and AGM/end-year dates. On or after the savings stop date, meetings collect fines and loan repayments only. Lending stays closed until the next financial year opens. The constitution sets the stop date as the last Thursday of September.",
     fields: [
       ["startDate", "Start date", "date"],
       ["endDate", "End date", "date"],
@@ -93,6 +93,7 @@ const groups: Array<{
       ["lateFine", "Late attendance fine (KES)", "number"],
       ["monthlyAbsentFineWithApology", "Absent with apology fee (KES)", "number"],
       ["monthlyAbsentFineWithoutApology", "Absent without apology fine (KES)", "number"],
+      ["unpaidWeeklySavingsFine", "Weekly savings not paid fine (KES)", "number"],
       ["meetingEmailRemindersEnabled", "Send meeting emails", "checkbox"],
     ],
   },
@@ -102,6 +103,7 @@ const groups: Array<{
     fields: [
       ["loanInterestRateMonthly", "Loan interest rate (% monthly)", "number"],
       ["loanMultiplierLimit", "Loan multiplier limit", "number"],
+      ["loanMinimumPercent", "Minimum loan (% of member's maximum)", "number"],
       ["loanStandardTermDays", "Standard term (days)", "number"],
       ["loanMaxRolloverMonths", "Max rollover months", "number"],
       ["latePenaltyRate", "Late/default penalty rate (%)", "number"],

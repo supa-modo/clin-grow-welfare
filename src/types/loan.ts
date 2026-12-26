@@ -8,6 +8,15 @@ export interface LoanEligibility {
   welfareKitty: number;
   multiplier: number;
   maxEligible: number;
+  minEligible?: number;
+  /** Null when no rotation register is in use. */
+  turn?: {
+    roundNumber: number;
+    allocationNumber: number | null;
+    status: 'WAITING' | 'PASSED' | 'SERVED';
+    inTurn: boolean;
+    membersAhead: number;
+  } | null;
   hasActiveLoan: boolean;
   note: string;
 }

@@ -17,6 +17,8 @@ export interface WelfareSetting {
   loanMaxRolloverMonths: number;
   latePenaltyRate: number;
   lateFine: number;
+  unpaidWeeklySavingsFine: number;
+  loanMinimumPercent: number;
   loanLatePenaltyFixed: number;
   monthlyAbsentFineWithApology: number;
   monthlyAbsentFineWithoutApology: number;

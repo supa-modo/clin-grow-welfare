@@ -205,11 +205,16 @@ export function collectionTotalsFromMeeting(meeting?: MeetingRecord | null) {
     }, {});
 }
 
-function localDateIso(date: Date) {
+export function localDateIso(date: Date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+/** The fine for not paying this week's saving, unless it was removed. It doubles as the "not paying" mark. */
+export function unpaidSavingsFine(row: RosterMember) {
+  return row.expectations.fines.rows.find((fine) => fine.fineType === 'UNPAID_WEEKLY_SAVINGS' && !fine.carriedForward);
 }
 
 export function todayIso() {
