@@ -1,4 +1,7 @@
 import { useState } from "react";
+import clsx from "clsx";
+import { FiCheck } from "react-icons/fi";
+import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CentreModal } from "@/components/ui/CentreModal";
@@ -24,6 +27,7 @@ export function LoanInProgressCard({
   limits,
   available,
   busy,
+  readOnly = false,
   lendingClosed,
   onChangeAmount,
   onRelease,
@@ -34,6 +38,8 @@ export function LoanInProgressCard({
   /** Money left in the pool, not counting this loan. */
   available: number;
   busy: boolean;
+  /** Shows the loan without any actions. */
+  readOnly?: boolean;
   lendingClosed: boolean;
   onChangeAmount: (reservation: LoanReservation, amount: number, reason?: string) => Promise<boolean>;
   onRelease: (reservation: LoanReservation) => void;
@@ -74,61 +80,84 @@ export function LoanInProgressCard({
           : null;
 
   return (
-    <li className="rounded-xl border border-ink-100 bg-white p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+    <li className={clsx("flex flex-col rounded-2xl border border-ink-200 bg-white p-4", released && "opacity-70")}>
+      <div className="flex items-start gap-3">
+        <span className="shrink-0">
+          <Avatar name={reservation.member?.name ?? "Member"} />
+        </span>
+        <div className="min-w-0 flex-1">
           <p className="font-bold text-ink-900">{reservation.member?.name ?? "Member"}</p>
-          <p className="text-sm text-ink-600">
-            <span className="font-semibold text-ink-900">{money(reservation.amount)}</span>
-            {loan?.loanNumber ? ` · ${loan.loanNumber}` : ""}
-          </p>
-          {reservation.minimumOverrideReason ? (
-            <p className="mt-1 text-xs text-ink-500">Below the minimum: {reservation.minimumOverrideReason}</p>
-          ) : null}
-          {reservation.turnReason ? (
-            <p className="mt-1 text-xs text-ink-500">
-              {reservation.turnType === "EMERGENCY" ? "Emergency" : "Out of turn"}: {reservation.turnReason}
-            </p>
-          ) : null}
+          {loan?.loanNumber ? <p className="text-xs text-ink-500">{loan.loanNumber}</p> : null}
         </div>
-        {released ? (
-          <Badge>Released</Badge>
-        ) : (
-          <ol className="flex flex-wrap gap-1" aria-label="Loan progress">
-            {STEPS.map((label, index) => (
-              <li key={label}>
-                <Badge tone={index < done ? "success" : "neutral"}>{label}</Badge>
-              </li>
-            ))}
-          </ol>
-        )}
+        <div className="text-right">
+          <p className="font-google text-lg font-extrabold tabular-nums text-ink-900">{money(reservation.amount)}</p>
+          {released ? <Badge size="xs">Released</Badge> : null}
+        </div>
       </div>
-      {loan && open ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+      {reservation.minimumOverrideReason ? (
+        <p className="mt-2 text-xs text-ink-500">Below the minimum: {reservation.minimumOverrideReason}</p>
+      ) : null}
+      {reservation.turnReason ? (
+        <p className="mt-1 text-xs text-ink-500">
+          {reservation.turnType === "EMERGENCY" ? "Emergency" : "Out of turn"}: {reservation.turnReason}
+        </p>
+      ) : null}
+      {released ? null : (
+        <ol className="isolate mt-4 grid grid-cols-4" aria-label="Loan progress">
+          {STEPS.map((label, index) => {
+            const complete = index < done;
+            return (
+              <li key={label} className="relative flex flex-col items-center gap-1.5">
+                {index > 0 ? (
+                  <span
+                    aria-hidden
+                    className={clsx("absolute right-1/2 top-[0.6rem] h-0.5 w-full", complete ? "bg-primary-600" : "bg-ink-200")}
+                  />
+                ) : null}
+                <span
+                  className={clsx(
+                    "relative z-10 grid h-5 w-5 place-items-center rounded-full text-[0.65rem] font-bold",
+                    complete ? "bg-primary-600 text-white" : "border-2 border-ink-200 bg-white text-ink-500",
+                  )}
+                >
+                  {complete ? <FiCheck className="h-3 w-3" aria-hidden /> : index + 1}
+                </span>
+                <span className={clsx("text-xs", complete ? "font-semibold text-ink-900" : "text-ink-500")}>
+                  {label}
+                  <span className="sr-only">{complete ? " (done)" : " (to do)"}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {loan && open && !readOnly ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ink-100 pt-3">
           {!lendingClosed && loan.status === "SUBMITTED" && hasPermission(user, "officialsPortal.loans.verify") ? (
-            <Button size="sm" disabled={busy} onClick={() => onLoanAction(loan, "verification", () => loanApi.verify(loan.id))}>
+            <Button size="xs" rounded="full" disabled={busy} onClick={() => onLoanAction(loan, "verification", () => loanApi.verify(loan.id))}>
               Verify
             </Button>
           ) : null}
           {!lendingClosed && ["PENDING_MEETING_APPROVAL", "UNDER_REVIEW"].includes(loan.status) && canApprove ? (
-            <Button size="sm" disabled={busy} onClick={() => onLoanAction(loan, "approval", () => loanApi.approve(loan.id, Number(reservation.amount)))}>
+            <Button size="xs" rounded="full" disabled={busy} onClick={() => onLoanAction(loan, "approval", () => loanApi.approve(loan.id, Number(reservation.amount)))}>
               Approve
             </Button>
           ) : null}
           {/* Loans started before agreements moved to signing on paper. */}
           {!lendingClosed && loan.status === "AGREEMENT_PENDING" && !loan.chairpersonAuthorizedAt && canApprove ? (
-            <Button size="sm" disabled={busy} onClick={() => onLoanAction(loan, "chair authorization", () => loanApi.authorizeAgreement(loan.id))}>
+            <Button size="xs" rounded="full" disabled={busy} onClick={() => onLoanAction(loan, "chair authorization", () => loanApi.authorizeAgreement(loan.id))}>
               Authorize
             </Button>
           ) : null}
           {!lendingClosed && loan.status === "READY_FOR_DISBURSEMENT" && hasPermission(user, "officialsPortal.loans.disburse") ? (
-            <Button size="sm" disabled={busy} onClick={() => onLoanAction(loan, "disbursement", () => loanApi.disburse(loan.id))}>
+            <Button size="xs" rounded="full" disabled={busy} onClick={() => onLoanAction(loan, "disbursement", () => loanApi.disburse(loan.id))}>
               Pay out
             </Button>
           ) : null}
           {["READY_FOR_DISBURSEMENT", "AGREEMENT_PENDING"].includes(loan.status) ? (
             <Button
-              size="sm"
+              size="xs"
+              rounded="full"
               variant="secondary"
               disabled={busy}
               onClick={() => void loanApi.downloadAgreement(loan.id, `agreement-${loan.loanNumber}.pdf`)}
@@ -138,7 +167,8 @@ export function LoanInProgressCard({
           ) : null}
           {!lendingClosed && ["SUBMITTED", "PENDING_MEETING_APPROVAL", "UNDER_REVIEW"].includes(loan.status) ? (
             <Button
-              size="sm"
+              size="xs"
+              rounded="full"
               variant="secondary"
               disabled={busy}
               onClick={() => {
@@ -150,7 +180,7 @@ export function LoanInProgressCard({
               Change amount
             </Button>
           ) : null}
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => onRelease(reservation)}>
+          <Button size="xs" rounded="full" variant="secondary" disabled={busy} onClick={() => onRelease(reservation)}>
             Release
           </Button>
           {waitingFor ? <p className="text-xs font-semibold text-amber-800">{waitingFor}</p> : null}

@@ -13,8 +13,13 @@ export function collectionDraftKey(
   return [meetingId, memberId, collectionType, ...(loanId ? [loanId] : [])].join('-');
 }
 
+/** A closed meeting can be read on every step, but only changed after it is reopened. */
+export function isMeetingClosed(meeting?: MeetingRecord | null) {
+  return meeting?.status === 'CLOSED' || meeting?.status === 'COMPLETED';
+}
+
 export function isCorrectionMode(meeting?: MeetingRecord | null) {
-  return Boolean(meeting?.correctionModeAt);
+  return Boolean(meeting?.correctionModeAt) && !isMeetingClosed(meeting);
 }
 
 export function isEarlyCeremonyLocked(meeting?: MeetingRecord | null) {
@@ -77,6 +82,12 @@ export function hasOpenLoanWindow(meeting?: MeetingRecord | null) {
   return Boolean(meeting?.loanWindows?.some((w) => w.status === 'OPEN'));
 }
 
+/** There is no loan step while lending is closed, unless this meeting already has a window to finish or read. */
+export function skipsLoanStep(meeting?: MeetingRecord | null, roster?: MeetingRoster | null, pool?: LoanPool | null) {
+  if (!roster?.lendingClosed && !roster?.collectionsPaused && !pool?.lendingClosed) return false;
+  return isMeetingClosed(meeting) ? !meeting?.loanWindows?.length : !hasOpenLoanWindow(meeting);
+}
+
 /** Meeting has left SCHEDULED/NOTICE_SENT — attendance, fines, collections may run. */
 export const startedMeetingStatuses = new Set([
   'ATTENDANCE_RECORDING',
@@ -101,7 +112,7 @@ export function canLeaveLoansStep(meeting?: MeetingRecord | null) {
 }
 
 export function canCloseMeeting(meeting?: MeetingRecord | null, roster?: MeetingRoster | null, pool?: LoanPool | null) {
-  if (!meeting || meeting.status === 'CLOSED') return false;
+  if (!meeting || isMeetingClosed(meeting)) return false;
   return canGoToStep('close', meeting, roster, pool) && canLeaveLoansStep(meeting);
 }
 
@@ -112,8 +123,8 @@ export function advanceBlockReason(
   pool?: LoanPool | null,
   collectionsReady?: boolean,
 ): string | null {
-  if (!meeting || meeting.status === 'CLOSED') return 'Meeting is closed.';
-  if (isCorrectionMode(meeting)) return null;
+  if (!meeting) return 'No meeting selected.';
+  if (isMeetingClosed(meeting) || isCorrectionMode(meeting)) return null;
   switch (step) {
     case 'attendance':
       if (['SCHEDULED', 'NOTICE_SENT'].includes(meeting.status)) return 'Start the meeting before continuing.';
@@ -168,9 +179,9 @@ export function canGoToStep(
   roster?: MeetingRoster | null,
   pool?: LoanPool | null,
 ): boolean {
-  if (!meeting || meeting.status === 'CLOSED') return target === 'close';
-  if (target === 'loans' && (roster?.lendingClosed || roster?.collectionsPaused || pool?.lendingClosed) && !hasOpenLoanWindow(meeting)) return false;
-  if (isCorrectionMode(meeting)) return true;
+  if (!meeting) return target === 'close';
+  if (target === 'loans' && skipsLoanStep(meeting, roster, pool)) return false;
+  if (isMeetingClosed(meeting) || isCorrectionMode(meeting)) return true;
   if (target === 'attendance') return true;
   if (target === 'fines') return canAdvanceStep('attendance', meeting, roster, pool);
   if (target === 'collections') return canAdvanceStep('attendance', meeting, roster, pool) && canAdvanceStep('fines', meeting, roster, pool);
@@ -193,16 +204,25 @@ export function canGoToStep(
   return false;
 }
 
-export function collectionTotalsFromMeeting(meeting?: MeetingRecord | null) {
+/** "WEEKLY_SAVINGS" as "Weekly savings". */
+export function typeLabel(type: string) {
+  const text = type.replace(/_/g, ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Payments recorded at the meeting, without reversed ones. */
+export function postedItems(meeting?: MeetingRecord | null) {
   const items = meeting?.collectionItems
-    ?? meeting?.collectionSessions?.flatMap((session) => (session.items as Array<{ collectionType: string; amount: number; status: string }>) ?? [])
+    ?? meeting?.collectionSessions?.flatMap((session) => (session.items ?? []) as NonNullable<MeetingRecord['collectionItems']>)
     ?? [];
-  return items
-    .filter((item) => item.status === 'POSTED')
-    .reduce<Record<string, number>>((acc, item) => {
-      acc[item.collectionType] = (acc[item.collectionType] ?? 0) + Number(item.amount);
-      return acc;
-    }, {});
+  return items.filter((item) => item.status === 'POSTED');
+}
+
+export function collectionTotalsFromMeeting(meeting?: MeetingRecord | null) {
+  return postedItems(meeting).reduce<Record<string, number>>((acc, item) => {
+    acc[item.collectionType] = (acc[item.collectionType] ?? 0) + Number(item.amount);
+    return acc;
+  }, {});
 }
 
 export function localDateIso(date: Date) {
@@ -226,6 +246,11 @@ export function weekStartIso(date: Date) {
   d.setDate(d.getDate() - d.getDay());
   d.setHours(0, 0, 0, 0);
   return localDateIso(d);
+}
+
+/** The week a payment date belongs to, in the form the roster's payments are listed under. */
+export function weekKey(isoDate: string) {
+  return weekStartIso(new Date(`${isoDate.slice(0, 10)}T00:00:00`));
 }
 
 export function addWeeksIso(isoDate: string, weeks: number) {

@@ -7,9 +7,10 @@ import type {
 } from "../types";
 import {
   advanceBlockReason,
-  canAdvanceStep,
+  isMeetingClosed,
   nextStep,
   prevStep,
+  skipsLoanStep,
 } from "../utils";
 import { TbArrowBack, TbArrowNarrowRight } from "react-icons/tb";
 
@@ -36,32 +37,33 @@ export function StepFooter({
   collectionsReady,
   repaymentsReady,
 }: Props) {
-  const recovery = Boolean(roster?.lendingClosed || roster?.collectionsPaused || pool?.lendingClosed)
-    && !meeting?.loanWindows?.some((window) => window.status === 'OPEN');
-  const back = prevStep(step, recovery);
-  const forward = nextStep(step, recovery);
-  let canNext = forward ? canAdvanceStep(step, meeting, roster, pool) : false;
+  const withoutLoans = skipsLoanStep(meeting, roster, pool);
+  const back = prevStep(step, withoutLoans);
+  const forward = nextStep(step, withoutLoans);
   let blockReason = forward
     ? advanceBlockReason(step, meeting, roster, pool)
     : null;
-  if (step === "collections" && forward) {
-    if (!collectionsReady) {
-      canNext = false;
-      blockReason =
-        blockReason ??
+  if (forward && !isMeetingClosed(meeting)) {
+    if (step === "collections" && !collectionsReady && !meeting?.collectionsFinalizedAt) {
+      blockReason ??=
         "Collections readiness: resolve dues or apply official override.";
     }
+    if (step === "repayments" && !repaymentsReady) {
+      blockReason =
+        "Confirm or waive every due rollover before completing repayments.";
+    }
   }
-  if (step === "repayments" && forward && !repaymentsReady) {
-    canNext = false;
-    blockReason =
-      "Confirm or waive every due rollover before completing repayments.";
-  }
+  const canNext =
+    Boolean(forward) &&
+    !blockReason &&
+    !disabled &&
+    (canSetStep ? canSetStep(forward!) : true);
 
   return (
     <div className="flex shrink-0 flex-col gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <Button
         variant="secondary"
+        rounded="full"
         disabled={!back || disabled}
         size="xs"
         icon={<TbArrowBack size={14} />}
@@ -69,33 +71,27 @@ export function StepFooter({
       >
         Previous
       </Button>
-      <div className="flex flex-col items-end gap-1">
-        {forward ? (
-          <Button
-            size="xs"
-            icon={<TbArrowNarrowRight
-               size={14} />}
-            disabled={
-              !canNext ||
-              disabled ||
-              (canSetStep ? !canSetStep(forward) : false)
-            }
-            onClick={() => {
-              if (!forward || !canNext || disabled) return;
-              if (canSetStep && !canSetStep(forward)) return;
-              setStep(forward);
-            }}
-          >
-            Next: {forward.replace(/_/g, " ")}
-          </Button>
-        ) : (
-          <span className="text-xs font-semibold text-ink-500">Final step</span>
-        )}
-        {forward && !canNext && blockReason ? (
+      <div className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
+        {blockReason ? (
           <p className="max-w-md text-right text-xs font-semibold text-amber-800">
             {blockReason}
           </p>
         ) : null}
+        {forward ? (
+          <Button
+            size="xs"
+            rounded="full"
+            icon={<TbArrowNarrowRight size={14} />}
+            disabled={!canNext}
+            onClick={() => {
+              if (canNext && forward) setStep(forward);
+            }}
+          >
+            Next: {forward === "loans" ? "loan window" : forward}
+          </Button>
+        ) : (
+          <span className="text-xs font-semibold text-ink-500">Final step</span>
+        )}
       </div>
     </div>
   );

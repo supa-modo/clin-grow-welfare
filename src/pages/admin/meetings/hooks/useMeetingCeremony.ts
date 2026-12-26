@@ -6,14 +6,18 @@ import { getApiError } from '@/pages/admin/shared/adminFormatters';
 import { mapDisburseError } from '@/components/loans/disburseError';
 import { useLoad } from '@/pages/admin/shared/adminUi';
 import type { ReserveLoanInput } from '@/types/lending';
-import type { LoanPool, MeetingRecord, MeetingRoster, MeetingStep, LoanReservation, RolloverCandidate, RosterMember } from '../types';
+import type { CollectionDraft, LoanPool, MeetingRecord, MeetingRoster, MeetingStep, LoanReservation, RolloverCandidate, RosterMember } from '../types';
 import {
   clampCeremonyStep,
   collectionDraftKey,
   collectionTotalsFromMeeting,
+  isMeetingClosed,
+  localDateIso,
   periodDateToIso,
   resolveAttendanceStatus,
+  skipsLoanStep,
   unpaidSavingsFine,
+  weekKey,
 } from '../utils';
 
 const CEREMONY_STORAGE_KEY = 'clingrow.ceremony.v1';
@@ -36,7 +40,39 @@ export type MemberCollectionExpectations = {
   welfareDueThisMonth: number;
   sharePaidToDate: number;
   weeklyPaymentsByWeek?: Record<string, number>;
+  welfarePaymentsByMonth?: Record<string, number>;
 };
+
+const TYPE_NAMES: Record<string, string> = {
+  WEEKLY_SAVINGS: 'Weekly savings',
+  SHARE_CAPITAL: 'Share capital',
+  WELFARE_KITTY: 'Welfare kitty',
+  REGISTRATION: 'Registration fee',
+  FINE_PAYMENT: 'Fine payment',
+  LOAN_REPAYMENT: 'Loan repayment',
+};
+
+const MODE_NAMES: Record<string, string> = {
+  CASH: 'cash',
+  BANK: 'bank',
+  MPESA: 'M-Pesa',
+  TRANSFER: 'transfer',
+  OTHER: 'other',
+};
+
+/** The week or month a payment covers, for confirmations and messages. */
+function periodText(type: string, periodDate?: string) {
+  if (!periodDate) return '';
+  if (type === 'WEEKLY_SAVINGS') {
+    return `, week of ${new Date(`${weekKey(periodDate)}T00:00:00`).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  }
+  if (type === 'WELFARE_KITTY') {
+    return `, ${new Date(`${periodDate.slice(0, 7)}-01T00:00:00`).toLocaleDateString('en-KE', { month: 'long', year: 'numeric' })}`;
+  }
+  return '';
+}
+
+const kes = (amount: number) => `KES ${amount.toLocaleString()}`;
 
 export type PendingCeremonyAction = {
   key: string;
@@ -100,7 +136,7 @@ export function useMeetingCeremony(meetingId?: string) {
     notifyMembersByEmail: true,
   });
   const [attendanceDraft, setAttendanceDraft] = useState<Record<string, string>>({});
-  const [collectionDraft, setCollectionDraft] = useState<Record<string, { type: string; amount: string; reference: string; paymentMethod?: string; loanId?: string; fineId?: string; periodDate?: string }>>({});
+  const [collectionDraft, setCollectionDraft] = useState<CollectionDraft>({});
   const [minutesDraft, setMinutesDraft] = useState<Record<string, string>>({});
   const [mattersArisingDraft, setMattersArisingDraft] = useState<Record<string, string>>({});
   const [aobDraft, setAobDraft] = useState<Record<string, string>>({});
@@ -167,11 +203,10 @@ export function useMeetingCeremony(meetingId?: string) {
   const collectionTotals = useMemo(() => collectionTotalsFromMeeting(selectedMeeting), [selectedMeeting]);
 
   useEffect(() => {
-    if (step === 'loans' && (roster?.lendingClosed || roster?.collectionsPaused || pool?.lendingClosed)
-      && !selectedMeeting?.loanWindows?.some((window) => window.status === 'OPEN')) {
-      setStep(selectedMeeting?.status === 'CLOSED' ? 'close' : 'summary');
+    if (step === 'loans' && skipsLoanStep(selectedMeeting, roster, pool)) {
+      setStep(isMeetingClosed(selectedMeeting) ? 'close' : 'summary');
     }
-  }, [step, roster?.lendingClosed, roster?.collectionsPaused, pool?.lendingClosed, selectedMeeting]);
+  }, [step, roster, pool, selectedMeeting]);
 
 
   useEffect(() => {
@@ -179,15 +214,21 @@ export function useMeetingCeremony(meetingId?: string) {
     if (!selectedId && data?.[0]?.id) setSelectedId(data[0].id);
   }, [data, selectedId, meetingId]);
 
+  const closed = isMeetingClosed(selectedMeeting);
   useEffect(() => {
     if (!selectedMeeting?.id) return;
     const serverStep = meetingSteps.includes(selectedMeeting.ceremonyStep as MeetingStep)
       ? selectedMeeting.ceremonyStep as MeetingStep
       : null;
     const storedStep = readStoredStep(selectedMeeting.id);
+    // Where a closed meeting stopped no longer matters: every step can be read.
+    if (closed) {
+      setStep(storedStep ?? 'close');
+      return;
+    }
     const restored = clampCeremonyStep(storedStep, serverStep);
     setStep(restored === 'fines' && !selectedMeeting.finesGeneratedAt && !['CLOSED', 'COMPLETED', 'CANCELLED'].includes(selectedMeeting.status) ? 'attendance' : restored);
-  }, [selectedMeeting?.ceremonyStep, selectedMeeting?.id]);
+  }, [selectedMeeting?.ceremonyStep, selectedMeeting?.id, closed]);
 
   useEffect(() => {
     if (!selectedMeeting?.id) return;
@@ -197,10 +238,10 @@ export function useMeetingCeremony(meetingId?: string) {
   }, [selectedMeeting?.id, step]);
 
   const syncCeremonyStepToServer = useCallback(async (meetingId: string, next: MeetingStep) => {
-    if (selectedMeeting?.status === 'CLOSED' && !selectedMeeting?.correctionModeAt) return;
+    if (isMeetingClosed(selectedMeeting)) return;
     const res = await api.patch(`/meetings/${meetingId}/ceremony-step`, { step: next });
     return res.data.meeting as MeetingRecord | undefined;
-  }, [selectedMeeting?.status, selectedMeeting?.correctionModeAt]);
+  }, [selectedMeeting]);
 
   /** Opens the prompt when members were approved after attendance. Returns whether it did. */
   const askAboutNewMembers = useCallback(async (meetingId: string, then: 'collections' | 'finalize') => {
@@ -215,7 +256,10 @@ export function useMeetingCeremony(meetingId?: string) {
   }, []);
 
   const setCeremonyStepWithSync = useCallback(async (next: MeetingStep) => {
-    if (!selectedMeeting?.id) {
+    if (!selectedMeeting?.id || isMeetingClosed(selectedMeeting)) {
+      if (selectedMeeting?.id) {
+        window.localStorage.setItem(CEREMONY_STORAGE_KEY, JSON.stringify({ meetingId: selectedMeeting.id, step: next }));
+      }
       setStep(next);
       return;
     }
@@ -327,7 +371,7 @@ export function useMeetingCeremony(meetingId?: string) {
 
   // Approvals happen on the Members page or another device, so look again when the official returns.
   useEffect(() => {
-    if (step !== 'collections' || !selectedMeeting?.id) return undefined;
+    if (step !== 'collections' || !selectedMeeting?.id || closed) return undefined;
     const meetingToRefresh = selectedMeeting.id;
     const onFocus = () => {
       void loadRoster(meetingToRefresh).catch(() => undefined);
@@ -335,7 +379,7 @@ export function useMeetingCeremony(meetingId?: string) {
     };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
-  }, [step, selectedMeeting?.id, loadRoster, loadCollectionsReadiness]);
+  }, [step, closed, selectedMeeting?.id, loadRoster, loadCollectionsReadiness]);
 
   const syncAfterMutation = useCallback(async (
     meetingId: string,
@@ -637,6 +681,7 @@ export function useMeetingCeremony(meetingId?: string) {
                 paidThisMonth: expectations.welfarePaidThisMonth,
                 dueThisMonth: expectations.welfareDueThisMonth,
                 remainingThisMonth: expectations.welfareDueThisMonth,
+                paymentsByMonth: expectations.welfarePaymentsByMonth ?? row.expectations.welfareKitty.paymentsByMonth,
               },
             },
           };
@@ -646,24 +691,24 @@ export function useMeetingCeremony(meetingId?: string) {
   }, []);
 
   useEffect(() => {
-    if (step === 'collections' && selectedMeeting?.id) void loadCollectionsReadiness(selectedMeeting.id);
-  }, [step, selectedMeeting?.id, loadCollectionsReadiness, collectionsOverride]);
+    if (step === 'collections' && selectedMeeting?.id && !closed) void loadCollectionsReadiness(selectedMeeting.id);
+  }, [step, closed, selectedMeeting?.id, loadCollectionsReadiness, collectionsOverride]);
 
   useEffect(() => {
-    if (step === 'repayments' && selectedMeeting?.id) {
+    if (step === 'repayments' && selectedMeeting?.id && !closed) {
       void loadRolloverCandidates(selectedMeeting.id);
     }
-  }, [step, selectedMeeting?.id, loadRolloverCandidates]);
+  }, [step, closed, selectedMeeting?.id, loadRolloverCandidates]);
 
   useEffect(() => {
-    if (!selectedMeeting?.id || selectedMeeting.status === 'CLOSED') return;
+    if (!selectedMeeting?.id || closed) return;
     if (step !== 'collections' && step !== 'repayments') return;
     if (selectedMeeting.status === 'COLLECTIONS_OPEN') return;
     if (step === 'repayments' && !selectedMeeting.collectionsFinalizedAt) return;
     void api.post(`/meetings/${selectedMeeting.id}/collections/open`)
       .then(() => refreshSelectedMeeting(selectedMeeting.id))
       .catch(() => undefined);
-  }, [step, selectedMeeting?.collectionsFinalizedAt, selectedMeeting?.id, selectedMeeting?.status, refreshSelectedMeeting]);
+  }, [step, closed, selectedMeeting?.collectionsFinalizedAt, selectedMeeting?.id, selectedMeeting?.status, refreshSelectedMeeting]);
 
   useEffect(() => {
     if (step !== 'close' || !selectedMeeting?.id) return;
@@ -826,7 +871,7 @@ export function useMeetingCeremony(meetingId?: string) {
     });
   };
 
-  const adminReopenMeeting = (
+  const adminReopenMeeting = async (
     meetingId: string,
     input: {
       targetStatus: 'ATTENDANCE_RECORDING' | 'COLLECTIONS_OPEN' | 'LOAN_WINDOW_OPEN' | 'CLOSING_REVIEW';
@@ -835,27 +880,21 @@ export function useMeetingCeremony(meetingId?: string) {
       reason: string;
     },
   ) => {
-    confirmAction({
-      key: `admin-reopen-${meetingId}`,
-      type: 'delete',
-      title: 'Reopen closed meeting?',
-      message: 'This unlocks the meeting for corrections. The close report is kept for audit; re-close to regenerate the summary.',
-      confirmText: 'Reopen meeting',
-      run: async () => {
-        setBusy('admin-reopen-meeting');
-        try {
-          const res = await api.post(`/meetings/${meetingId}/admin-reopen`, input);
-          if (res.data.meeting) mergeMeetingFromResponse(res.data.meeting as MeetingRecord);
-          const nextStep = ADMIN_REOPEN_TARGET_STEP[input.targetStatus] ?? 'attendance';
-          setCeremonyStepWithSync(nextStep);
-          toastSuccess('Meeting reopened', 'Correction mode is active. Changes post with the meeting date.');
-        } catch (err) {
-          toastError('Could not reopen meeting', getApiError(err));
-        } finally {
-          setBusy('');
-        }
-      },
-    });
+    setBusy('admin-reopen-meeting');
+    try {
+      const res = await api.post(`/meetings/${meetingId}/admin-reopen`, input);
+      if (res.data.meeting) mergeMeetingFromResponse(res.data.meeting as MeetingRecord);
+      const target = ADMIN_REOPEN_TARGET_STEP[input.targetStatus] ?? 'attendance';
+      window.localStorage.setItem(CEREMONY_STORAGE_KEY, JSON.stringify({ meetingId, step: target }));
+      setStep(target);
+      void refreshSelectedMeeting(meetingId).catch(() => undefined);
+      void loadRoster(meetingId).catch(() => undefined);
+      toastSuccess('Meeting reopened', 'Changes post with the meeting date.');
+    } catch (err) {
+      toastError('Could not reopen meeting', getApiError(err));
+    } finally {
+      setBusy('');
+    }
   };
 
   const markAttendance = async (meetingId: string, memberId: string) => {
@@ -1007,6 +1046,11 @@ export function useMeetingCeremony(meetingId?: string) {
     try {
       const res = await api.post(`/meetings/${meetingId}/collection-items/${itemId}/reverse`, { reason });
       if (res.data.item) patchCollectionItemInMeeting(meetingId, itemId, { status: 'REVERSED' });
+      // What the member still owes changes with the reversal.
+      await Promise.all([
+        loadRoster(meetingId),
+        step === 'repayments' ? loadRolloverCandidates(meetingId) : loadCollectionsReadiness(meetingId),
+      ]).catch(() => undefined);
       toastSuccess('Item reversed', 'The journal entry was reversed.');
     } catch (err) {
       toastError('Reverse failed', getApiError(err));
@@ -1029,7 +1073,10 @@ export function useMeetingCeremony(meetingId?: string) {
       if (result.item && selectedMeeting) {
         mergeMeetingIntoList({
           ...selectedMeeting,
-          collectionItems: [result.item, ...(selectedMeeting.collectionItems ?? []).filter((row) => row.id !== itemId)],
+          collectionItems: [{
+            ...result.item,
+            member: result.item.member ?? selectedMeeting.collectionItems?.find((row) => row.id === itemId)?.member,
+          }, ...(selectedMeeting.collectionItems ?? []).filter((row) => row.id !== itemId)],
         });
       }
       if (result.memberExpectations) applyMemberExpectations(result.memberExpectations);
@@ -1263,18 +1310,21 @@ export function useMeetingCeremony(meetingId?: string) {
     const input = collectionDraft[draftKey] ?? {
       type,
       amount: String(defaults?.amount ?? 250),
-      reference: '',
+      paymentMethod: 'CASH',
       loanId: defaults?.loanId,
       fineId: defaults?.fineId,
       periodDate: defaults?.periodDate,
     };
     const amount = Number(input.amount || defaults?.amount || 0);
+    const periodDate = input.periodDate || defaults?.periodDate;
     const optimisticItem = {
       id: `optimistic-${meeting.id}-${memberId}-${type}-${Date.now()}`,
       collectionType: type,
       amount,
       status: 'POSTED',
       memberId,
+      member: roster?.members.find((row) => row.member.id === memberId)?.member,
+      paymentMethod: input.paymentMethod ?? 'CASH',
       postedAt: new Date().toISOString(),
     };
     const previousMeeting = meeting;
@@ -1293,21 +1343,36 @@ export function useMeetingCeremony(meetingId?: string) {
           welfareDueThisMonth: row.expectations.welfareKitty.dueThisMonth,
           sharePaidToDate: row.expectations.shareCapital.paidToDate,
         };
+        const { weeklySavings, welfareKitty } = row.expectations;
+        const meetingDay = localDateIso(new Date(meeting.meetingDate));
         if (type === 'WEEKLY_SAVINGS') {
-          applyMemberExpectations({ ...base, paidThisWeek: base.paidThisWeek + amount });
+          const week = weekKey(periodDate ?? meetingDay);
+          applyMemberExpectations({
+            ...base,
+            // Money for another week leaves the meeting's own week unpaid.
+            paidThisWeek: base.paidThisWeek + (week === weekKey(meetingDay) ? amount : 0),
+            weeklyPaymentsByWeek: {
+              ...weeklySavings.paymentsByWeek,
+              [week]: Number(weeklySavings.paymentsByWeek?.[week] ?? 0) + amount,
+            },
+          });
         } else if (type === 'SHARE_CAPITAL') {
           applyMemberExpectations({ ...base, sharePaidToDate: base.sharePaidToDate + amount });
         } else if (type === 'WELFARE_KITTY') {
-          const paid = base.welfarePaidThisMonth + amount;
+          const month = (periodDate ?? meetingDay).slice(0, 7);
+          const own = month === meetingDay.slice(0, 7) ? amount : 0;
           applyMemberExpectations({
             ...base,
-            welfarePaidThisMonth: paid,
-            welfareDueThisMonth: Math.max(0, base.welfareDueThisMonth - amount),
+            welfarePaidThisMonth: base.welfarePaidThisMonth + own,
+            welfareDueThisMonth: Math.max(0, base.welfareDueThisMonth - own),
+            welfarePaymentsByMonth: {
+              ...welfareKitty.paymentsByMonth,
+              [month]: Number(welfareKitty.paymentsByMonth?.[month] ?? 0) + amount,
+            },
           });
         }
       }
     }
-    toastSuccess('Collection posted', `${type.replace(/_/g, ' ')} receipt was recorded.`);
     const fineId = defaults?.fineId ?? input.fineId;
     setBusy(type === 'FINE_PAYMENT' && fineId ? `collect-fine-${fineId}` : `collect-${meeting.id}`);
     try {
@@ -1318,18 +1383,25 @@ export function useMeetingCeremony(meetingId?: string) {
         collectionType: input.type,
         amount,
         paymentMethod: input.paymentMethod ?? 'CASH',
-        paymentReference: input.reference || `MTG-${meeting.meetingNumber}-${Date.now()}`,
+        paymentReference: `MTG-${meeting.meetingNumber}-${Date.now()}`,
         loanId: input.loanId ?? defaults?.loanId,
         fineId: input.fineId ?? defaults?.fineId,
-        periodDate: (input.periodDate || defaults?.periodDate)
-          ? periodDateToIso(input.periodDate || defaults!.periodDate!)
-          : undefined,
+        periodDate: periodDate ? periodDateToIso(periodDate) : undefined,
       });
+      // The next payment for this member starts from what is still due.
+      setCollectionDraft((drafts) => {
+        const rest = { ...drafts };
+        delete rest[draftKey];
+        return rest;
+      });
+      const payer = roster?.members.find((row) => row.member.id === memberId)?.member.name
+        ?? roster?.registrationMembers?.find((row) => row.id === memberId)?.name;
+      toastSuccess('Payment recorded', `${TYPE_NAMES[type] ?? type.replace(/_/g, ' ')} of ${kes(amount)}${payer ? ` for ${payer}` : ''}${periodText(type, periodDate)}.`);
       const posted = res.data.item;
       const memberExpectations = res.data.memberExpectations as MemberCollectionExpectations | null | undefined;
       const loanSnapshot = res.data.loanSnapshot as { loanId: string; outstandingPrincipal: number; totalOutstanding: number } | null | undefined;
       if (posted) {
-        mergeCollectionPostResult(meeting, session.id, posted, optimisticItem.id);
+        mergeCollectionPostResult(meeting, session.id, { ...posted, member: posted.member ?? optimisticItem.member }, optimisticItem.id);
       }
       if (memberExpectations) applyMemberExpectations(memberExpectations);
       if (loanSnapshot) patchLoanSnapshotInRoster(memberId, loanSnapshot.loanId, loanSnapshot);
@@ -1374,19 +1446,21 @@ export function useMeetingCeremony(meetingId?: string) {
     const input = collectionDraft[draftKey] ?? {
       type,
       amount: String(defaults?.amount ?? 250),
-      reference: '',
       paymentMethod: 'CASH',
       loanId: defaults?.loanId,
       fineId: defaults?.fineId,
       periodDate: defaults?.periodDate,
     };
     const amount = Number(defaults?.amount ?? input.amount ?? 0);
-    const memberName = roster?.members.find((r) => r.member.id === memberId)?.member.name ?? 'member';
+    const memberName = roster?.members.find((r) => r.member.id === memberId)?.member.name
+      ?? roster?.registrationMembers?.find((row) => row.id === memberId)?.name
+      ?? 'this member';
+    const period = periodText(type, input.periodDate || defaults?.periodDate);
     confirmAction({
       key: `collect-${meeting.id}-${memberId}-${type}`,
-      title: 'Post collection?',
-      message: `Record ${type.replace(/_/g, ' ')} of ${amount} for ${memberName} as cash?`,
-      confirmText: 'Post receipt',
+      title: 'Post payment?',
+      message: `${TYPE_NAMES[type] ?? type.replace(/_/g, ' ')} of ${kes(amount)} from ${memberName}${period}. Payment mode: ${MODE_NAMES[input.paymentMethod ?? 'CASH'] ?? input.paymentMethod}.`,
+      confirmText: 'Post payment',
       run: () => collectImpl(meeting, memberId, defaults),
     });
   };

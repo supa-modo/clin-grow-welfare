@@ -196,42 +196,41 @@ export function MeetingScheduleModal({
           </div>
         </section>
 
-        <section className="">
+        <section className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
           <AgendaItemsEditor
             label="Meeting agenda"
             value={form.agendaItems}
             disabled={busy}
             onChange={(agendaItems) => onChange({ ...form, agendaItems })}
           />
-        </section>
-
-        <section className="">
-          <p className="pl-2 mb-4 text-xs leading-5 text-gray-600">
-            Attach a document - an agenda pack, budget, or any other file
-            members should refer to.
-          </p>
-          <MultiFileUpload
-            items={fileItems(files, busy)}
-            accept={ACCEPTED_DOCUMENTS}
-            acceptedTypesLabel="PDF, Word, Excel, PowerPoint, text, or images. Up to 6 files, 8 MB each."
-            multiple
-            maxFiles={MAX_DOCUMENTS}
-            maxBytes={MAX_DOCUMENT_BYTES}
-            disabled={busy}
-            error={uploadError}
-            onSelect={(selected) => {
-              setUploadError("");
-              setFiles((current) =>
-                [...current, ...selected].slice(0, MAX_DOCUMENTS),
-              );
-            }}
-            onRemove={(id) => {
-              setUploadError("");
-              setFiles((current) =>
-                current.filter((_, index) => String(index) !== id),
-              );
-            }}
-          />
+          <div className="min-w-0">
+            <p className="mb-1.5 pl-1 text-xs font-bold text-slate-700">
+              Documents
+              <span className="ml-2 font-medium text-slate-500">Optional</span>
+            </p>
+            <MultiFileUpload
+              items={fileItems(files, busy)}
+              accept={ACCEPTED_DOCUMENTS}
+              acceptedTypesLabel="PDF, Word, Excel, PowerPoint, text, or images. Up to 6 files, 8 MB each."
+              multiple
+              maxFiles={MAX_DOCUMENTS}
+              maxBytes={MAX_DOCUMENT_BYTES}
+              disabled={busy}
+              error={uploadError}
+              onSelect={(selected) => {
+                setUploadError("");
+                setFiles((current) =>
+                  [...current, ...selected].slice(0, MAX_DOCUMENTS),
+                );
+              }}
+              onRemove={(id) => {
+                setUploadError("");
+                setFiles((current) =>
+                  current.filter((_, index) => String(index) !== id),
+                );
+              }}
+            />
+          </div>
         </section>
       </div>
     </CentreModal>

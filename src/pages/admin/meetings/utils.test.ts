@@ -8,6 +8,10 @@ import {
   isCollectionsFinalized,
   isCorrectionMode,
   isEarlyCeremonyLocked,
+  advanceBlockReason,
+  canCloseMeeting,
+  skipsLoanStep,
+  weekKey,
   resolveAttendanceStatus,
 } from './utils';
 import type { MeetingRecord, MeetingRoster } from './types';
@@ -163,5 +167,42 @@ describe('AGM recovery meeting navigation', () => {
   it('preserves the ordinary meeting sequence', () => {
     expect(nextStep('summary')).toBe('loans');
     expect(prevStep('close')).toBe('loans');
+  });
+});
+
+describe('closed meetings', () => {
+  const steps = ['attendance', 'fines', 'collections', 'repayments', 'summary', 'loans', 'close'] as const;
+  // Closed after being reopened for corrections, with the loan window as its last step.
+  const closed = {
+    status: 'CLOSED',
+    ceremonyStep: 'loans',
+    correctionModeAt: '2026-06-01',
+    attendanceFinalizedAt: null,
+    collectionsFinalizedAt: null,
+    loanWindows: [{ id: 'window', status: 'CLOSED' }],
+  } as MeetingRecord;
+
+  it('opens every step and never blocks moving on', () => {
+    for (const step of steps) {
+      expect(canGoToStep(step, closed, rosterStub)).toBe(true);
+      expect(advanceBlockReason(step, closed, rosterStub)).toBeNull();
+    }
+  });
+  it('is read only, even when it was corrected earlier', () => {
+    expect(isCorrectionMode(closed)).toBe(false);
+    expect(canCloseMeeting(closed, rosterStub)).toBe(false);
+  });
+  it('shows the loan step only if the meeting had a window while lending is closed', () => {
+    const recovery = { ...rosterStub, lendingClosed: true } as MeetingRoster;
+    expect(skipsLoanStep(closed, recovery)).toBe(false);
+    expect(canGoToStep('loans', closed, recovery)).toBe(true);
+    expect(canGoToStep('loans', { ...closed, loanWindows: [] }, recovery)).toBe(false);
+  });
+});
+
+describe('weekKey', () => {
+  it('groups dates by the week starting on Sunday', () => {
+    expect(weekKey('2026-12-24')).toBe('2026-12-20');
+    expect(weekKey('2026-12-31')).toBe('2026-12-27');
   });
 });

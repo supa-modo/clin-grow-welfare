@@ -1,17 +1,18 @@
 import { useMemo, useState } from "react";
-import { FiAlertTriangle, FiChevronDown, FiChevronRight, FiRotateCcw } from "react-icons/fi";
+import { FiRotateCcw } from "react-icons/fi";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { DataTable, type Column } from "@/components/ui/DataTable";
-import { SearchBar } from "@/components/ui/SearchBar";
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import { LoanDetailModal } from "@/components/loans/LoanDetailModal";
 import { money } from "@/pages/admin/shared/adminFormatters";
-import type { MeetingRecord, MeetingRoster, RolloverCandidate } from "../../types";
-import { collectionDraftKey } from "../../utils";
+import type { CollectionDraft, MeetingRecord, MeetingRoster, RolloverCandidate } from "../../types";
+import { collectionDraftKey, collectionTotalsFromMeeting, isMeetingClosed, postedItems } from "../../utils";
+import { AmountInput, PaymentModeSelect } from "../PaymentFields";
+import { PostedItemsTable } from "../PostedItemsTable";
 import { PostedItemsCorrectionPanel } from "../PostedItemsCorrectionPanel";
-import { TbMoneybagMoveBack } from "react-icons/tb";
 import {
   compareLoansForRepayment,
   formatLoanDate,
@@ -37,17 +38,6 @@ type RepaymentRow = {
   bucket: LoanRepaymentBucket;
 };
 
-type CollectionDraft = Record<
-  string,
-  {
-    type: string;
-    amount: string;
-    reference: string;
-    paymentMethod?: string;
-    loanId?: string;
-  }
->;
-
 type Props = {
   meeting: MeetingRecord;
   roster: MeetingRoster | null;
@@ -65,8 +55,6 @@ type Props = {
   onAdjustItem?: (itemId: string, amount: number, reason: string) => void;
 };
 
-const PAYMENT_METHODS = ["CASH", "BANK", "MPESA", "TRANSFER", "OTHER"] as const;
-
 function filterRows(rows: RepaymentRow[], search: string) {
   const q = search.trim().toLowerCase();
   if (!q) return rows;
@@ -77,7 +65,34 @@ function filterRows(rows: RepaymentRow[], search: string) {
   );
 }
 
-export function RepaymentsStep({
+const REPAYMENT_TYPES = ["LOAN_REPAYMENT"];
+
+function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+  return (
+    <div className="min-w-40 flex-1 px-5 py-3">
+      <dt className="text-xs text-ink-500">{label}</dt>
+      <dd className={`mt-0.5 text-lg font-extrabold tabular-nums ${warn ? "text-amber-700" : "text-ink-900"}`}>{value}</dd>
+    </div>
+  );
+}
+
+export function RepaymentsStep(props: Props) {
+  if (isMeetingClosed(props.meeting)) {
+    const count = postedItems(props.meeting).filter((item) => item.collectionType === "LOAN_REPAYMENT").length;
+    return (
+      <div className="space-y-4">
+        <dl className="flex flex-wrap divide-x divide-ink-100 rounded-2xl border border-ink-200 bg-white">
+          <Stat label="Repaid at this meeting" value={money(collectionTotalsFromMeeting(props.meeting).LOAN_REPAYMENT)} />
+          <Stat label="Repayments recorded" value={String(count)} />
+        </dl>
+        <PostedItemsTable meeting={props.meeting} types={REPAYMENT_TYPES} emptyTitle="No loan repayments recorded" />
+      </div>
+    );
+  }
+  return <OpenRepayments {...props} />;
+}
+
+function OpenRepayments({
   meeting,
   roster,
   busy,
@@ -100,8 +115,8 @@ export function RepaymentsStep({
   const [waiveReason, setWaiveReason] = useState("");
   const [waiveInterest, setWaiveInterest] = useState(false);
   const [waivePenalty, setWaivePenalty] = useState(false);
-  const [advanceOpen, setAdvanceOpen] = useState(false);
-  const blocked = !!busy || meeting.status === "CLOSED";
+  const [tab, setTab] = useState<LoanRepaymentBucket>("due");
+  const blocked = !!busy;
 
   const pendingRollovers = useMemo(
     () => rolloverCandidates.filter((c) => c.status === "PENDING"),
@@ -137,74 +152,67 @@ export function RepaymentsStep({
     return built.sort(compareLoansForRepayment);
   }, [meeting.id, meeting.meetingDate, rolloverCandidates, roster]);
 
-  const dueRows = useMemo(
-    () => filterRows(rows.filter((r) => r.bucket === "due"), search),
-    [rows, search],
-  );
-  const advanceRows = useMemo(
-    () => filterRows(rows.filter((r) => r.bucket === "advance"), search),
-    [rows, search],
-  );
+  const tabRows = rows.filter((row) => row.bucket === tab);
+  const visibleRows = filterRows(tabRows, search);
+  const dueRows = rows.filter((row) => row.bucket === "due");
+
+  const draftFor = (row: RepaymentRow) =>
+    collectionDraft[row.key] ?? {
+      type: "LOAN_REPAYMENT",
+      amount: String(row.outstanding),
+      paymentMethod: "CASH",
+      loanId: row.loanId,
+    };
+  const setDraft = (row: RepaymentRow, patch: Partial<CollectionDraft[string]>) =>
+    setCollectionDraft((state) => ({ ...state, [row.key]: { ...draftFor(row), ...state[row.key], ...patch } }));
 
   const columns: Column<RepaymentRow>[] = [
     {
-      key: "loan",
-      header: "Loan",
+      key: "member",
+      header: "Member",
       render: (r) => (
-        <button
-          type="button"
-          className="text-left hover:underline"
-          onClick={() => setDetailLoanId(r.loanId)}
-        >
-          <p className="font-semibold text-brand-700">{r.loanNumber}</p>
-          <p className="text-xs text-ink-500">
-            {r.memberName} · {r.membershipNumber}
-          </p>
-        </button>
+        <div className="min-w-32">
+          <p className="font-semibold text-ink-900">{r.memberName}</p>
+          <button
+            type="button"
+            className="text-left text-xs font-semibold text-secondary-600 hover:underline"
+            onClick={() => setDetailLoanId(r.loanId)}
+          >
+            {r.loanNumber}
+          </button>
+        </div>
       ),
     },
     {
       key: "applied",
       header: "Applied",
-      render: (r) => formatLoanDate(r.applicationDate),
+      render: (r) => <span className="whitespace-nowrap">{formatLoanDate(r.applicationDate)}</span>,
     },
     {
       key: "due",
       header: "Due",
-      render: (r) => {
-        const overdue = isLoanOverdue(r.dueDate, meeting.meetingDate);
-        return (
-          <span className={overdue ? "font-semibold text-red-700" : "text-ink-700"}>
+      render: (r) => (
+        <div className="whitespace-nowrap">
+          <p className={isLoanOverdue(r.dueDate, meeting.meetingDate) ? "font-semibold text-red-700" : "text-ink-900"}>
             {formatLoanDate(r.dueDate)}
-          </span>
-        );
-      },
+          </p>
+          <p className={`text-xs ${r.rolloverCount > 0 ? "font-semibold text-amber-700" : "text-ink-500"}`}>
+            Rollovers: {r.rolloverCount}
+          </p>
+        </div>
+      ),
     },
     {
       key: "outstanding",
       header: "Outstanding",
-      render: (r) => money(r.outstanding),
+      render: (r) => <span className="whitespace-nowrap font-semibold tabular-nums text-ink-900">{money(r.outstanding)}</span>,
     },
     {
       key: "status",
       header: "Status",
       render: (r) => (
-        <Badge
-          size="sm"
-          tone={
-            ["OVERDUE", "DEFAULTED"].includes(r.status) ? "danger" : "success"
-          }
-        >
-          {r.status.toLowerCase().replace(/_/g, " ")}
-        </Badge>
-      ),
-    },
-    {
-      key: "rollovers",
-      header: "Rollovers",
-      render: (r) => (
-        <Badge tone={r.rolloverCount > 0 ? "warning" : "neutral"}>
-          {r.rolloverCount}
+        <Badge size="xs" tone={["OVERDUE", "DEFAULTED"].includes(r.status) ? "danger" : "success"}>
+          {r.status.charAt(0) + r.status.slice(1).toLowerCase().replace(/_/g, " ")}
         </Badge>
       ),
     },
@@ -212,179 +220,88 @@ export function RepaymentsStep({
       key: "amount",
       header: "Amount",
       render: (r) => {
-        const draft = collectionDraft[r.key] ?? {
-          type: "LOAN_REPAYMENT",
-          amount: String(r.outstanding),
-          reference: "",
-          paymentMethod: "CASH",
-          loanId: r.loanId,
-        };
-        const amount = Number(draft.amount || 0);
-        const overLimit = amount > r.outstanding;
+        const { amount } = draftFor(r);
+        const over = Number(amount) > r.outstanding;
+        const full = Number(amount) === r.outstanding;
         return (
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                className={`w-28 rounded-lg border px-2 py-1 text-sm ${overLimit ? "border-red-400" : "border-ink-200"}`}
-                value={draft.amount}
-                onChange={(e) =>
-                  setCollectionDraft((s) => ({
-                    ...s,
-                    [r.key]: {
-                      ...(s[r.key] ?? {
-                        type: "LOAN_REPAYMENT",
-                        reference: "",
-                        paymentMethod: "CASH",
-                        loanId: r.loanId,
-                      }),
-                      amount: e.target.value,
-                    },
-                  }))
-                }
-              />
-              <Button
-                size="xs"
-                variant="secondary"
-                onClick={() =>
-                  setCollectionDraft((s) => ({
-                    ...s,
-                    [r.key]: {
-                      ...(s[r.key] ?? {
-                        type: "LOAN_REPAYMENT",
-                        reference: "",
-                        paymentMethod: "CASH",
-                        loanId: r.loanId,
-                      }),
-                      amount: String(r.outstanding),
-                    },
-                  }))
-                }
+          <div className="w-24">
+            <AmountInput
+              name={`${r.memberName}, ${r.loanNumber}`}
+              value={amount}
+              invalid={over}
+              onChange={(next) => setDraft(r, { amount: next })}
+            />
+            {over ? <p className="mt-1 text-xs font-semibold text-red-600">More than is owed</p> : null}
+            {!full && !over ? (
+              <button
+                type="button"
+                className="mt-1 text-xs font-semibold text-secondary-600 hover:underline"
+                onClick={() => setDraft(r, { amount: String(r.outstanding) })}
               >
-                Full
-              </Button>
-            </div>
-            {overLimit ? (
-              <p className="text-xs font-semibold text-red-700">
-                Exceeds outstanding
-              </p>
+                Pay in full
+              </button>
             ) : null}
           </div>
         );
       },
     },
     {
-      key: "payment",
-      header: "Payment",
-      render: (r) => {
-        const draft = collectionDraft[r.key] ?? {
-          type: "LOAN_REPAYMENT",
-          amount: String(r.outstanding),
-          reference: "",
-          paymentMethod: "CASH",
-          loanId: r.loanId,
-        };
-        return (
-          <div className="flex flex-col gap-1">
-            <select
-              className="rounded-lg border border-ink-200 px-2 py-1 text-xs"
-              value={draft.paymentMethod ?? "CASH"}
-              onChange={(e) =>
-                setCollectionDraft((s) => ({
-                  ...s,
-                  [r.key]: {
-                    ...(s[r.key] ?? {
-                      type: "LOAN_REPAYMENT",
-                      amount: String(r.outstanding),
-                      reference: "",
-                      loanId: r.loanId,
-                    }),
-                    paymentMethod: e.target.value,
-                  },
-                }))
-              }
-            >
-              {PAYMENT_METHODS.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-            <input
-              className="w-full min-w-28 rounded-lg border border-ink-200 px-2 py-1 text-xs"
-              placeholder="Receipt ref"
-              value={draft.reference}
-              onChange={(e) =>
-                setCollectionDraft((s) => ({
-                  ...s,
-                  [r.key]: {
-                    ...(s[r.key] ?? {
-                      type: "LOAN_REPAYMENT",
-                      amount: String(r.outstanding),
-                      paymentMethod: "CASH",
-                      loanId: r.loanId,
-                    }),
-                    reference: e.target.value,
-                  },
-                }))
-              }
-            />
-          </div>
-        );
-      },
+      key: "mode",
+      header: "Mode",
+      render: (r) => (
+        <PaymentModeSelect
+          name={`${r.memberName}, ${r.loanNumber}`}
+          value={draftFor(r).paymentMethod}
+          onChange={(paymentMethod) => setDraft(r, { paymentMethod })}
+        />
+      ),
     },
     {
-      key: "post",
+      key: "actions",
       header: "",
       render: (r) => {
-        const draft = collectionDraft[r.key] ?? {
-          type: "LOAN_REPAYMENT",
-          amount: String(r.outstanding),
-          reference: "",
-          paymentMethod: "CASH",
-          loanId: r.loanId,
-        };
-        const amount = Number(draft.amount || 0);
-        const overLimit = amount > r.outstanding;
+        const amount = Number(draftFor(r).amount || 0);
+        const candidate = r.rolloverCandidate;
         return (
           <div className="flex items-center justify-end gap-2">
+            {candidate ? (
+              <Button
+                size="xs"
+                rounded="full"
+                variant="secondary2"
+                icon={<FiRotateCcw size={13} />}
+                disabled={blocked}
+                onClick={() => setRolloverModal(candidate)}
+              >
+                {candidate.chargeKind === "LATE_CHARGE" ? "Default charge" : "Rollover"}
+              </Button>
+            ) : null}
             <Button
               size="xs"
-              icon={<TbMoneybagMoveBack size={14} />}
-              disabled={blocked || amount <= 0 || overLimit}
-              isLoading={busy === `collect-${meeting.id}`}
+              rounded="full"
+              disabled={blocked || !(amount > 0) || amount > r.outstanding}
               onClick={() => onPost(r.memberId, r.loanId, amount)}
             >
-              Post payment
+              Post
             </Button>
-            {r.rolloverCandidate ? (
-              <>
-                <Button
-                  size="xs"
-                  variant="secondary2"
-                  icon={<FiRotateCcw size={13} />}
-                  disabled={blocked}
-                  onClick={() => setRolloverModal(r.rolloverCandidate ?? null)}
-                >
-                  {r.rolloverCandidate.chargeKind === "LATE_CHARGE" ? "Default charge" : "Rollover"}
-                </Button>
-                <RowActionsMenu
-                  ariaLabel={`Override actions for ${r.memberName}`}
-                  items={[
-                    {
-                      key: "waive",
-                      label: r.rolloverCandidate.chargeKind === 'LATE_CHARGE' ? 'Waive interest / penalty' : 'Waive rollover',
-                      variant: "danger",
-                      disabled: blocked,
-                      onClick: () => {
-                        setWaiveModal(r.rolloverCandidate ?? null);
-                        setWaiveReason("");
-                        setWaiveInterest(false);
-                        setWaivePenalty(false);
-                      },
+            {candidate ? (
+              <RowActionsMenu
+                ariaLabel={`Override actions for ${r.memberName}`}
+                items={[
+                  {
+                    key: "waive",
+                    label: candidate.chargeKind === "LATE_CHARGE" ? "Waive interest / penalty" : "Waive rollover",
+                    variant: "danger",
+                    disabled: blocked,
+                    onClick: () => {
+                      setWaiveModal(candidate);
+                      setWaiveReason("");
+                      setWaiveInterest(false);
+                      setWaivePenalty(false);
                     },
-                  ]}
-                />
-              </>
+                  },
+                ]}
+              />
             ) : null}
           </div>
         );
@@ -397,37 +314,18 @@ export function RepaymentsStep({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-ink-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Due queue</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink-900">{dueRows.length}</p>
-          <p className="text-xs text-ink-500">Overdue, due today, or due within 2 days</p>
-        </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Rollover decisions</p>
-          <p className="mt-1 text-2xl font-extrabold text-amber-900">{pendingRollovers.length}</p>
-          <p className="text-xs text-amber-700">Must be confirmed or waived</p>
-        </div>
-        <div className="rounded-xl border border-ink-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Other active loans</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink-900">{advanceRows.length}</p>
-          <p className="text-xs text-ink-500">Available for advance repayment</p>
-        </div>
-      </div>
-
-      {pendingRollovers.length > 0 ? (
-        <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <FiAlertTriangle className="mt-0.5 shrink-0 text-lg" />
-          <div>
-            <p className="font-semibold">Loan rollovers awaiting confirmation</p>
-            <p className="mt-1">
-              {pendingRollovers.length} loan(s) need a decision. Post the member&apos;s
-              repayment first. If no further payment is being made, use Rollover;
-              use Waive only as a reasoned override.
-            </p>
-          </div>
-        </div>
-      ) : null}
+      <section className="overflow-hidden rounded-2xl border border-ink-200 bg-white">
+        <dl className="flex flex-wrap divide-x divide-ink-100">
+          <Stat label={`Due now (${dueRows.length})`} value={money(dueRows.reduce((sum, row) => sum + row.outstanding, 0))} />
+          <Stat label="Repaid at this meeting" value={money(collectionTotalsFromMeeting(meeting).LOAN_REPAYMENT)} />
+          <Stat label="Rollovers to decide" value={String(pendingRollovers.length)} warn={pendingRollovers.length > 0} />
+        </dl>
+        {pendingRollovers.length > 0 ? (
+          <p className="border-t border-amber-200 bg-amber-50 px-5 py-2.5 text-xs font-medium text-amber-900">
+            Post repayments first, then confirm or waive each rollover before moving on.
+          </p>
+        ) : null}
+      </section>
 
       {rolloverLoading ? (
         <div className="rounded-xl border border-ink-200 bg-ink-50 p-4 text-sm text-ink-700">
@@ -461,67 +359,39 @@ export function RepaymentsStep({
         onClose={() => setDetailLoanId(null)}
       />
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h3 className="text-base font-bold text-ink-900">Repayments due now</h3>
-          <p className="text-sm text-ink-600">
-            Clear overdue loans and loans due by {formatLoanDate(
-              new Date(new Date(meeting.meetingDate).getTime() + 2 * 86_400_000).toISOString(),
-            )} before moving to later loans.
-          </p>
-        </div>
-        <SearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="Search loan or member"
-          aria-label="Search loan or member"
-          wrapperClassName="w-full max-w-none sm:w-72"
-        />
-      </div>
+      <SegmentedTabs<LoanRepaymentBucket>
+        tabs={[
+          { value: "due", label: "Repayments due", count: dueRows.length },
+          { value: "advance", label: "Other active loans", count: rows.length - dueRows.length },
+        ]}
+        value={tab}
+        onChange={setTab}
+        variant="line"
+        compact
+        aria-label="Loans"
+      />
 
-      <div className="space-y-2">
-        <DataTable
-          columns={columns}
-          rows={dueRows}
-          getRowKey={(r) => `due-${r.loanId}`}
-          getRowClassName={rowClassName}
-          emptyTitle="No loans due now"
-          emptyMessage="No active loan is overdue or due within two days of this meeting."
-          clientPagination={false}
-        />
-      </div>
-
-      <div className="overflow-hidden rounded-xl border border-ink-200 bg-white">
-        <button
-          type="button"
-          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-ink-50"
-          aria-expanded={advanceOpen}
-          onClick={() => setAdvanceOpen((value) => !value)}
-        >
-          <div>
-            <p className="text-sm font-bold text-ink-900">Other active loans</p>
-            <p className="text-xs text-ink-500">
-              Due on later dates; expand to record an advance payment.
-            </p>
-          </div>
-          <span className="flex items-center gap-2">
-            <Badge tone="neutral">{advanceRows.length}</Badge>
-            {advanceOpen ? <FiChevronDown /> : <FiChevronRight />}
-          </span>
-        </button>
-        {advanceOpen ? (
-          <div className="border-t border-ink-100 p-3">
-            <DataTable
-              columns={columns}
-              rows={advanceRows}
-              getRowKey={(r) => `advance-${r.loanId}`}
-              emptyTitle="No other active loans"
-              emptyMessage="All active loans are in the due queue."
-              clientPagination={false}
-            />
-          </div>
-        ) : null}
-      </div>
+      <DataTable
+        key={tab}
+        columns={columns}
+        rows={visibleRows}
+        getRowKey={(r) => r.loanId}
+        getRowClassName={rowClassName}
+        showAutoNumber
+        search
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search member or loan"
+        emptyTitle={tabRows.length ? "No matching loans" : tab === "due" ? "No loans due now" : "No other active loans"}
+        emptyMessage={
+          tabRows.length
+            ? "Try a different search."
+            : tab === "due"
+              ? "No active loan is overdue or due within two days of this meeting."
+              : "Every active loan is due now."
+        }
+        clientPagination={false}
+      />
 
       <Modal
         open={Boolean(rolloverModal)}

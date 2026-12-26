@@ -4,6 +4,7 @@ import { DataTable, type Column } from '@/components/ui/DataTable';
 import { Modal } from '@/components/ui/Modal';
 import { money } from '@/pages/admin/shared/adminFormatters';
 import type { MeetingRecord } from '../types';
+import { isCorrectionMode, postedItems, typeLabel } from '../utils';
 
 type PostedItem = {
   id: string;
@@ -35,19 +36,15 @@ export function PostedItemsCorrectionPanel({
   const [adjustReason, setAdjustReason] = useState('');
   const [reverseItem, setReverseItem] = useState<PostedItem | null>(null);
   const [reverseReason, setReverseReason] = useState('');
+  const [open, setOpen] = useState(false);
 
   const rows = useMemo<PostedItem[]>(() => {
-    const items = meeting.collectionItems
-      ?? meeting.collectionSessions?.flatMap((session) => (session.items as PostedItem[]) ?? [])
-      ?? [];
-    return items.filter((item) => {
-      if (item.status !== 'POSTED') return false;
-      if (collectionTypes?.length && !collectionTypes.includes(item.collectionType)) return false;
-      return true;
-    });
-  }, [meeting.collectionItems, meeting.collectionSessions, collectionTypes]);
+    return postedItems(meeting).filter(
+      (item) => !collectionTypes?.length || collectionTypes.includes(item.collectionType),
+    );
+  }, [meeting, collectionTypes]);
 
-  if (!meeting.correctionModeAt || !rows.length) return null;
+  if (!isCorrectionMode(meeting) || !rows.length) return null;
 
   const effectiveDate = new Date(meeting.meetingDate).toLocaleDateString('en-KE');
 
@@ -65,7 +62,7 @@ export function PostedItemsCorrectionPanel({
     {
       key: 'type',
       header: 'Type',
-      render: (row) => row.collectionType.replace(/_/g, ' '),
+      render: (row) => typeLabel(row.collectionType),
     },
     {
       key: 'amount',
@@ -82,10 +79,10 @@ export function PostedItemsCorrectionPanel({
       header: 'Actions',
       render: (row) => (
         <div className="flex flex-wrap gap-2">
-          <Button size="xs" variant="secondary" disabled={!!busy} onClick={() => { setReverseItem(row); setReverseReason(''); }}>
+          <Button size="xs" rounded="full" variant="secondary" disabled={!!busy} onClick={() => { setReverseItem(row); setReverseReason(''); }}>
             Reverse
           </Button>
-          <Button size="xs" variant="secondary2" disabled={!!busy} onClick={() => { setAdjustItem(row); setAdjustAmount(String(row.amount)); setAdjustReason(''); }}>
+          <Button size="xs" rounded="full" variant="secondary2" disabled={!!busy} onClick={() => { setAdjustItem(row); setAdjustAmount(String(row.amount)); setAdjustReason(''); }}>
             Adjust
           </Button>
         </div>
@@ -94,12 +91,17 @@ export function PostedItemsCorrectionPanel({
   ];
 
   return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
-      <p className="font-bold text-ink-900">Posted items — correction mode</p>
-      <p className="mt-1 text-sm text-ink-600">
-        Reverse or adjust posted records. Corrections use the meeting date ({effectiveDate}), not today.
-      </p>
-      <div className="mt-3">
+    <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-bold text-ink-900">Correct posted payments ({rows.length})</p>
+          <p className="text-xs text-ink-600">Corrections use the meeting date, {effectiveDate}.</p>
+        </div>
+        <Button size="xs" rounded="full" variant="secondary" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+          {open ? 'Hide' : 'Show'}
+        </Button>
+      </div>
+      {open ? <div className="mt-3">
         <DataTable
           columns={columns}
           rows={rows}
@@ -109,7 +111,7 @@ export function PostedItemsCorrectionPanel({
           showAutoNumber
           clientPagination={false}
         />
-      </div>
+      </div> : null}
 
       <Modal
         open={Boolean(reverseItem)}

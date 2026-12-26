@@ -27,10 +27,13 @@ interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   wrapperClassName?: string;
   leftIcon?: React.ReactNode;
   variant?: "primary" | "secondary" | "outline";
+  /** Smaller control for use inside table rows. */
+  dense?: boolean;
 }
 
 interface MenuBox {
-  top: number;
+  top?: number;
+  bottom?: number;
   left: number;
   width: number;
   maxHeight: number;
@@ -89,6 +92,16 @@ function initialUncontrolled(
 function measureMenu(element: HTMLElement): MenuBox {
   const rect = element.getBoundingClientRect();
   const spaceBelow = window.innerHeight - rect.bottom - 8;
+  const spaceAbove = rect.top - 8;
+  // Near the bottom of the screen the list opens upwards.
+  if (spaceBelow < 180 && spaceAbove > spaceBelow) {
+    return {
+      bottom: window.innerHeight - rect.top - 1,
+      left: rect.left,
+      width: rect.width,
+      maxHeight: Math.min(224, spaceAbove),
+    };
+  }
   return {
     top: rect.bottom - 1,
     left: rect.left,
@@ -111,6 +124,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
       wrapperClassName,
       leftIcon,
       variant = "primary",
+      dense = false,
       id,
       value,
       defaultValue,
@@ -261,6 +275,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
       if (autoFocus) buttonRef.current?.focus();
     }, [autoFocus]);
 
+    const opensUp = open && menuBox?.bottom !== undefined;
     const menu =
       open && menuBox
         ? createPortal(
@@ -272,12 +287,14 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
               style={{
                 position: "fixed",
                 top: menuBox.top,
+                bottom: menuBox.bottom,
                 left: menuBox.left,
                 width: menuBox.width,
                 zIndex: 1200,
               }}
               className={clsx(
-                "overflow-hidden rounded-b-2xl border border-t-0 bg-white shadow-panel",
+                "overflow-hidden border bg-white shadow-panel",
+                opensUp ? "rounded-t-2xl border-b-0" : "rounded-b-2xl border-t-0",
                 accentBorder,
               )}
             >
@@ -305,7 +322,10 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                         if (!option.disabled) commit(option.value);
                       }}
                       className={clsx(
-                        "cursor-pointer px-4 py-2 text-[0.75rem] transition-colors md:text-[0.8rem] lg:text-sm",
+                        "cursor-pointer transition-colors",
+                        dense
+                          ? "px-2.5 py-1.5 text-xs"
+                          : "px-4 py-2 text-[0.75rem] md:text-[0.8rem] lg:text-sm",
                         option.value === currentValue
                           ? "bg-gray-300 font-bold text-gray-800"
                           : index === activeIndex
@@ -421,9 +441,16 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
               }
             }}
             className={clsx(
-              "flex w-full items-center border px-4 py-[0.4rem] pr-10 text-left text-[0.75rem] transition-all duration-200 md:text-[0.8rem] lg:py-2 lg:text-sm",
+              "flex w-full items-center border text-left transition-all duration-200",
+              dense
+                ? "bg-white py-1.5 pl-2.5 pr-7 text-xs"
+                : "px-4 py-[0.4rem] pr-10 text-[0.75rem] md:text-[0.8rem] lg:py-2 lg:text-sm",
               "focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500",
-              open ? "rounded-t-[0.6rem] rounded-b-none" : "rounded-[0.6rem]",
+              !open
+                ? "rounded-[0.6rem]"
+                : opensUp
+                  ? "rounded-b-[0.6rem] rounded-t-none"
+                  : "rounded-t-[0.6rem] rounded-b-none",
               leftIcon && "pl-11",
               variant !== "primary" && "text-gray-700",
               error
@@ -452,7 +479,11 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
               {displayText}
             </span>
           </button>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-500">
+          <div className={clsx(
+              "pointer-events-none absolute inset-y-0 right-0 flex items-center text-gray-500",
+              dense ? "pr-2" : "pr-3.5",
+            )}
+          >
             <PiCaretDownFill
               className={clsx(
                 "h-4 w-4 transition-transform",

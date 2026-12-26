@@ -19,6 +19,8 @@ export type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
   helperText?: string;
   description?: string;
   wrapperClassName?: string;
+  /** Smaller control for use inside table rows. */
+  dense?: boolean;
 };
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
@@ -37,6 +39,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
       description,
       className,
       wrapperClassName,
+      dense = false,
       ...props
     },
     ref,
@@ -78,7 +81,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           <input
             ref={ref}
             className={clsx(
-              "w-full px-4 py-[0.6rem] rounded-[0.6rem] border transition-all duration-200 text-xs lg:text-sm",
+              "w-full rounded-[0.6rem] border transition-all duration-200",
+              dense ? "px-2.5 py-1.5 text-xs" : "px-4 py-[0.6rem] text-xs lg:text-sm",
               "focus:outline-none focus:ring-1 focus:ring-primary-600 focus:border-primary-600",
               "disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-ink-500",
               "placeholder:text-ink-300 placeholder:font-normal",
@@ -86,7 +90,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
               rightIcon && "pr-11",
               error
                 ? "border-red-400 bg-red-50 text-red-900 placeholder:text-red-400"
-                : "border-gray-400/70 bg-gray-100 text-ink-900",
+                : clsx("text-ink-900", dense ? "border-gray-300 bg-white" : "border-gray-400/70 bg-gray-100"),
               className,
             )}
             {...props}
