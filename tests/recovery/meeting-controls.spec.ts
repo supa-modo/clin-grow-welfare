@@ -36,7 +36,7 @@ test('unstarted meeting reschedules in Nairobi time with retained or editable ag
   await page.getByText('Reschedule Meeting', { exact: true }).click();
   const modal = page.getByRole('dialog');
   await expect(modal.getByRole('textbox', { name: 'Agenda', exact: true })).toHaveText('Original agenda');
-  await expect(modal.getByLabel('New date and time (Nairobi)')).toHaveValue('2026-11-05T15:00');
+  await expect(modal.getByLabel('New date and time (Nairobi)')).toHaveValue('05/11/2026 15:00');
   await modal.getByLabel('New date and time (Nairobi)').fill('2026-11-06T17:45');
   await modal.getByLabel('Venue', { exact: true }).fill('New hall');
   await modal.getByLabel('Reason for postponement').fill('Members agreed to postpone');

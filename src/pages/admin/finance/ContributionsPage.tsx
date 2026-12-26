@@ -4,6 +4,7 @@ import { TbScale, TbTrendingDown, TbWallet } from 'react-icons/tb';
 import { AdminPageLayout, AdminPageMain, AdminPageStatsGrid } from '@/layouts/AdminPageLayout';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
+import DateInput from '@/components/ui/DateInput';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import type { MultiFilterSection, MultiFilterValue } from '@/components/ui/MultiFilterDropdown';
 import { Modal } from '@/components/ui/Modal';
@@ -247,8 +248,7 @@ export function ContributionsPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-semibold text-ink-700 mb-1">Period Date</label>
-              <input type="date" className="w-full rounded-lg border border-ink-300 px-3 py-2 text-sm" value={form.periodDate} onChange={(e) => setForm({ ...form, periodDate: e.target.value })} />
+              <DateInput label="Period Date" labelClassName="!pl-0 !text-sm font-semibold !text-ink-700" value={form.periodDate} onChange={(e) => setForm({ ...form, periodDate: e.target.value })} />
             </div>
             <div>
               <label className="block text-sm font-semibold text-ink-700 mb-1">Payment Method</label>

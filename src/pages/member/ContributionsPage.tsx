@@ -61,9 +61,6 @@ const STATUS_PILL: Record<PostingStatus, string> = {
 const CONTRIBUTION_TYPES = Object.keys(TYPE_LABELS) as ContributionType[];
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
-const fieldClass =
-  "mt-1 w-full rounded-[0.6rem] border border-slate-300 bg-white px-3 py-2 text-xs text-ink-800 outline-none transition focus:border-primary-600 focus:ring-1 focus:ring-primary-600 lg:text-sm";
-
 function isoDate(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -448,15 +445,12 @@ export function MemberContributionsPage() {
               })),
             ]}
           />
-          <label className="block text-[0.8125rem] font-medium text-ink-500 lg:text-[0.875rem]">
-            Month
-            <input
-              type="month"
-              value={month}
-              onChange={(event) => applyMonth(event.target.value)}
-              className={fieldClass}
-            />
-          </label>
+          <DateInput
+            label="Month"
+            mode="month"
+            value={month}
+            onChange={(event) => applyMonth(event.target.value)}
+          />
           <DateInput
             label="From"
             value={from}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FiPlus, FiRefreshCw, FiEye } from 'react-icons/fi';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
+import DateInput from '@/components/ui/DateInput';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import type { MultiFilterSection, MultiFilterValue } from '@/components/ui/MultiFilterDropdown';
 import { Modal } from '@/components/ui/Modal';
@@ -227,8 +228,7 @@ export function JournalsPage({ embedded = false }: { embedded?: boolean }) {
         <div className="p-5 space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-ink-700 mb-1">Transaction Date</label>
-              <input type="date" className="w-full rounded-lg border border-ink-300 px-3 py-2 text-sm" value={newForm.transactionDate} onChange={(e) => setNewForm({ ...newForm, transactionDate: e.target.value })} />
+              <DateInput label="Transaction Date" labelClassName="!pl-0 !text-sm font-semibold !text-ink-700" value={newForm.transactionDate} onChange={(e) => setNewForm({ ...newForm, transactionDate: e.target.value })} />
             </div>
             <div>
               <label className="block text-sm font-semibold text-ink-700 mb-1">Reference</label>

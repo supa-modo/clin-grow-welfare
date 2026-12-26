@@ -11,6 +11,8 @@ import {
   isSameDay,
   isSameMonth,
   isSameYear,
+  setHours,
+  setMinutes,
   startOfDay,
   startOfMonth,
   startOfWeek,
@@ -20,7 +22,10 @@ import { PiCaretDownFill, PiCaretLeftBold, PiCaretRightBold } from "react-icons/
 
 type View = "days" | "months" | "years";
 
+export type DateMode = "date" | "month" | "datetime";
+
 interface CalendarPanelProps {
+  mode?: DateMode;
   selected: Date | null;
   min: Date | null;
   max: Date | null;
@@ -30,9 +35,13 @@ interface CalendarPanelProps {
   required?: boolean;
   onSelect: (date: Date) => void;
   onClear: () => void;
+  /** Sent by the time controls and Done button of the date and time calendar. */
+  onTimeChange?: (date: Date) => void;
+  onDone?: () => void;
 }
 
-const WEEK = { weekStartsOn: 1 } as const;
+/** Sunday, the same as the weeks that savings are counted in. */
+const WEEK = { weekStartsOn: 0 } as const;
 const YEARS_SHOWN = 12;
 
 const cellClass = (selected: boolean, current: boolean, blocked: boolean) =>
@@ -49,8 +58,35 @@ const cellClass = (selected: boolean, current: boolean, blocked: boolean) =>
     blocked && selected && "bg-gray-200",
   );
 
+function TimeStep({
+  unit,
+  text,
+  disabled,
+  className,
+  onStep,
+}: {
+  unit: "hour" | "minute";
+  text: string;
+  disabled: boolean;
+  className: string;
+  onStep: (by: 1 | -1) => void;
+}) {
+  return (
+    <div className="flex items-center" role="group" aria-label={unit === "hour" ? "Hour" : "Minutes"}>
+      <button type="button" className={className} disabled={disabled} aria-label={`Earlier ${unit}`} onClick={() => onStep(-1)}>
+        <PiCaretLeftBold className="size-3" />
+      </button>
+      <span aria-live="polite" className="w-6 text-center tabular-nums">{text}</span>
+      <button type="button" className={className} disabled={disabled} aria-label={`Later ${unit}`} onClick={() => onStep(1)}>
+        <PiCaretRightBold className="size-3" />
+      </button>
+    </div>
+  );
+}
+
 /** Month calendar with quick month and year selection. Used by DateInput. */
 export function CalendarPanel({
+  mode = "date",
   selected,
   min,
   max,
@@ -58,6 +94,8 @@ export function CalendarPanel({
   required,
   onSelect,
   onClear,
+  onTimeChange,
+  onDone,
 }: CalendarPanelProps) {
   const today = startOfDay(new Date());
   const clamp = (date: Date) =>
@@ -68,7 +106,7 @@ export function CalendarPanel({
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(autoFocus);
-  const [view, setView] = useState<View>("days");
+  const [view, setView] = useState<View>(mode === "month" ? "months" : "days");
   const [active, setActive] = useState(() => selected ?? clamp(today));
 
   useEffect(() => {
@@ -146,6 +184,15 @@ export function CalendarPanel({
   const years = Array.from({ length: YEARS_SHOWN }, (_, index) =>
     yearStart(firstYear + index),
   );
+  const stepHour = (by: number) => {
+    if (selected) onTimeChange?.(setHours(selected, (selected.getHours() + by + 24) % 24));
+  };
+  const stepMinute = (by: 1 | -1) => {
+    if (!selected) return;
+    const fives = selected.getMinutes() / 5;
+    const next = (by > 0 ? Math.floor(fives) + 1 : Math.ceil(fives) - 1) * 5;
+    onTimeChange?.(setMinutes(selected, (next + 60) % 60));
+  };
   const navClass =
     "flex size-7 items-center justify-center rounded-full text-ink-600 transition-colors hover:bg-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 disabled:cursor-not-allowed disabled:text-ink-300 disabled:hover:bg-transparent";
   const footerClass =
@@ -189,7 +236,7 @@ export function CalendarPanel({
         </button>
       </div>
 
-      <div className="h-[13.25rem]" role="group" aria-labelledby={titleId} onKeyDown={onGridKeyDown}>
+      <div className={mode === "month" ? "h-40" : "h-[13.25rem]"} role="group" aria-labelledby={titleId} onKeyDown={onGridKeyDown}>
         {view === "days" ? (
           <div className="grid grid-cols-7 justify-items-center">
             {days.slice(0, 7).map((day) => (
@@ -250,7 +297,8 @@ export function CalendarPanel({
                   onClick={() => {
                     if (blocked) return;
                     // Whole months and years keep the day, e.g. 31 becomes 30 in June.
-                    if (view === "months")
+                    if (mode === "month" && view === "months") onSelect(date);
+                    else if (view === "months")
                       go(addMonths(active, date.getMonth() - active.getMonth()), "days");
                     else
                       go(addYears(active, date.getFullYear() - active.getFullYear()), "months");
@@ -272,14 +320,41 @@ export function CalendarPanel({
         )}
       </div>
 
+      {mode === "datetime" && (
+        <div className="mt-1.5 flex items-center justify-between border-t border-gray-200 pt-1.5">
+          <span className="pl-2.5 text-xs font-medium text-ink-500">Time</span>
+          <div className="flex items-center text-sm font-semibold text-ink-800">
+            <TimeStep
+              unit="hour"
+              text={selected ? format(selected, "HH") : "--"}
+              disabled={!selected}
+              className={navClass}
+              onStep={stepHour}
+            />
+            <span aria-hidden="true">:</span>
+            <TimeStep
+              unit="minute"
+              text={selected ? format(selected, "mm") : "--"}
+              disabled={!selected}
+              className={navClass}
+              onStep={stepMinute}
+            />
+          </div>
+        </div>
+      )}
+
       <div className="mt-1.5 flex items-center justify-between border-t border-gray-200 pt-1.5">
         <button
           type="button"
-          disabled={outside(today)}
-          onClick={() => onSelect(today)}
+          disabled={
+            mode === "month"
+              ? outside(startOfMonth(today), startOfDay(endOfMonth(today)))
+              : outside(today)
+          }
+          onClick={() => onSelect(mode === "month" ? startOfMonth(today) : today)}
           className={clsx(footerClass, "text-primary-700 hover:bg-primary-50")}
         >
-          Today
+          {mode === "month" ? "This month" : "Today"}
         </button>
         {!required && (
           <button
@@ -289,6 +364,15 @@ export function CalendarPanel({
             className={clsx(footerClass, "text-ink-600 hover:bg-gray-200")}
           >
             Clear
+          </button>
+        )}
+        {mode === "datetime" && (
+          <button
+            type="button"
+            onClick={onDone}
+            className={clsx(footerClass, "bg-primary-600 px-3.5 text-white hover:bg-primary-700")}
+          >
+            Done
           </button>
         )}
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FiCalendar, FiMapPin, FiPaperclip } from "react-icons/fi";
 import { Button } from "@/components/ui/Button";
 import { CentreModal } from "@/components/ui/CentreModal";
+import DateInput from "@/components/ui/DateInput";
 import Input from "@/components/ui/Input";
 import {
   MultiFileUpload,
@@ -141,10 +142,11 @@ export function MeetingScheduleModal({
                 onChange({ ...form, meetingType: e.target.value })
               }
             />
-            <Input
+            <DateInput
+              mode="datetime"
+              defaultTime="15:00"
               label="Date and time (Nairobi)"
               aria-label="Date and time (Nairobi)"
-              type="datetime-local"
               disabled={busy}
               value={form.meetingDate}
               onChange={(e) =>

@@ -8,9 +8,9 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import { clsx } from "clsx";
-import { format, isValid, parse } from "date-fns";
+import { format, isValid, parse, set, startOfDay } from "date-fns";
 import { PiCalendarBlankFill } from "react-icons/pi";
-import { CalendarPanel } from "./CalendarPanel";
+import { CalendarPanel, type DateMode } from "./CalendarPanel";
 
 interface DateInputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -21,42 +21,108 @@ interface DateInputProps extends Omit<
   error?: string;
   helperText?: string;
   wrapperClassName?: string;
+  /** What is chosen: a day, a whole month, or a day with a time. */
+  mode?: DateMode;
+  /** Time given to a day picked before any time is set, in datetime mode. */
+  defaultTime?: string;
+  /** Smaller control for use inside table rows. */
+  dense?: boolean;
 }
 
-const ISO = "yyyy-MM-dd";
-const SHOWN = "dd/MM/yyyy";
+const DAY = "yyyy-MM-dd";
+const MODES = {
+  date: {
+    type: "date",
+    iso: DAY,
+    isoPattern: /^\d{4}-\d{2}-\d{2}$/,
+    shown: "dd/MM/yyyy",
+    placeholder: "dd/mm/yyyy",
+    height: 312,
+  },
+  month: {
+    type: "month",
+    iso: "yyyy-MM",
+    isoPattern: /^\d{4}-\d{2}$/,
+    shown: "MMM yyyy",
+    placeholder: "mm/yyyy",
+    height: 260,
+  },
+  datetime: {
+    type: "datetime-local",
+    iso: "yyyy-MM-dd'T'HH:mm",
+    isoPattern: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/,
+    shown: "dd/MM/yyyy HH:mm",
+    placeholder: "dd/mm/yyyy hh:mm",
+    height: 354,
+  },
+} as const;
 const POPUP_WIDTH = 264;
-const POPUP_HEIGHT = 312;
 const GAP = 6;
 const EDGE = 8;
 
-function fromIso(value: unknown): Date | null {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  const date = parse(value, ISO, new Date(2000, 0, 1));
+function fromIso(value: unknown, mode: DateMode): Date | null {
+  const { iso, isoPattern } = MODES[mode];
+  if (typeof value !== "string" || !isoPattern.test(value)) return null;
+  const date = parse(value, iso, new Date(2000, 0, 1));
   return isValid(date) ? date : null;
 }
 
-/** Reads a complete typed date: 5/3/2026, 05-03-2026, 05.03.2026 or 2026-03-05. */
-function fromTyped(text: string): Date | null {
+/**
+ * Reads a complete typed date: 5/3/2026, 05-03-2026, 05.03.2026 or 2026-03-05.
+ * Months also take 3/2026 or Mar 2026. Date and time needs both, e.g. 5/3/2026 17:30.
+ */
+function fromTyped(text: string, mode: DateMode): Date | null {
   const clean = text.trim();
-  const iso = fromIso(clean);
+  const iso = fromIso(clean, mode);
   if (iso) return iso;
+  if (mode === "month") {
+    const numbers = /^(\d{1,2})[/\-. ](\d{4})$/.exec(clean);
+    if (numbers) return fromTyped(`1/${numbers[1]}/${numbers[2]}`, "date");
+    if (!/^[a-z]{3,} \d{4}$/i.test(clean)) return null;
+    const named = [parse(clean, "MMM yyyy", new Date(2000, 0, 1)), parse(clean, "MMMM yyyy", new Date(2000, 0, 1))];
+    return named.find((date) => isValid(date) && date.getFullYear() >= 1900) ?? null;
+  }
+  if (mode === "datetime") {
+    const both = /^(\S+)[ ,]+(\d{1,2}):(\d{2})$/.exec(clean);
+    const day = both && fromTyped(both[1], "date");
+    if (!day || Number(both[2]) > 23 || Number(both[3]) > 59) return null;
+    return set(day, { hours: Number(both[2]), minutes: Number(both[3]) });
+  }
   const parts = /^(\d{1,2})[/\-. ](\d{1,2})[/\-. ](\d{4})$/.exec(clean);
   if (!parts || Number(parts[3]) < 1900) return null;
   const date = parse(`${parts[1]}/${parts[2]}/${parts[3]}`, "d/M/yyyy", new Date(2000, 0, 1));
   return isValid(date) ? date : null;
 }
 
-function measurePopup(element: HTMLElement) {
+/** Adds the separators while typing forwards: 26122026 becomes 26/12/2026. */
+function withSeparators(text: string, mode: DateMode): string {
+  if (!/^[\d/: ]+$/.test(text)) return text;
+  if (mode === "month") {
+    const next = text.replace(/^(\d{2})(?=\d)/, "$1/");
+    return /^\d{2}$/.test(next) ? `${next}/` : next;
+  }
+  let next = text
+    .replace(/^(\d{2})(?=\d)/, "$1/")
+    .replace(/^(\d{1,2}\/\d{2})(?=\d)/, "$1/");
+  if (/^(\d{2}|\d{1,2}\/\d{2})$/.test(next)) next += "/";
+  if (mode === "datetime") {
+    next = next
+      .replace(/^(\d{1,2}\/\d{1,2}\/\d{4})(?=\d|$)/, "$1 ")
+      .replace(/^(\S+ \d{2})(?=\d|$)/, "$1:");
+  }
+  return next;
+}
+
+function measurePopup(element: HTMLElement, height: number) {
   const rect = element.getBoundingClientRect();
   const below = rect.bottom + GAP;
-  const above = rect.top - GAP - POPUP_HEIGHT;
-  const fitsBelow = below + POPUP_HEIGHT <= window.innerHeight - EDGE;
+  const above = rect.top - GAP - height;
+  const fitsBelow = below + height <= window.innerHeight - EDGE;
   const top = fitsBelow
     ? below
     : above >= EDGE
       ? above
-      : Math.max(EDGE, window.innerHeight - EDGE - POPUP_HEIGHT);
+      : Math.max(EDGE, window.innerHeight - EDGE - height);
   const left = Math.max(
     EDGE,
     Math.min(rect.left, window.innerWidth - EDGE - POPUP_WIDTH),
@@ -66,7 +132,8 @@ function measurePopup(element: HTMLElement) {
 
 /**
  * Date field with its own calendar. The value and the change event stay the
- * same as a native date input: an ISO date such as 2026-12-26, or "".
+ * same as the native input for the mode: 2026-12-26, 2026-12 or
+ * 2026-12-26T17:30, or "" when empty.
  */
 const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
   (
@@ -77,12 +144,15 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
       helperText,
       className,
       wrapperClassName,
+      mode = "date",
+      defaultTime = "09:00",
+      dense = false,
       id,
       value,
       defaultValue,
       min,
       max,
-      placeholder = "dd/mm/yyyy",
+      placeholder = MODES[mode].placeholder,
       disabled,
       readOnly,
       required,
@@ -113,19 +183,20 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
     const popupRef = useRef<HTMLDivElement>(null);
     const nativeRef = useRef<HTMLInputElement>(null);
 
+    const { iso, shown, height, type } = MODES[mode];
     const open = popup !== null;
     const locked = Boolean(disabled || readOnly);
     const currentValue = isControlled ? String(value ?? "") : ownValue;
-    const selected = fromIso(currentValue);
-    const minDate = fromIso(min);
-    const maxDate = fromIso(max);
-    const text = draft ?? (selected ? format(selected, SHOWN) : "");
+    const selected = fromIso(currentValue, mode);
+    const minDate = fromIso(min, mode);
+    const maxDate = fromIso(max, mode);
+    const text = draft ?? (selected ? format(selected, shown) : "");
 
     const rangeMessage =
       selected && minDate && selected < minDate
-        ? `Choose ${format(minDate, SHOWN)} or later.`
+        ? `Choose ${format(minDate, shown)} or later.`
         : selected && maxDate && selected > maxDate
-          ? `Choose ${format(maxDate, SHOWN)} or earlier.`
+          ? `Choose ${format(maxDate, shown)} or earlier.`
           : null;
     const message = error || rangeMessage || nativeMessage;
 
@@ -156,7 +227,7 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
     const show = (byKey: boolean) => {
       if (locked || !fieldRef.current) return;
       setOpenedByKey(byKey);
-      setPopup(measurePopup(fieldRef.current));
+      setPopup(measurePopup(fieldRef.current, height));
     };
 
     const close = (returnFocus = false) => {
@@ -170,28 +241,36 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
       close(true);
     };
 
+    const pickDay = (day: Date) => {
+      if (mode !== "datetime") {
+        choose(format(day, iso));
+        return;
+      }
+      // The calendar stays open so that the time can be set.
+      const [hours, minutes] = selected
+        ? [selected.getHours(), selected.getMinutes()]
+        : defaultTime.split(":").map(Number);
+      setDraft(null);
+      commit(format(set(day, { hours, minutes }), iso));
+      textRef.current?.focus();
+    };
+
     const onType = (event: React.ChangeEvent<HTMLInputElement>) => {
       let next = event.target.value;
       const atEnd = event.target.selectionStart === next.length;
-      // Adds the slashes while typing forwards: 26122026 becomes 26/12/2026.
-      if (atEnd && next.length > text.length && /^[\d/]+$/.test(next)) {
-        next = next
-          .replace(/^(\d{2})(?=\d)/, "$1/")
-          .replace(/^(\d{1,2}\/\d{2})(?=\d)/, "$1/");
-        if (/^(\d{2}|\d{1,2}\/\d{2})$/.test(next)) next += "/";
-      }
+      if (atEnd && next.length > text.length) next = withSeparators(next, mode);
       setDraft(next);
       if (next.trim() === "") commit("");
       else {
-        const typed = fromTyped(next);
-        if (typed) commit(format(typed, ISO));
+        const typed = fromTyped(next, mode);
+        if (typed) commit(format(typed, iso));
       }
     };
 
     useLayoutEffect(() => {
       if (!open) return;
       const update = () => {
-        if (fieldRef.current) setPopup(measurePopup(fieldRef.current));
+        if (fieldRef.current) setPopup(measurePopup(fieldRef.current, height));
       };
       window.addEventListener("resize", update);
       window.addEventListener("scroll", update, true);
@@ -199,7 +278,7 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
         window.removeEventListener("resize", update);
         window.removeEventListener("scroll", update, true);
       };
-    }, [open]);
+    }, [open, height]);
 
     useEffect(() => {
       if (!open) return;
@@ -251,7 +330,7 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
             ref={textRef}
             id={controlId}
             type="text"
-            inputMode="numeric"
+            inputMode={mode === "date" ? "numeric" : "text"}
             autoComplete="off"
             placeholder={placeholder}
             value={text}
@@ -298,12 +377,16 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
               }
             }}
             className={clsx(
-              "w-full pl-2 lg:pl-4 pr-9 py-2 lg:py-2 rounded-[0.6rem] border transition-all duration-200 text-xs lg:text-sm",
+              "w-full rounded-[0.6rem] border transition-all duration-200",
+              dense
+                ? "py-1.5 pl-2.5 pr-8 text-xs"
+                : "pl-2 lg:pl-4 pr-9 py-2 lg:py-2 text-xs lg:text-sm",
               "focus:outline-none focus:ring-1",
               "disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-500",
               message
                 ? "border-red-500 focus:ring-red-500/30 bg-red-50 text-red-900 placeholder:text-red-300"
-                : "border-gray-300 focus:border-primary-600 focus:ring-primary-600 bg-gray-50 placeholder:text-gray-400",
+                : "border-gray-300 focus:border-primary-600 focus:ring-primary-600 placeholder:text-gray-400",
+              !message && (dense ? "bg-white" : "bg-gray-50"),
               className,
             )}
           />
@@ -322,7 +405,8 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
               else show(false);
             }}
             className={clsx(
-              "absolute inset-y-0 right-0 flex items-center pl-1.5 pr-3 transition-colors disabled:cursor-not-allowed disabled:text-gray-400",
+              "absolute inset-y-0 right-0 flex items-center pl-1.5 transition-colors disabled:cursor-not-allowed disabled:text-gray-400",
+              dense ? "pr-2.5" : "pr-3",
               open ? "text-primary-600" : "text-gray-500 enabled:hover:text-primary-600",
             )}
           >
@@ -332,7 +416,7 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
             {...props}
             ref={assignRef}
             id={`${controlId}-value`}
-            type="date"
+            type={type}
             min={min}
             max={max}
             required={required}
@@ -370,14 +454,20 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
               onKeyDown={onPopupKeyDown}
             >
               <CalendarPanel
-                key={currentValue}
+                key={selected ? format(selected, DAY) : ""}
+                mode={mode}
                 selected={selected}
-                min={minDate}
+                min={minDate && startOfDay(minDate)}
                 max={maxDate}
                 autoFocus={openedByKey}
                 required={required}
-                onSelect={(date) => choose(format(date, ISO))}
+                onSelect={pickDay}
                 onClear={() => choose("")}
+                onTimeChange={(date) => {
+                  setDraft(null);
+                  commit(format(date, iso));
+                }}
+                onDone={() => close(true)}
               />
             </div>,
             document.body,

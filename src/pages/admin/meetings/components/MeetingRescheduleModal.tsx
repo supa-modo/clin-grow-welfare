@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import DateInput from '@/components/ui/DateInput';
 import Input from '@/components/ui/Input';
 import Textarea from '@/components/ui/Textarea';
 import { AgendaItemsEditor } from '@/components/ui/AgendaItemsEditor';
@@ -32,7 +33,7 @@ export function MeetingRescheduleModal({ open, meeting, onClose, onSaved }: { op
   return <Modal open={open} title="Reschedule meeting" subtitle="Update the arrangements and email members the revised notice." onClose={() => { if (!saving) onClose(); }} footer={<div className="flex justify-end gap-2"><Button variant="secondary" disabled={saving} onClick={onClose}>Cancel</Button><Button disabled={!form.meetingDate || form.reason.trim().length < 3} isLoading={saving} onClick={() => void submit()}>Reschedule and notify</Button></div>}>
     <div className="space-y-4">
       <p className="rounded-lg bg-slate-50 p-3 text-sm text-ink-600">{meeting.meetingNumber}. The meeting number and existing records are retained. Old scheduled reminders will be cancelled.</p>
-      <Input label="New date and time (Nairobi)" aria-label="New date and time (Nairobi)" type="datetime-local" value={form.meetingDate} onChange={e => setForm({ ...form, meetingDate: e.target.value })} />
+      <DateInput mode="datetime" label="New date and time (Nairobi)" aria-label="New date and time (Nairobi)" value={form.meetingDate} onChange={e => setForm({ ...form, meetingDate: e.target.value })} />
       <Input label="Venue" aria-label="Venue" value={form.venue} onChange={e => setForm({ ...form, venue: e.target.value })} />
       <Input label="Virtual meeting link" aria-label="Virtual meeting link" value={form.virtualLink} onChange={e => setForm({ ...form, virtualLink: e.target.value })} />
       <AgendaItemsEditor label="Agenda" value={form.agendaItems} disabled={saving} onChange={agendaItems => setForm({ ...form, agendaItems })} />

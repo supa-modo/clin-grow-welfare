@@ -9,6 +9,7 @@ import {
 } from "react-icons/fi";
 import clsx from "clsx";
 import { Button } from "@/components/ui/Button";
+import DateInput from "@/components/ui/DateInput";
 import { EmptyState, Spinner } from "@/components/ui/Feedback";
 import { FileUpload } from "@/components/ui/FileUpload";
 import Input from "@/components/ui/Input";
@@ -290,9 +291,8 @@ export function DependantsPanel({
                 }
                 required
               />
-              <Input
+              <DateInput
                 label="Date of birth"
-                type="date"
                 value={form.dateOfBirth}
                 onChange={(event) =>
                   setForm({ ...form, dateOfBirth: event.target.value })

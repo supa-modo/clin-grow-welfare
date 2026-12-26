@@ -4,8 +4,8 @@ import { FiCheck } from "react-icons/fi";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CenteredDialog } from "@/components/ui/CenteredDialog";
+import DateInput from "@/components/ui/DateInput";
 import { DataTable, type Column } from "@/components/ui/DataTable";
-import Input from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import SearchableDropdown from "@/components/ui/SearchableDropdown";
@@ -376,10 +376,12 @@ function OpenCollections({
               const state = paymentState(row);
               return (
                 <div>
-                  <Input
+                  <DateInput
+                    key={tab}
                     dense
+                    required
                     wrapperClassName="!w-36"
-                    type={tab === "weekly" ? "date" : "month"}
+                    mode={tab === "weekly" ? "date" : "month"}
                     aria-label={`${tab === "weekly" ? "Week" : "Month"} paid for by ${row.member.name}`}
                     className={state.note?.tone === "warning" ? "border-red-500" : undefined}
                     disabled={tab === "weekly" && savingsPaused}
