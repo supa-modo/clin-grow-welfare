@@ -2,7 +2,7 @@ import { useState } from "react";
 import clsx from "clsx";
 import { FiCheck } from "react-icons/fi";
 import { Avatar } from "@/components/ui/Avatar";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { CentreModal } from "@/components/ui/CentreModal";
 import Input from "@/components/ui/Input";
@@ -91,7 +91,7 @@ export function LoanInProgressCard({
         </div>
         <div className="text-right">
           <p className="font-google text-lg font-extrabold tabular-nums text-ink-900">{money(reservation.amount)}</p>
-          {released ? <Badge size="xs">Released</Badge> : null}
+          {released ? <StatusBadge variant="success">Released</StatusBadge> : null}
         </div>
       </div>
       {reservation.minimumOverrideReason ? (

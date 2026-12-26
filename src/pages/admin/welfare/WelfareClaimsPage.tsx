@@ -4,6 +4,7 @@ import { FiCheckCircle, FiRefreshCw, FiSend, FiXCircle } from 'react-icons/fi';
 import { TbHeartHandshake, TbHourglass, TbReceiptRefund, TbWallet } from 'react-icons/tb';
 import { api } from '@/services/api';
 import { Badge } from '@/components/ui/Badge';
+import { StatusBadge, toneToStatusVariant } from '@/components/ui/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import DataTable, { type Column } from '@/components/ui/DataTable';
 import type { MultiFilterSection, MultiFilterValue } from '@/components/ui/MultiFilterDropdown';
@@ -12,6 +13,7 @@ import StatCard from '@/components/ui/StatCard';
 import { AdminPageLayout, AdminPageMain, AdminPageStatsGrid } from '@/layouts/AdminPageLayout';
 import { useUiStore } from '@/store/uiStore';
 import { canApproveClaim, canPayClaim, canRejectClaim, getApiError, money, tone } from '@/pages/admin/shared/adminFormatters';
+import { StatCardsSkeleton } from '@/components/ui/Skeleton';
 import { StateBlock, useLoad } from '@/pages/admin/shared/adminUi';
 
 type ClaimType = {
@@ -123,7 +125,7 @@ export function WelfarePage() {
     { key: 'type', header: 'Type', render: (claim) => claim.claimType?.name ?? 'Welfare claim' },
     { key: 'requested', header: 'Requested', render: (claim) => <span className="font-semibold">{money(claim.amountRequested)}</span> },
     { key: 'approved', header: 'Approved', render: (claim) => money(claim.amountApproved ?? 0) },
-    { key: 'status', header: 'Status', render: (claim) => <Badge tone={tone(claim.status)}>{claim.status.replace(/_/g, ' ')}</Badge> },
+    { key: 'status', header: 'Status', render: (claim) => <StatusBadge status={claim.status} variant={toneToStatusVariant(tone(claim.status))} /> },
     {
       key: 'actions',
       header: 'Actions',
@@ -145,12 +147,16 @@ export function WelfarePage() {
         action={<Button variant="secondary" icon={<FiRefreshCw />} onClick={() => void reload()}>Refresh</Button>}
       />
 
+      {loading && !data ? (
+        <StatCardsSkeleton count={4} className="mb-3" />
+      ) : (
       <AdminPageStatsGrid className="grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
         <StatCard icon={TbHeartHandshake} iconColor="#1f7a76" label="Claims" value={stats.total} subtitle={`${data?.types.length ?? 0} configured benefit types`} />
         <StatCard icon={TbWallet} iconColor="#16a34a" label="Requested" value={money(stats.requested)} subtitle="Loaded claim value" />
         <StatCard icon={TbHourglass} iconColor="#d97706" label="Needs action" value={stats.pending} subtitle="Approval or payment queue" />
         <StatCard icon={TbReceiptRefund} iconColor="#334155" label="Paid claims" value={stats.paid} subtitle={`Approved: ${money(stats.approved)}`} />
       </AdminPageStatsGrid>
+      )}
 
       {data?.types.length ? (
         <div className="mb-3 flex shrink-0 flex-wrap gap-2">
@@ -162,7 +168,7 @@ export function WelfarePage() {
         </div>
       ) : null}
 
-      <StateBlock loading={loading && !data} error={error} />
+      <StateBlock error={error} />
 
       <WelfareExpensesPanel />
       <AdminPageMain>

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { LuArrowRight, LuLandmark, LuPiggyBank, LuShield } from "react-icons/lu";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { MemberContributionsTrendChart } from "@/components/member/MemberContributionsTrendChart";
 import {
@@ -247,11 +247,14 @@ export function DashboardMeetingsPreview({
                     </p>
                   </div>
                   <span className="shrink-0">
-                    <Badge tone={loanOpen ? "success" : "neutral"}>
+                    <StatusBadge
+                      status={loanOpen ? "LOAN_WINDOW_OPEN" : meeting.status}
+                      variant={loanOpen ? "success" : undefined}
+                    >
                       {loanOpen
                         ? "Loan window open"
                         : normalizeStatus(meeting.status)}
-                    </Badge>
+                    </StatusBadge>
                   </span>
                 </Link>
               </li>

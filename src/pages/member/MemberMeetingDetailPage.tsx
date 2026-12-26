@@ -22,6 +22,7 @@ import {
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, Spinner } from "@/components/ui/Feedback";
+import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import { useAuthStore } from "@/store/auth";
 import { useUiStore } from "@/store/uiStore";
 import { Link, useParams } from "react-router-dom";
@@ -337,11 +338,7 @@ export function MemberMeetingDetailPage() {
   };
 
   if (loading) {
-    return (
-      <div className="grid min-h-80 place-items-center">
-        <Spinner />
-      </div>
-    );
+    return <DetailPageSkeleton />;
   }
   if (!data) return <EmptyState title="Meeting not found" />;
 

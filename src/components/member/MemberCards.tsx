@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import clsx from "clsx";
 import { FiChevronRight } from "react-icons/fi";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import type { Loan } from "@/types/loan";
 import type { LoanStatement } from "@/types/loan";
@@ -42,12 +42,10 @@ export function MemberHero({
           "View your savings, loan status, contributions, and welfare account in one place."}
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Badge tone={status === "ACTIVE" ? "success" : "warning"}>
-          {status.replace(/_/g, " ")}
-        </Badge>
-        <Badge tone={registrationFeePaid ? "success" : "warning"}>
+        <StatusBadge status={status} />
+        <StatusBadge status={registrationFeePaid ? "PAID" : "PENDING"}>
           Registration {registrationFeePaid ? "paid" : "pending"}
-        </Badge>
+        </StatusBadge>
         <span className="text-xs font-semibold text-gray-500">
           {membershipNumber} · {standing}
         </span>
@@ -204,15 +202,14 @@ export function ActiveLoanProgress({
               {loan.termWeeks ? ` · ${loan.termWeeks} weeks` : ""}
             </p>
           </div>
-          <Badge
-            tone={
+          <StatusBadge
+            status={loan.status}
+            variant={
               loan.status === "OVERDUE" || loan.status === "DEFAULTED"
                 ? "danger"
                 : "success"
             }
-          >
-            {loan.status.replace(/_/g, " ")}
-          </Badge>
+          />
         </div>
 
         <div>

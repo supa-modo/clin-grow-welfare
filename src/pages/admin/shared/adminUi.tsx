@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Card } from '@/components/ui/Card';
+import { PageLoading, type PageLoadingVariant } from '@/components/ui/Skeleton';
 
 export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
@@ -44,8 +45,20 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   return { data, loading, error, reload: load, patchData };
 }
 
-export function StateBlock({ loading, error, empty }: { loading?: boolean; error?: string; empty?: boolean }) {
-  if (loading) return <Card className="p-6 text-sm font-semibold text-ink-500">Loading workspace data...</Card>;
+export function StateBlock({
+  loading,
+  error,
+  empty,
+  loadingVariant = 'table',
+  loadingFallback,
+}: {
+  loading?: boolean;
+  error?: string;
+  empty?: boolean;
+  loadingVariant?: PageLoadingVariant;
+  loadingFallback?: ReactNode;
+}) {
+  if (loading) return <>{loadingFallback ?? <PageLoading variant={loadingVariant} />}</>;
   if (error) return <Card className="border-red-200 bg-red-50 p-6 text-sm font-semibold text-red-700">{error}</Card>;
   if (empty) return <Card className="p-6 text-sm font-semibold text-ink-500">No records match this workspace yet.</Card>;
   return null;

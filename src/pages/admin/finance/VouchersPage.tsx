@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import DataTable, { type Column } from '@/components/ui/DataTable';
 import type { MultiFilterSection, MultiFilterValue } from '@/components/ui/MultiFilterDropdown';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
+import { StatusBadge, toneToStatusVariant } from '@/components/ui/StatusBadge';
 import StatCard from '@/components/ui/StatCard';
 import { voucherApi, type PaymentVoucher } from '@/services/voucherApi';
 import { useUiStore } from '@/store/uiStore';
@@ -87,7 +87,7 @@ export function VouchersPage() {
     { key: 'no', header: 'Voucher', render: (v) => <span className="font-semibold">{v.voucherNo}</span> },
     { key: 'entity', header: 'Entity', render: (v) => `${v.entityType} · ${v.entityId.slice(0, 8)}` },
     { key: 'amount', header: 'Amount', render: (v) => money(Number(v.amount)) },
-    { key: 'status', header: 'Status', render: (v) => <Badge tone={tone(v.status)}>{v.status}</Badge> },
+    { key: 'status', header: 'Status', render: (v) => <StatusBadge status={v.status} variant={toneToStatusVariant(tone(v.status))} /> },
     {
       key: 'signatories',
       header: 'Signatures',

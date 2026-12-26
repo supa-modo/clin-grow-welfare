@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { FiRotateCcw } from "react-icons/fi";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
-import { Modal } from "@/components/ui/Modal";
+import { CenteredDialog } from "@/components/ui/CenteredDialog";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { DataTable, type Column } from "@/components/ui/DataTable";
+import Textarea from "@/components/ui/Textarea";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import { LoanDetailModal } from "@/components/loans/LoanDetailModal";
@@ -12,6 +13,7 @@ import type { CollectionDraft, MeetingRecord, MeetingRoster, RolloverCandidate }
 import { collectionDraftKey, collectionTotalsFromMeeting, isMeetingClosed, postedItems } from "../../utils";
 import { AmountInput, PaymentModeSelect } from "../PaymentFields";
 import { PostedItemsTable } from "../PostedItemsTable";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { PostedItemsCorrectionPanel } from "../PostedItemsCorrectionPanel";
 import {
   compareLoansForRepayment,
@@ -21,6 +23,7 @@ import {
   loanRepaymentBucket,
   type LoanRepaymentBucket,
 } from "@/lib/loanDates";
+import { TbCheck } from "react-icons/tb";
 
 type RepaymentRow = {
   key: string;
@@ -172,10 +175,10 @@ function OpenRepayments({
       header: "Member",
       render: (r) => (
         <div className="min-w-32">
-          <p className="font-semibold text-ink-900">{r.memberName}</p>
+          <p className="font-bold text-sm lg:text-[0.9rem] text-gray-800">{r.memberName}</p>
           <button
             type="button"
-            className="text-left text-xs font-semibold text-secondary-600 hover:underline"
+            className="mt-1 line-clamp-1 text-left text-xs font-semibold text-gray-500 hover:underline hover:cursor-pointer"
             onClick={() => setDetailLoanId(r.loanId)}
           >
             {r.loanNumber}
@@ -186,14 +189,14 @@ function OpenRepayments({
     {
       key: "applied",
       header: "Applied",
-      render: (r) => <span className="whitespace-nowrap">{formatLoanDate(r.applicationDate)}</span>,
+      render: (r) => <span className="whitespace-nowrap font-googleflex font-semibold">{formatLoanDate(r.applicationDate)}</span>,
     },
     {
       key: "due",
       header: "Due",
       render: (r) => (
-        <div className="whitespace-nowrap">
-          <p className={isLoanOverdue(r.dueDate, meeting.meetingDate) ? "font-semibold text-red-700" : "text-ink-900"}>
+        <div className="whitespace-nowrap font-googleflex">
+          <p className={isLoanOverdue(r.dueDate, meeting.meetingDate) ? "font-semibold text-red-700" : "text-gray-800"}>
             {formatLoanDate(r.dueDate)}
           </p>
           <p className={`text-xs ${r.rolloverCount > 0 ? "font-semibold text-amber-700" : "text-ink-500"}`}>
@@ -205,15 +208,16 @@ function OpenRepayments({
     {
       key: "outstanding",
       header: "Outstanding",
-      render: (r) => <span className="whitespace-nowrap font-semibold tabular-nums text-ink-900">{money(r.outstanding)}</span>,
+      render: (r) => <span className="whitespace-nowrap font-bold font-googleflex tracking-wide text-gray-800">{money(r.outstanding)}</span>,
     },
     {
       key: "status",
       header: "Status",
       render: (r) => (
-        <Badge size="xs" tone={["OVERDUE", "DEFAULTED"].includes(r.status) ? "danger" : "success"}>
-          {r.status.charAt(0) + r.status.slice(1).toLowerCase().replace(/_/g, " ")}
-        </Badge>
+        <StatusBadge
+          status={r.status}
+          variant={["OVERDUE", "DEFAULTED"].includes(r.status) ? "danger" : "success"}
+        />
       ),
     },
     {
@@ -279,6 +283,7 @@ function OpenRepayments({
             <Button
               size="xs"
               rounded="full"
+              icon={<TbCheck  className="w-4 h-4" />}
               disabled={blocked || !(amount > 0) || amount > r.outstanding}
               onClick={() => onPost(r.memberId, r.loanId, amount)}
             >
@@ -328,8 +333,10 @@ function OpenRepayments({
       </section>
 
       {rolloverLoading ? (
-        <div className="rounded-xl border border-ink-200 bg-ink-50 p-4 text-sm text-ink-700">
-          Checking due rollovers before this step can be completed...
+        <div className="space-y-2 rounded-xl border border-ink-200 bg-ink-50 p-4" role="status">
+          <span className="sr-only">Checking due rollovers</span>
+          <Skeleton className="h-4 w-56" />
+          <Skeleton className="h-10 w-full" />
         </div>
       ) : null}
       {rolloverLoadError ? (
@@ -393,31 +400,23 @@ function OpenRepayments({
         clientPagination={false}
       />
 
-      <Modal
+      <CenteredDialog
         open={Boolean(rolloverModal)}
         title={rolloverModal?.chargeKind === "LATE_CHARGE" ? "Confirm default-period charge" : "Confirm loan rollover"}
-        subtitle="The server will recalculate interest from the balance remaining after today's repayment."
+        description="The server will recalculate interest from the balance remaining after today's repayment."
+        confirmLabel="Confirm rollover"
+        confirmDisabled={blocked || !rolloverModal}
+        loading={busy === `rollover-confirm-${rolloverModal?.loanId}`}
+        loadingText="Confirming..."
+        onConfirm={() => {
+          if (!rolloverModal) return;
+          onConfirmRollover(
+            rolloverModal.loanId,
+            rolloverModal.periodNumber,
+          );
+          setRolloverModal(null);
+        }}
         onClose={() => setRolloverModal(null)}
-        footer={(
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setRolloverModal(null)}>Cancel</Button>
-            <Button
-              variant="secondary2"
-              disabled={blocked || !rolloverModal}
-              isLoading={busy === `rollover-confirm-${rolloverModal?.loanId}`}
-              onClick={() => {
-                if (!rolloverModal) return;
-                onConfirmRollover(
-                  rolloverModal.loanId,
-                  rolloverModal.periodNumber,
-                );
-                setRolloverModal(null);
-              }}
-            >
-              Confirm rollover
-            </Button>
-          </div>
-        )}
       >
         {rolloverModal ? (
           <div className="space-y-3 text-sm">
@@ -437,30 +436,23 @@ function OpenRepayments({
             </p>
           </div>
         ) : null}
-      </Modal>
+      </CenteredDialog>
 
-      <Modal
+      <CenteredDialog
         open={Boolean(waiveModal)}
         title={waiveModal?.chargeKind === 'LATE_CHARGE' ? 'Interest and penalty waiver' : 'Waive loan rollover'}
-        subtitle="Record the charges members agreed to waive and the reason for their decision."
+        description="Record the charges members agreed to waive and the reason for their decision."
+        confirmLabel="Record waiver"
+        tone="danger"
+        confirmDisabled={blocked || !waiveModal || waiveReason.trim().length < 3 || (waiveModal.chargeKind === 'LATE_CHARGE' && !waiveInterest && !waivePenalty)}
+        loading={busy === `rollover-waive-${waiveModal?.loanId}`}
+        loadingText="Recording..."
+        onConfirm={() => {
+          if (!waiveModal) return;
+          onWaiveRollover(waiveModal.loanId, waiveModal.periodNumber, waiveReason.trim(), waiveModal.chargeKind === 'LATE_CHARGE' ? waiveInterest && waivePenalty ? 'BOTH' : waiveInterest ? 'INTEREST' : 'PENALTY' : 'INTEREST');
+          setWaiveModal(null);
+        }}
         onClose={() => setWaiveModal(null)}
-        footer={(
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setWaiveModal(null)}>Cancel</Button>
-            <Button
-              variant="danger"
-              disabled={blocked || !waiveModal || waiveReason.trim().length < 3 || (waiveModal.chargeKind === 'LATE_CHARGE' && !waiveInterest && !waivePenalty)}
-              isLoading={busy === `rollover-waive-${waiveModal?.loanId}`}
-              onClick={() => {
-                if (!waiveModal) return;
-                onWaiveRollover(waiveModal.loanId, waiveModal.periodNumber, waiveReason.trim(), waiveModal.chargeKind === 'LATE_CHARGE' ? waiveInterest && waivePenalty ? 'BOTH' : waiveInterest ? 'INTEREST' : 'PENALTY' : 'INTEREST');
-                setWaiveModal(null);
-              }}
-            >
-              Record waiver
-            </Button>
-          </div>
-        )}
       >
         {waiveModal ? (
           <div className="space-y-3 text-sm">
@@ -471,17 +463,17 @@ function OpenRepayments({
               <p className="border-t border-ink-100 pt-3 font-semibold">Charge remaining: {money((waiveInterest ? 0 : waiveModal.interestAmount ?? 0) + (waivePenalty ? 0 : waiveModal.penaltyAmount ?? 0))}</p>
               <p className="text-xs text-ink-500">Only selected components are waived. The remaining charge is confirmed for this period.</p>
             </div> : null}
-            <label className="block text-xs font-semibold text-ink-600">
-              Waiver reason (required)
-              <textarea
-                className="mt-1 min-h-[88px] w-full rounded-lg border border-ink-200 px-3 py-2 text-sm"
-                value={waiveReason}
-                onChange={(e) => setWaiveReason(e.target.value)}
-              />
-            </label>
+            <Textarea
+              label="Waiver reason"
+              aria-label="Waiver reason"
+              required
+              rows={3}
+              value={waiveReason}
+              onChange={(event) => setWaiveReason(event.target.value)}
+            />
           </div>
         ) : null}
-      </Modal>
+      </CenteredDialog>
     </div>
   );
 }

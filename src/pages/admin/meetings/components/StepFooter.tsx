@@ -44,7 +44,11 @@ export function StepFooter({
     ? advanceBlockReason(step, meeting, roster, pool)
     : null;
   if (forward && !isMeetingClosed(meeting)) {
-    if (step === "collections" && !collectionsReady && !meeting?.collectionsFinalizedAt) {
+    if (
+      step === "collections" &&
+      !collectionsReady &&
+      !meeting?.collectionsFinalizedAt
+    ) {
       blockReason ??=
         "Collections readiness: resolve dues or apply official override.";
     }
@@ -65,7 +69,7 @@ export function StepFooter({
         variant="secondary"
         rounded="full"
         disabled={!back || disabled}
-        size="xs"
+        size="sm"
         icon={<TbArrowBack size={14} />}
         onClick={() => back && setStep(back)}
       >
@@ -79,9 +83,9 @@ export function StepFooter({
         ) : null}
         {forward ? (
           <Button
-            size="xs"
+            size="sm"
             rounded="full"
-            icon={<TbArrowNarrowRight size={14} />}
+            icon={<TbArrowNarrowRight className="h-4 w-4" />}
             disabled={!canNext}
             onClick={() => {
               if (canNext && forward) setStep(forward);

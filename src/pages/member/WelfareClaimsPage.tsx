@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FiSend } from "react-icons/fi";
 import { api } from "@/services/api";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge, toneToStatusVariant } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Spinner, EmptyState } from "@/components/ui/Feedback";
@@ -9,11 +9,10 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import {
-  MemberHero,
   MemberSection,
-  SetupState,
   money,
 } from "@/components/member/MemberCards";
+import { FormPageSkeleton } from "@/components/ui/Skeleton";
 import { memberPortalApi } from "@/services/memberApi";
 import { useAuthStore } from "@/store/auth";
 import { useUiStore } from "@/store/uiStore";
@@ -184,13 +183,7 @@ export function MemberWelfareClaimsPage() {
     !submitting;
 
   if (loading) {
-    return (
-      <SetupState
-        loading
-        title="Loading welfare"
-        message="Fetching claim types and your submission history…"
-      />
-    );
+    return <FormPageSkeleton />;
   }
 
   return (
@@ -292,9 +285,7 @@ export function MemberWelfareClaimsPage() {
                     {money(claim.amountRequested)}
                   </p>
                 </div>
-                <Badge tone={CLAIM_TONE[claim.status] ?? "neutral"}>
-                  {claim.status.replace(/_/g, " ")}
-                </Badge>
+                <StatusBadge status={claim.status} variant={toneToStatusVariant(CLAIM_TONE[claim.status])} />
               </li>
             ))}
           </ul>

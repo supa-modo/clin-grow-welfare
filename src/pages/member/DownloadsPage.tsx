@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/Button';
 import Select from '@/components/ui/Select';
 import { RefreshIconButton } from '@/components/ui/RefreshIconButton';
 import { SearchBar } from '@/components/ui/SearchBar';
-import { EmptyState, Spinner } from '@/components/ui/Feedback';
+import { EmptyState } from '@/components/ui/Feedback';
+import { CardListSkeleton, Skeleton } from '@/components/ui/Skeleton';
 import { MemberContentHeader } from '@/components/member/MemberContentUi';
 import { useUiStore } from '@/store/uiStore';
 
@@ -132,10 +133,10 @@ export function MemberDownloadsPage() {
           </div>
         </div>
         <div className="my-5 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500" aria-live="polite">
-          <span>{loading ? 'Loading library…' : `${visibleDocuments.length} document${visibleDocuments.length === 1 ? '' : 's'}${category !== 'ALL' || search ? ` of ${documents.length}` : ''}`}</span>
+          <span>{loading ? <Skeleton className="inline-block h-3 w-24" /> : `${visibleDocuments.length} document${visibleDocuments.length === 1 ? '' : 's'}${category !== 'ALL' || search ? ` of ${documents.length}` : ''}`}</span>
           <span>Official member documents</span>
         </div>
-        {loading ? <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-ink-500" role="status"><Spinner /> Loading documents…</div>
+        {loading ? <CardListSkeleton count={4} />
           : error ? <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl bg-red-50 p-5 text-sm text-red-700">{error}<RefreshIconButton size="sm" title="Try again" onClick={() => void load()} /></div>
           : visibleDocuments.length === 0 ? <EmptyState title={documents.length ? 'No documents found' : 'Your library is empty'} message={documents.length ? 'Try another search or document category.' : 'Published member documents will appear here.'} />
           : <>

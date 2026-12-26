@@ -8,12 +8,13 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { StatCard } from "@/components/ui/StatCard";
-import { Spinner, EmptyState } from "@/components/ui/Feedback";
+import { EmptyState } from "@/components/ui/Feedback";
 import {
   MemberSection,
   SetupState,
   money,
 } from "@/components/member/MemberCards";
+import { PageLoading } from "@/components/ui/Skeleton";
 import type { Loan } from "@/types/loan";
 
 type MemberBalances = {
@@ -56,13 +57,7 @@ export function MemberStatementsPage() {
   }, []);
 
   if (loading) {
-    return (
-      <SetupState
-        loading
-        title="Loading statements"
-        message="Fetching your balances and loan records…"
-      />
-    );
+    return <PageLoading variant="table" stats={3} label="Loading statements" />;
   }
 
   if (error || !balances) {

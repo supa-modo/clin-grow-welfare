@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { TbCopy, TbRefresh, TbFileSpreadsheet } from 'react-icons/tb';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { CardListSkeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
 import { constitutionRecommendationsApi, recommendationFields } from '@/services/constitutionRecommendations';
 
@@ -48,7 +49,7 @@ export function ConstitutionRecommendationsPage() {
       {copyStatus && <p role="status" className="mt-2 break-words">{copyStatus}</p>}
     </div>
     {exportError && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{exportError}</p>}
-    {isPending ? <p role="status" className="py-12 text-center text-sm text-slate-500">Loading recommendations…</p> : isError ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">Unable to load recommendations. Please use Refresh to try again.</div> : data && <>
+    {isPending ? <CardListSkeleton count={4} /> : isError ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">Unable to load recommendations. Please use Refresh to try again.</div> : data && <>
       <p className="mb-3 text-sm text-slate-500">{data.total} recommendation{data.total === 1 ? '' : 's'} · Most recent first<span className="mt-1 block text-xs">Excel export includes all submissions and columns for review decisions, consolidated wording and notes.</span></p>
       {data.items.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center"><h2 className="font-semibold text-slate-800">No recommendations yet</h2><p className="mt-2 text-sm text-slate-500">Share the member link to invite suggestions.</p></div> : <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="hidden grid-cols-4 gap-5 border-b border-slate-200 bg-slate-50 p-5 lg:grid">{recommendationFields.map(({ key, label }) => <div key={key} className="text-xs font-bold text-slate-600">{label}</div>)}</div>

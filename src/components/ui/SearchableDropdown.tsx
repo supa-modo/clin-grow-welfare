@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { FiChevronDown, FiX } from 'react-icons/fi';
 import { SearchBar } from './SearchBar';
+import { PiCaretDownDuotone, PiCaretDownFill } from 'react-icons/pi';
 export interface DropdownOption {
   value: string;
   label: string;
@@ -70,12 +71,12 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
           disabled={disabled}
           onClick={() => !disabled && setOpen((v) => !v)}
           className={clsx(
-            "w-full flex items-center justify-between px-4 py-2 lg:py-[0.6rem] rounded-[0.6rem] border transition-all duration-200 text-xs lg:text-sm",
+            "w-full flex items-center justify-between px-4 py-2 rounded-[0.6rem] border transition-all duration-200 text-xs lg:text-sm",
             "focus:outline-none focus:ring-1 focus:ring-primary-600 focus:border-primary-600",
             "disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-ink-500",
             "placeholder:text-ink-300 placeholder:font-normal truncate ",
             "disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-ink-500",
-            error ? "border-red-400 bg-red-50 text-red-900 placeholder:text-red-400" : "border-gray-400/70 bg-gray-100 text-ink-900",
+            error ? "border-red-400 bg-red-50 text-red-900 placeholder:text-red-400" : "border-gray-400/70  text-ink-900",
           )}
         >
           <span className={clsx(!selected && 'text-ink-500')}>{selected ? selected.label : placeholder}</span>
@@ -92,7 +93,7 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
                 <FiX className="w-4 h-4" />
               </span>
             ) : null}
-            <FiChevronDown className={clsx('w-4 h-4 text-ink-500 transition-transform', open && 'rotate-180')} />
+            <PiCaretDownFill className={clsx('w-4 h-4 text-ink-500 transition-transform', open && 'rotate-180')} />
           </div>
         </button>
 

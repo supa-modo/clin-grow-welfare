@@ -4,13 +4,13 @@ import { DependantsPanel } from "@/components/members/DependantsPanel";
 import {
   DetailField,
   formatDate,
-  membershipStatusBadgeTone,
   money,
   statusLabel,
 } from "@/components/members/memberUi";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
+import { ListRowsSkeleton } from "@/components/ui/Skeleton";
 import { SearchBar } from "@/components/ui/SearchBar";
 import SlideOver from "@/components/ui/SlideOver";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
@@ -260,12 +260,12 @@ export function MemberDetailSlideOver({
                 {member.membershipNumber}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Badge tone={membershipStatusBadgeTone[member.status]}>
+                <StatusBadge status={member.status}>
                   {statusLabel(member.status)}
-                </Badge>
-                <Badge tone={member.registrationFeePaid ? "success" : "warning"}>
+                </StatusBadge>
+                <StatusBadge status={member.registrationFeePaid ? "PAID" : "PENDING"}>
                   {member.registrationFeePaid ? "Reg. paid" : "Reg. pending"}
-                </Badge>
+                </StatusBadge>
               </div>
             </div>
           </div>
@@ -305,7 +305,9 @@ export function MemberDetailSlideOver({
           <div className="rounded-xl border border-gray-200 bg-white p-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Beneficiaries</p>
             {loadingDetails ? (
-              <p className="mt-2 text-sm text-gray-500">Loading beneficiaries…</p>
+              <div className="mt-2">
+                <ListRowsSkeleton count={2} />
+              </div>
             ) : beneficiaries.length ? (
               <div className="mt-3">
               <DataTable

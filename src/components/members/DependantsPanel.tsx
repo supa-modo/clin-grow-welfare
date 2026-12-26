@@ -10,7 +10,8 @@ import {
 import clsx from "clsx";
 import { Button } from "@/components/ui/Button";
 import DateInput from "@/components/ui/DateInput";
-import { EmptyState, Spinner } from "@/components/ui/Feedback";
+import { EmptyState } from "@/components/ui/Feedback";
+import { CardListSkeleton } from "@/components/ui/Skeleton";
 import { FileUpload } from "@/components/ui/FileUpload";
 import Input from "@/components/ui/Input";
 import { api } from "@/services/api";
@@ -338,11 +339,7 @@ export function DependantsPanel({
         ) : null}
 
         {loading ? (
-          <div className="grid min-h-32 place-items-center">
-            <div className="flex items-center gap-3 text-sm font-semibold text-slate-600">
-              <Spinner /> Loading dependants...
-            </div>
-          </div>
+          <CardListSkeleton count={2} />
         ) : dependants.length ? (
           <div className="grid gap-4">
             {dependants.map((dependant) => (

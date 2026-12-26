@@ -63,11 +63,19 @@ export function AmountInput({
 }
 
 /** Member name with a quieter line below. */
-export function PersonCell({ name, detail }: { name: string; detail?: ReactNode }) {
+export function PersonCell({
+  name,
+  detail,
+}: {
+  name: string;
+  detail?: ReactNode;
+}) {
   return (
     <div className="min-w-32">
-      <p className="font-semibold text-ink-900">{name}</p>
-      {detail ? <p className="text-xs text-ink-500">{detail}</p> : null}
+      <p className="font-bold text-gray-700 text-sm lg:text-[0.9rem]">{name}</p>
+      {detail ? (
+        <p className="text-[0.78rem] mt-1 text-gray-500">{detail}</p>
+      ) : null}
     </div>
   );
 }

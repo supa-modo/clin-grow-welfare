@@ -3,7 +3,8 @@ import { FiBell, FiCheckCircle, FiSettings } from 'react-icons/fi';
 import { api } from '@/services/api';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { ListRowsSkeleton } from '@/components/ui/Skeleton';
 
 const channels = ['IN_APP', 'EMAIL', 'SMS'];
 
@@ -105,7 +106,7 @@ export function NotificationsPage() {
             </select>
           </div>
           <div className="divide-y divide-ink-100">
-            {loading ? <p className="p-6 text-sm font-semibold text-ink-500">Loading notifications...</p> : null}
+            {loading ? <ListRowsSkeleton count={6} /> : null}
             {!loading && notifications.length === 0 ? <p className="p-8 text-center text-sm font-semibold text-ink-500">No notifications found.</p> : null}
             {notifications.map((item) => (
               <button
@@ -123,7 +124,7 @@ export function NotificationsPage() {
                     <p className="mt-1 text-sm text-ink-600">{item.body}</p>
                     <p className="mt-2 text-xs font-semibold text-ink-400">{new Date(item.createdAt).toLocaleString()}</p>
                   </div>
-                  <Badge tone={item.status === 'UNREAD' ? 'warning' : 'neutral'}>{item.status}</Badge>
+                  <StatusBadge status={item.status} />
                 </div>
               </button>
             ))}

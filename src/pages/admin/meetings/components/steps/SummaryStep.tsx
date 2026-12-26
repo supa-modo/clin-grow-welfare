@@ -56,7 +56,7 @@ export function SummaryStep({
           ]
             .filter(Boolean)
             .join(", "),
-          "Welfare kitty is not included.",
+          
         ],
       };
 
@@ -73,14 +73,14 @@ export function SummaryStep({
         <div className="grid md:grid-cols-2">
           <div className="bg-[linear-gradient(135deg,#067647,#04523A)] p-5 text-white">
             <p className="text-sm font-semibold text-white/85">Total collected</p>
-            <p className="mt-1 font-google text-3xl font-extrabold tracking-tight tabular-nums">{money(total)}</p>
+            <p className="mt-1 text-3xl font-extrabold font-googleflex tracking-wide text-white">{money(total)}</p>
             <p className="mt-1.5 text-xs text-white/85">
               Everything recorded at this meeting, including {money(welfare)} for the welfare kitty.
             </p>
           </div>
           <div className="bg-[linear-gradient(135deg,#1261F3,#0A4BD0)] p-5 text-white">
             <p className="text-sm font-semibold text-white/85">{lendable.label}</p>
-            <p className="mt-1 font-google text-3xl font-extrabold tracking-tight tabular-nums">{money(lendable.value)}</p>
+            <p className="mt-1 text-3xl font-extrabold font-googleflex tracking-wide text-white">{money(lendable.value)}</p>
             {lendable.lines.map((line) => (
               <p key={line} className="mt-1.5 text-xs text-white/85">
                 {line}
@@ -92,7 +92,7 @@ export function SummaryStep({
           {breakdown.map((key) => (
             <div key={key} className="min-w-36 flex-1 px-5 py-3">
               <dt className="text-xs text-ink-500">{typeLabel(key)}</dt>
-              <dd className="mt-0.5 font-bold tabular-nums text-ink-900">{money(collectionTotals[key] ?? 0)}</dd>
+              <dd className="mt-0.5 font-extrabold font-googleflex tracking-wide text-gray-800">{money(collectionTotals[key] ?? 0)}</dd>
             </div>
           ))}
         </dl>

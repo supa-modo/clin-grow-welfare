@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { TbFileText, TbRefresh, TbUpload, TbEye } from 'react-icons/tb';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { DocumentPageSkeleton, StatCardsSkeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
 import { FileUpload } from '@/components/ui/FileUpload';
 import Input from '@/components/ui/Input';
@@ -135,7 +136,13 @@ export function ConstitutionVersionsPage() {
         </>}
       />
 
-      {isPending ? <p role="status" className="py-12 text-center text-sm text-slate-500">Loading constitution…</p> : isError ? (
+      {isPending ? (
+        <div className="space-y-5" role="status">
+          <span className="sr-only">Loading constitution</span>
+          <StatCardsSkeleton count={3} className="lg:grid-cols-3" />
+          <DocumentPageSkeleton />
+        </div>
+      ) : isError ? (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">Unable to load the constitution. Use Refresh to try again.</div>
       ) : (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -159,7 +166,7 @@ export function ConstitutionVersionsPage() {
             <section>
               <h2 className="mb-2 text-sm font-semibold text-slate-800">How members see the current version</h2>
               <p className="mb-3 text-xs text-slate-500">The app and portal show these parsed sections. Open a section to check the wording.</p>
-              {currentContent.data ? <ContentPreview content={currentContent.data.content} /> : <p className="text-sm text-slate-500">{currentContent.isPending ? 'Loading sections…' : 'No parsed content yet.'}</p>}
+              {currentContent.data ? <ContentPreview content={currentContent.data.content} /> : currentContent.isPending ? <DocumentPageSkeleton /> : <p className="text-sm text-slate-500">No parsed content yet.</p>}
             </section>
           </div>
 

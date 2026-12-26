@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FiDownload, FiUserPlus } from "react-icons/fi";
+import { FiCheck, FiCopy, FiDownload, FiUserPlus } from "react-icons/fi";
 import {
   TbCircleDashed,
   TbEdit,
@@ -12,12 +12,8 @@ import {
 import { MemberDetailSlideOver } from "@/components/members/MemberDetailSlideOver";
 import { MemberVerificationQueue } from "@/components/members/MemberVerificationQueue";
 import { MemberFormSlideOver } from "@/components/members/MemberFormSlideOver";
-import {
-  formatDate,
-  membershipStatusBadgeTone,
-  statusLabel,
-} from "@/components/members/memberUi";
-import { Badge } from "@/components/ui/Badge";
+import { formatDate, statusLabel } from "@/components/members/memberUi";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import DataTable, { type Column } from "@/components/ui/DataTable";
 import type {
@@ -45,6 +41,7 @@ import type {
 } from "@/types/member";
 import { PiListChecksFill, PiUsersThreeDuotone } from "react-icons/pi";
 import { BiReset } from "react-icons/bi";
+import { RiUserAddLine } from "react-icons/ri";
 
 const statusOptions: Array<{ value: MembershipStatus | ""; label: string }> = [
   { value: "", label: "All statuses" },
@@ -122,6 +119,30 @@ function money(value?: number | string | null) {
   return `KES ${Number(value ?? 0).toLocaleString()}`;
 }
 
+async function copyTextToClipboard(value: string) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return;
+    } catch {
+      // Fall back when the Clipboard API is blocked.
+    }
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = value;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.left = "-9999px";
+  document.body.appendChild(textarea);
+  textarea.select();
+  const copied = document.execCommand("copy");
+  document.body.removeChild(textarea);
+  if (!copied) {
+    throw new Error("Copy failed");
+  }
+}
+
 function MembersStatCardSkeleton() {
   return (
     <div className="animate-pulse rounded-[1.2rem] border border-gray-400 bg-white px-4 py-2.5 shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
@@ -162,6 +183,7 @@ export function MembersPage() {
 
   const [members, setMembers] = useState<Member[]>([]);
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+  const [copiedMemberId, setCopiedMemberId] = useState<string | null>(null);
   const [meta, setMeta] = useState<{
     page: number;
     totalPages: number;
@@ -430,6 +452,22 @@ export function MembersPage() {
     URL.revokeObjectURL(url);
   };
 
+  const copyMemberEmail = async (member: Member) => {
+    if (!member.email) return;
+    try {
+      await copyTextToClipboard(member.email);
+      setCopiedMemberId(member.id);
+      toastSuccess("Email copied", member.email);
+      window.setTimeout(() => {
+        setCopiedMemberId((current) =>
+          current === member.id ? null : current,
+        );
+      }, 1500);
+    } catch {
+      toastError("Copy failed", "The email could not be copied.");
+    }
+  };
+
   const page = filters.page ?? 1;
   const pageSize = filters.pageSize ?? 50;
   const totalPages = meta?.totalPages ?? 1;
@@ -443,9 +481,11 @@ export function MembersPage() {
       header: "Member",
       cell: (member) => (
         <div className="min-w-48">
-          <p className="font-semibold text-gray-900">{member.name}</p>
-          <p className="mt-0.5 text-xs text-gray-500">
-            {member.membershipNumber}
+          <p className="font-semibold text-gray-900 lg:text-[0.9rem]">
+            {member.name}
+          </p>
+          <p className="mt-1 text-xs text-gray-500">
+            {member.membershipNumber} - Since {formatDate(member.dateJoined)}
           </p>
         </div>
       ),
@@ -455,10 +495,29 @@ export function MembersPage() {
       header: "Phone / Email",
       cell: (member) => (
         <div className=" text-sm">
-          <p className="text-gray-900">{member.phone ?? "-"}</p>
-          <p className="mt-0.5 text-xs text-gray-500">
-            {member.email ?? "No email captured"}
+          <p className="text-gray-600 font-semibold tracking-wide">
+            Tel: {member.phone ?? "-"}
           </p>
+          <div className="mt-0.5 flex items-center gap-1">
+            <p className="text-xs text-secondary-600 italic">
+              {member.email ?? "No email captured"}
+            </p>
+            {member.email ? (
+              <button
+                type="button"
+                className="inline-flex h-5 w-5 shrink-0 items-center hover:cursor-pointer justify-center rounded text-secondary-500 hover:bg-secondary-50 hover:text-secondary-800"
+                aria-label={`Copy email for ${member.name}`}
+                title="Copy email"
+                onClick={() => void copyMemberEmail(member)}
+              >
+                {copiedMemberId === member.id ? (
+                  <FiCheck className="h-3 w-3" />
+                ) : (
+                  <FiCopy className="h-3 w-3" />
+                )}
+              </button>
+            ) : null}
+          </div>
         </div>
       ),
     },
@@ -466,9 +525,13 @@ export function MembersPage() {
       id: "constitution",
       header: "Constitution",
       cell: (member) => (
-        <Badge tone={member.constitutionAcceptedAt ? "success" : "warning"}>
+        <StatusBadge
+          status={
+            member.constitutionAcceptedAt ? "ACKNOWLEDGED" : "NOT_ACKNOWLEDGED"
+          }
+        >
           {member.constitutionAcceptedAt ? "Acknowledged" : "Not Acknowledged"}
-        </Badge>
+        </StatusBadge>
       ),
     },
     {
@@ -491,29 +554,17 @@ export function MembersPage() {
       id: "payment",
       header: "Registration",
       cell: (member) => (
-        <Badge tone={member.registrationFeePaid ? "success" : "warning"}>
+        <StatusBadge status={member.registrationFeePaid ? "PAID" : "PENDING"}>
           {member.registrationFeePaid ? "Paid" : "Pending"}
-        </Badge>
+        </StatusBadge>
       ),
     },
     {
       id: "status",
       header: "Status",
-      cell: (member) => (
-        <Badge tone={membershipStatusBadgeTone[member.status]}>
-          {statusLabel(member.status).toLowerCase()}
-        </Badge>
-      ),
+      cell: (member) => <StatusBadge status={member.status} />,
     },
-    {
-      id: "joined",
-      header: "Joined",
-      cell: (member) => (
-        <span className="text-sm text-gray-600">
-          {formatDate(member.dateJoined)}
-        </span>
-      ),
-    },
+
     {
       id: "actions",
       header: "Actions",
@@ -640,7 +691,7 @@ export function MembersPage() {
   const isInitialLoad = loading && members.length === 0;
 
   return (
-    <AdminPageLayout >
+    <AdminPageLayout>
       <PageHeader
         title="Members Registry"
         subtitle="Manage welfare members"
@@ -682,13 +733,14 @@ export function MembersPage() {
               ariaLabel="Actions for members"
             />
             <RefreshIconButton
+              size="sm"
               loading={loading}
               onClick={() => void load(filters)}
             />
 
             {canCreate ? (
-              <Button variant="primary" size="sm" onClick={openCreate}>
-                <FiUserPlus className="h-4 w-4" />
+              <Button rounded="full" variant="primary" onClick={openCreate}>
+                <RiUserAddLine className="h-4 w-4" />
                 Add New Member
               </Button>
             ) : null}

@@ -18,11 +18,13 @@ import { AdminPageLayout, AdminPageMain } from "@/layouts/AdminPageLayout";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { NotificationModal } from "@/components/ui/NotificationModal";
 import { Modal } from "@/components/ui/Modal";
 import Input from "@/components/ui/Input";
 import DateInput from "@/components/ui/DateInput";
 import ToggleSwitch from "@/components/ui/ToggleSwitch";
+import { SettingsPageSkeleton } from "@/components/ui/Skeleton";
 import { SettingRow, SettingsPanel } from "@/pages/admin/settings/SettingsPanel";
 import { useUiStore } from "@/store/uiStore";
 import { useAuthStore } from "@/store/auth";
@@ -380,6 +382,10 @@ export function SystemSettingsPage() {
         action={<Button variant="secondary" icon={<FiRefreshCw />} onClick={() => void load()} disabled={loading || dirty}>Refresh</Button>}
       />
       <AdminPageMain>
+        {loading && !financialYear ? (
+          <SettingsPageSkeleton />
+        ) : (
+        <>
         <div className="mb-5 rounded-[1.1rem] border border-ink-100 bg-white px-4 py-3 shadow-sm sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -391,8 +397,8 @@ export function SystemSettingsPage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Badge tone={canEdit ? "success" : "neutral"}>{canEdit ? "Editable" : "View only"}</Badge>
-              <Badge tone={financialYear?.status === "OPEN" ? "success" : "warning"}>{financialYear?.status ?? "Unavailable"}</Badge>
+              <StatusBadge variant={canEdit ? "success" : "default"}>{canEdit ? "Editable" : "View only"}</StatusBadge>
+              <StatusBadge status={financialYear?.status ?? "Unavailable"} variant={financialYear?.status === "OPEN" ? "success" : "warning"}>{financialYear?.status ?? "Unavailable"}</StatusBadge>
             </div>
           </div>
         </div>
@@ -756,6 +762,8 @@ export function SystemSettingsPage() {
             ) : null}
           </div>
         </div>
+        </>
+        )}
       </AdminPageMain>
 
       <NotificationModal
@@ -788,7 +796,7 @@ export function SystemSettingsPage() {
                     <p className="font-extrabold text-ink-900">{issue.loanNumber} · {issue.memberName}</p>
                     <p className="mt-1 text-sm text-ink-700">{issue.message}</p>
                   </div>
-                  <div className="flex gap-2"><Badge tone={issue.severity === "ERROR" ? "danger" : "warning"}>{issue.severity}</Badge><Badge tone="neutral">{issue.category}</Badge></div>
+                  <div className="flex gap-2"><StatusBadge status={issue.severity} variant={issue.severity === "ERROR" ? "danger" : "warning"} /><Badge tone="neutral">{issue.category}</Badge></div>
                 </div>
                 {issue.expected !== undefined || issue.actual !== undefined ? (
                   <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">

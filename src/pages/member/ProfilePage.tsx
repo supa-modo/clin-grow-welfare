@@ -20,7 +20,8 @@ import {
 } from "@/services/memberApi";
 import { EmptyState } from "@/components/ui/Feedback";
 import Spinner from "@/components/ui/Spinner";
-import { Badge } from "@/components/ui/Badge";
+import { ProfilePageSkeleton } from "@/components/ui/Skeleton";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import {
@@ -384,11 +385,7 @@ export function MemberProfilePage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Spinner size="md" />
-      </div>
-    );
+    return <ProfilePageSkeleton />;
   }
 
   if (error || !member) {
@@ -511,13 +508,9 @@ export function MemberProfilePage() {
                             KES {registrationFeeAmount.toLocaleString()}
                           </span>
                         ) : null}
-                        <Badge
-                          tone={
-                            member.registrationFeePaid ? "success" : "warning"
-                          }
-                        >
+                        <StatusBadge status={member.registrationFeePaid ? "PAID" : "PENDING"}>
                           {member.registrationFeePaid ? "Paid" : "Pending"}
-                        </Badge>
+                        </StatusBadge>
                       </span>
                     }
                   />

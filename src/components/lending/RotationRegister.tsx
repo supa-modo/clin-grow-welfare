@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge, toneToStatusVariant } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { CentreModal } from "@/components/ui/CentreModal";
 import { DataTable, type Column } from "@/components/ui/DataTable";
@@ -189,7 +189,7 @@ export function RotationRegister({
         const detail = !member.eligible ? member.reasons.join(". ") : member.statusReason;
         return (
           <div className="space-y-1">
-            <Badge tone={label.tone}>{label.text}</Badge>
+            <StatusBadge variant={toneToStatusVariant(label.tone)}>{label.text}</StatusBadge>
             {detail ? <p className="max-w-56 text-xs text-ink-500">{detail}</p> : null}
           </div>
         );
