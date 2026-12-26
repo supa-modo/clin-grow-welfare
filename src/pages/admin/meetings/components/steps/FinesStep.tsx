@@ -246,8 +246,7 @@ export function FinesStep({
             Attendance fines: late {money(roster?.settings?.lateFine ?? 100)},
             apology {money(roster?.settings?.absentWithApologyFine ?? 150)},
             absent {money(roster?.settings?.absentWithoutApologyFine ?? 200)}.
-            Deferred fines remain deferred as a single record until paid and can
-            be collected here.
+            Fines still unpaid when the meeting closes move to the next meeting.
           </p>
           {finesLocked ? (
             <p className="mt-1 text-xs font-semibold text-brand-700">

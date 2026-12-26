@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { CentreModal } from "@/components/ui/CentreModal";
 import Input from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
 import { hasPermission } from "@/components/ProtectedRoute";
 import { money } from "@/pages/admin/shared/adminFormatters";
 import { loanApi } from "@/services/loanApi";
@@ -157,13 +157,16 @@ export function LoanInProgressCard({
         </div>
       ) : null}
 
-      <Modal
+      <CentreModal
         open={editing}
         title="Change amount"
         subtitle={reservation.member?.name}
-        onClose={() => setEditing(false)}
+        size="md"
+        onClose={() => {
+          if (!busy) setEditing(false);
+        }}
         footer={
-          <div className="flex justify-end gap-2 px-5 py-3">
+          <>
             <Button size="sm" variant="secondary" onClick={() => setEditing(false)}>
               Cancel
             </Button>
@@ -176,7 +179,7 @@ export function LoanInProgressCard({
             >
               Save amount
             </Button>
-          </div>
+          </>
         }
       >
         <div className="space-y-4">
@@ -189,7 +192,7 @@ export function LoanInProgressCard({
             <Input label={`Reason for lending below ${money(minimum)}`} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
           ) : null}
         </div>
-      </Modal>
+      </CentreModal>
     </li>
   );
 }

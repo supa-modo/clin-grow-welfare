@@ -850,7 +850,7 @@ export function useMeetingCeremony(meetingId?: string) {
 
   const saveAllAttendance = (meetingId: string) => {
     if (!roster?.members.length) return;
-    const rows = roster.members.map((row) => ({
+    const rows = roster.members.filter((row) => !row.joinedLater || attendanceDraft[row.member.id]).map((row) => ({
       memberId: row.member.id,
       attendanceStatus: resolveAttendanceStatus(row, attendanceDraft[row.member.id]),
     }));

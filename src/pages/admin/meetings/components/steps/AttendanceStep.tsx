@@ -18,6 +18,7 @@ type AttendanceRow = {
   status: string;
   finePreview: number;
   isMarked: boolean;
+  joinedLater: boolean;
   apologyLocked: boolean;
 };
 
@@ -82,8 +83,9 @@ export function AttendanceStep({
         name: row.member.name,
         apology: row.apology,
         status,
-        finePreview: finePreview(status, roster?.settings),
+        finePreview: row.joinedLater && !isMarked ? 0 : finePreview(status, roster?.settings),
         isMarked,
+        joinedLater: Boolean(row.joinedLater) && !isMarked && !attendanceDraft[row.member.id],
         apologyLocked,
       };
     });
@@ -196,7 +198,10 @@ export function AttendanceStep({
           },
           {
             header: "Status",
-            render: (row) => (
+            render: (row) =>
+              row.joinedLater && attendanceLocked ? (
+                <Badge size="xs">Joined after attendance</Badge>
+              ) : (
               <>
                 <Select
                   value={row.status}
@@ -233,7 +238,7 @@ export function AttendanceStep({
         ]}
         rows={filtered}
         getRowKey={(row) => row.id}
-        getRowClassName={(row) => attendanceRowClass(row.status)}
+        getRowClassName={(row) => (row.joinedLater ? "" : attendanceRowClass(row.status))}
         showAutoNumber
         showCheckboxes
         isRowSelected={(row) => row.isMarked}
