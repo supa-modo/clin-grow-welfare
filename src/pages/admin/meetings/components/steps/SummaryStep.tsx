@@ -18,10 +18,11 @@ type Props = {
   collectionTotals: Record<string, number>;
   pool: LoanPool | null;
   unclaimedCarryover?: number;
+  unclaimedOutside?: number;
   lendingClosed?: boolean;
 };
 
-export function SummaryStep({ meeting, collectionTotals, pool, unclaimedCarryover = 0, lendingClosed = false }: Props) {
+export function SummaryStep({ meeting, collectionTotals, pool, unclaimedCarryover = 0, unclaimedOutside = 0, lendingClosed = false }: Props) {
   const [tab, setTab] = useState<'contributions' | 'fines' | 'repayments'>('contributions');
   const [search, setSearch] = useState('');
 
@@ -71,6 +72,14 @@ export function SummaryStep({ meeting, collectionTotals, pool, unclaimedCarryove
           </p>
         </div>
       ) : null}
+      {unclaimedOutside > 0.01 && !lendingClosed ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p className="font-semibold">Money recorded outside meetings</p>
+          <p className="mt-1">
+            {money(unclaimedOutside)} is waiting to be added to the loan pool. It is added when the next loan window opens.
+          </p>
+        </div>
+      ) : null}
       <div className="grid gap-3 md:grid-cols-4">
         {Object.entries(collectionTotals).map(([key, value]) => (
           <StatCard key={key} label={key.replace(/_/g, ' ')} value={money(value)} />
@@ -88,6 +97,7 @@ export function SummaryStep({ meeting, collectionTotals, pool, unclaimedCarryove
           detail={[
             pool?.collectionsPosted != null ? `${money(pool.collectionsPosted)} collected` : null,
             pool?.carriedForwardAmount ? `${money(pool.carriedForwardAmount)} carried forward` : null,
+            pool?.outsideMeetingAmount ? `${money(pool.outsideMeetingAmount)} recorded outside meetings` : null,
             `${money(pool?.reservedAmount ?? 0)} reserved · ${money(pool?.remainingAmount ?? 0)} available`,
             'welfare excluded',
           ].filter(Boolean).join(' · ')}
