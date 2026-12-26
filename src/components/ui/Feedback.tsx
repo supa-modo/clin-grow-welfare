@@ -25,11 +25,11 @@ export function EmptyState({
 }) {
   return (
     <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50/50 p-5 md:p-6 lg:p-8 text-center">
-      <p className="font-bold text-[0.8rem] md:text-[0.85rem] lg:text-[0.9rem] text-gray-600">
+      <p className="font-bold text-[0.875rem] md:text-[0.875rem] lg:text-[0.95rem] text-gray-600">
         {title}
       </p>
       {message ? (
-        <p className="mt-2 text-[0.7rem] md:text-[0.75rem] lg:text-[0.8rem] text-gray-500">
+        <p className="mt-2 text-[0.75rem] md:text-[0.8125rem] lg:text-[0.875rem] text-gray-500">
           {message}
         </p>
       ) : null}

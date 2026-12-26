@@ -68,7 +68,7 @@ export function DownloadAppSection() {
         >
           Download the mobile app
         </h2>
-        <p className="text-[13px] leading-5 text-primary-100">
+        <p className="text-[0.875rem] leading-5 text-primary-100">
           For Android phones{sizeLabel ? ` · ${sizeLabel}` : ""}
         </p>
       </div>

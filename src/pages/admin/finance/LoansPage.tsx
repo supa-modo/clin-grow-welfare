@@ -211,7 +211,7 @@ export function LoansPage() {
   const columns: Column<Loan>[] = [
     { key: 'loanNumber', header: 'Loan No', render: (l) => <span className="font-mono text-xs font-semibold text-brand-700">{l.loanNumber}</span> },
     { key: 'member', header: 'Member', render: (l) => <span className="font-medium">{l.member?.name ?? l.memberId}</span> },
-    { key: 'applied', header: 'Applied', render: (l) => money(l.requestedAmount) },
+    { key: 'applied', header: 'Applied', render: (l) => <span className="whitespace-nowrap">{money(l.requestedAmount)}</span> },
     {
       key: 'outstanding',
       header: 'Outstanding',
@@ -221,7 +221,7 @@ export function LoansPage() {
         </span>
       ),
     },
-    { key: 'rate', header: 'Rate', render: (l) => `${l.interestRate}% pm` },
+    { key: 'rate', header: 'Rate', render: (l) => <span className="whitespace-nowrap">{l.interestRate}% pm</span> },
     { key: 'status', header: 'Status', render: (l) => <Badge tone={STATUS_TONE[l.status] ?? 'neutral'}>{l.status.replace(/_/g, ' ')}</Badge> },
     {
       key: 'date',
@@ -232,7 +232,7 @@ export function LoansPage() {
           <div className="min-w-0 leading-tight">
             <p className="font-semibold text-ink-800">{formatLoanDate(l.applicationDate)}</p>
             {dueDate ? (
-              <p className="mt-1 text-[0.72rem] font-semibold text-amber-700">
+              <p className="mt-1 whitespace-nowrap text-[0.8125rem] font-semibold text-amber-700">
                 Due: {formatLoanDate(dueDate)}
               </p>
             ) : null}

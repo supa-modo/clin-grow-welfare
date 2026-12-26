@@ -55,10 +55,10 @@ export function FileUpload({
       }}
     >
       <FiUploadCloud className="text-brand-600" size={28} />
-      <span className="mt-2 text-[0.8rem] lg:text-sm font-semibold text-ink-900">
+      <span className="mt-2 text-[0.875rem] lg:text-sm font-semibold text-ink-900">
         {dragging ? 'Drop file to upload' : 'Drag and drop or click to upload'}
       </span>
-      <span className="text-[0.7rem] lg:text-xs text-ink-500">PDF, Office docs, images, or text files up to 10MB</span>
+      <span className="text-[0.75rem] lg:text-xs text-ink-500">PDF, Office docs, images, or text files up to 10MB</span>
       <input
         className="hidden"
         type="file"

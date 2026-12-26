@@ -243,12 +243,12 @@ export function MemberDashboardPage() {
             className="pointer-events-none absolute -bottom-40 right-10 -z-10 h-80 w-80 rounded-full border border-emerald-200/20"
           />
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs md:text-[0.8rem] lg:text-sm font-semibold text-emerald-50">
+            <p className="text-xs md:text-[0.875rem] lg:text-sm font-semibold text-emerald-50">
               Share capital + savings
             </p>
             <Link
               to="/member/statements"
-              className="inline-flex lg:min-h-8 shrink-0 items-center gap-1 rounded-full border border-white/25 bg-white/10 px-3 py-0.5 text-[0.7rem] lg:text-xs font-semibold text-white transition hover:bg-white/20"
+              className="inline-flex lg:min-h-8 shrink-0 items-center gap-1 rounded-full border border-white/25 bg-white/10 px-3 py-0.5 text-[0.75rem] lg:text-xs font-semibold text-white transition hover:bg-white/20"
             >
               Statement
               <LuArrowUpRight className="h-3.5 w-3.5" />
@@ -257,12 +257,12 @@ export function MemberDashboardPage() {
           <p className="mt-2 wrap-break-word text-2xl md:text-3xl  font-extrabold font-google leading-tight   lg:text-4xl">
             {memberMoney(capital)}
           </p>
-          <p className="mt-1 lg:mt-2 max-w-sm text-xs md:text-[0.8rem] lg:text-sm leading-6 text-emerald-50">
+          <p className="mt-1 lg:mt-2 max-w-sm text-xs md:text-[0.875rem] lg:text-sm leading-6 text-emerald-50">
             Your total welfare capital.
           </p>
           <dl className="mt-2 lg:mt-4 grid grid-cols-2 gap-4 border-t border-white/25 pt-2 lg:pt-3">
             <div>
-              <dt className="text-xs md:text-[0.8rem] lg:text-sm text-emerald-50">
+              <dt className="text-xs md:text-[0.875rem] lg:text-sm text-emerald-50">
                 Share capital
               </dt>
               <dd className="mt-1 wrap-break-word text-base font-extrabold font-google  md:text-lg lg:text-xl">
@@ -270,7 +270,7 @@ export function MemberDashboardPage() {
               </dd>
             </div>
             <div>
-              <dt className="text-xs md:text-[0.8rem] lg:text-sm text-emerald-50">
+              <dt className="text-xs md:text-[0.875rem] lg:text-sm text-emerald-50">
                 Savings
               </dt>
               <dd className="mt-1 wrap-break-word text-base font-extrabold font-google  sm:text-xl">
@@ -286,7 +286,7 @@ export function MemberDashboardPage() {
           >
             <div>
               <div className="flex items-start justify-between gap-2 lg:gap-3">
-                <p className="text-xs md:text-[0.8rem] lg:text-sm font-semibold leading-6 text-emerald-900">
+                <p className="text-xs md:text-[0.875rem] lg:text-sm font-semibold leading-6 text-emerald-900">
                     {"disbursed" in preview && preview.disbursed
                     ? "Income distribution"
                     : preview.status === "APPROVED"
@@ -295,7 +295,7 @@ export function MemberDashboardPage() {
                 </p>
               </div>
               {preview.status === "UNAVAILABLE" ? (
-                <p className="mt-1 text-xs md:text-[0.8rem] lg:text-sm leading-6 text-slate-600">
+                <p className="mt-1 text-xs md:text-[0.875rem] lg:text-sm leading-6 text-slate-600">
                   Your estimate will appear once the underlying balances are
                   reconciled.
                 </p>
@@ -304,7 +304,7 @@ export function MemberDashboardPage() {
                   <p className="mt-1 wrap-break-word text-xl md:text-2xl font-extrabold font-google  leading-tight  text-[#102e26] lg:text-4xl">
                     {memberMoney(preview.disbursed === true ? 0 : preview.allocation.projectedShare)}
                   </p>
-                  <p className="mt-2 text-xs md:text-[0.8rem] lg:text-sm leading-6 text-slate-700">
+                  <p className="mt-2 text-xs md:text-[0.875rem] lg:text-sm leading-6 text-slate-700">
                     {preview.disbursed
                       ? "Already paid out. Nothing is left to distribute."
                       : preview.status === "APPROVED"
@@ -317,7 +317,7 @@ export function MemberDashboardPage() {
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <Link
                 to="/member/distribution"
-                className="inline-flex lg:min-h-8 py-1.5 lg:py-2 items-center gap-2 self-start rounded-lg lg:rounded-xl bg-[#075e46] px-4 md:px-5 text-xs md:text-[0.8rem] lg:text-sm font-semibold text-white shadow-sm transition hover:bg-[#064e3b]"
+                className="inline-flex lg:min-h-8 py-1.5 lg:py-2 items-center gap-2 self-start rounded-lg lg:rounded-xl bg-[#075e46] px-4 md:px-5 text-xs md:text-[0.875rem] lg:text-sm font-semibold text-white shadow-sm transition hover:bg-[#064e3b]"
               >
                 View more details
                 <TbChevronsRight className="h-4 w-4" />
@@ -325,7 +325,7 @@ export function MemberDashboardPage() {
               {preview.status !== "UNAVAILABLE" && preview.disbursed ? (
                 <Link
                   to="/member/distribution/payouts"
-                  className="inline-flex items-center rounded-lg px-2 py-1.5 text-xs font-semibold text-emerald-900 underline-offset-2 hover:underline md:text-[0.8rem]"
+                  className="inline-flex items-center rounded-lg px-2 py-1.5 text-xs font-semibold text-emerald-900 underline-offset-2 hover:underline md:text-[0.875rem]"
                 >
                   Past payouts
                 </Link>
@@ -409,7 +409,7 @@ export function MemberDashboardPage() {
               </h2>
               <Link
                 to="/member/loans"
-                className="text-xs md:text-[0.8rem] lg:text-sm font-semibold text-secondary-700"
+                className="text-xs md:text-[0.875rem] lg:text-sm font-semibold text-secondary-700"
               >
                 View loans
               </Link>
@@ -512,7 +512,7 @@ export function MemberDashboardPage() {
             </h2>
             <Link
               to="/member/contributions"
-              className="text-xs md:text-[0.8rem] lg:text-sm font-semibold text-secondary-700"
+              className="text-xs md:text-[0.875rem] lg:text-sm font-semibold text-secondary-700"
             >
               View all
             </Link>
@@ -560,7 +560,7 @@ export function MemberDashboardPage() {
                       {memberMoney(row.amount)}
                     </p>
                     <p
-                      className={`mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${row.status === "POSTED" ? "bg-emerald-100 text-emerald-900" : row.status === "REVERSED" ? "bg-rose-100 text-rose-900" : "bg-amber-100 text-amber-900"}`}
+                      className={`mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[0.75rem] font-semibold capitalize ${row.status === "POSTED" ? "bg-emerald-100 text-emerald-900" : row.status === "REVERSED" ? "bg-rose-100 text-rose-900" : "bg-amber-100 text-amber-900"}`}
                     >
                       {row.status.toLowerCase()}
                     </p>

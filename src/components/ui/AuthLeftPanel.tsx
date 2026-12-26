@@ -62,7 +62,7 @@ const AuthLeftPanel: React.FC<{
           )}
         </div>
 
-        <div className="mt-12 border-t border-white/30 pt-4 text-center text-[0.8rem] font-medium text-white/80">
+        <div className="mt-12 border-t border-white/30 pt-4 text-center text-[0.875rem] font-medium text-white/80">
           © {new Date().getFullYear()} Clin-Grow Welfare Group
         </div>
       </div>

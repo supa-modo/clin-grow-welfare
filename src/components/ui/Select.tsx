@@ -325,7 +325,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                         "cursor-pointer transition-colors",
                         dense
                           ? "px-2.5 py-1.5 text-xs"
-                          : "px-4 py-2 text-[0.75rem] md:text-[0.8rem] lg:text-sm",
+                          : "px-4 py-2 text-[0.8125rem] md:text-[0.875rem] lg:text-sm",
                         option.value === currentValue
                           ? "bg-gray-300 font-bold text-gray-800"
                           : index === activeIndex
@@ -350,7 +350,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
           <label
             htmlFor={selectId}
             className={clsx(
-              "mb-1 block pl-2 text-[0.65rem] font-medium text-ink-500 lg:text-[0.8rem]",
+              "mb-1 block pl-2 text-[0.75rem] font-medium text-ink-500 lg:text-[0.875rem]",
               labelClassName,
             )}
           >
@@ -444,7 +444,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
               "flex w-full items-center border text-left transition-all duration-200",
               dense
                 ? "bg-white py-1.5 pl-2.5 pr-7 text-xs"
-                : "px-4 py-[0.4rem] pr-10 text-[0.75rem] md:text-[0.8rem] lg:py-2 lg:text-sm",
+                : "px-4 py-[0.4rem] pr-10 text-[0.8125rem] md:text-[0.875rem] lg:py-2 lg:text-sm",
               "focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500",
               !open
                 ? "rounded-[0.6rem]"

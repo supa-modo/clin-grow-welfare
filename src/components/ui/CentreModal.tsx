@@ -166,7 +166,7 @@ export function CentreModal({
                     <div className="hidden h-4 w-px bg-gray-300 lg:block" />
                     <p
                       id={descriptionId}
-                      className="text-[0.8rem] leading-relaxed text-slate-600 lg:text-sm"
+                      className="text-[0.875rem] leading-relaxed text-slate-600 lg:text-sm"
                     >
                       {subtitle}
                     </p>

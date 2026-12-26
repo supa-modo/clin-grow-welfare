@@ -400,7 +400,7 @@ function MeetingRow({
                 : "bg-emerald-50 text-emerald-800 ring-emerald-100",
           )}
         >
-          <span className="text-[10px] font-bold uppercase tracking-widest">
+          <span className="text-[0.75rem] font-bold uppercase tracking-widest">
             {date.toLocaleDateString("en-KE", { month: "short" })}
           </span>
           <span className="font-google text-xl font-extrabold leading-6">
@@ -410,7 +410,7 @@ function MeetingRow({
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="wrap-break-word font-google text-[0.95rem] font-bold text-slate-900">
+            <h3 className="wrap-break-word font-google text-[1rem] font-bold text-slate-900">
               {meeting.meetingNumber}
             </h3>
             {isLive ? (
@@ -614,7 +614,7 @@ export function MemberMeetingsPage() {
             <div className="flex flex-col gap-3 border-b border-slate-200 px-1.5 py-3 md:flex-row md:items-center md:justify-between md:px-3">
               <p className="text-sm font-semibold text-slate-700">
                 All meetings
-                <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-emerald-800">
+                <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[0.75rem] font-bold tabular-nums text-emerald-800">
                   {rows.length}
                 </span>
               </p>
@@ -627,7 +627,7 @@ export function MemberMeetingsPage() {
               />
             </div>
 
-            <div className="hidden grid-cols-[3.25rem_minmax(0,1fr)_11rem_9rem_1rem] gap-x-4 border-b border-slate-100 bg-slate-50/70 lg:px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 md:grid">
+            <div className="hidden grid-cols-[3.25rem_minmax(0,1fr)_11rem_9rem_1rem] gap-x-4 border-b border-slate-100 bg-slate-50/70 lg:px-4 py-2 text-[0.75rem] font-semibold uppercase tracking-wider text-slate-500 md:grid">
               <span>Date</span>
               <span>Meeting</span>
               <span>Status</span>

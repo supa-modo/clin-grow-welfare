@@ -288,7 +288,7 @@ export function MemberFormSlideOver({
             <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
               <div className="flex h-full items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs lg:text-[0.8rem] font-semibold text-primary-600">
+                  <p className="text-xs lg:text-[0.875rem] font-semibold text-primary-600">
                     Registration fee
                   </p>
                   <p className="mt-1 text-sm font-semibold text-gray-800">

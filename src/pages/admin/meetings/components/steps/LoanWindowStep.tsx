@@ -56,7 +56,7 @@ function HeroButton({
       type="button"
       disabled={disabled || loading}
       onClick={onClick}
-      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-4 text-[0.8rem] font-bold text-ink-900 transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-4 text-[0.875rem] font-bold text-ink-900 transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-60"
     >
       {loading ? <Spinner /> : icon}
       {children}

@@ -26,7 +26,7 @@ function SectionView({ section }: { section: ConstitutionSection }) {
         <span>{heading}</span>
         <span className="text-xs font-normal text-slate-400">{section.blocks.length} blocks</span>
       </summary>
-      <div className="space-y-2 px-5 pb-4 text-[0.8rem] leading-6 text-slate-700">
+      <div className="space-y-2 px-5 pb-4 text-[0.875rem] leading-6 text-slate-700">
         {section.blocks.map((block, index) => {
           if (block.type === 'heading') return <p key={index} className="pt-2 font-semibold text-primary-800">{block.number ? `${block.number} ` : ''}{block.text}</p>;
           if (block.type === 'clause') return <p key={index} className="flex gap-3"><span className="w-14 shrink-0 font-medium text-slate-500">{block.number}</span><span>{block.text}</span></p>;
@@ -196,7 +196,7 @@ export function ConstitutionVersionsPage() {
                     <TbFileText className="mt-0.5 shrink-0 text-slate-400" />
                     <div className="min-w-0 text-xs">
                       <p className="font-semibold text-slate-800">
-                        Version {version.version}{version.isCurrent && <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-[0.65rem] font-semibold text-green-700">In force</span>}
+                        Version {version.version}{version.isCurrent && <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-[0.75rem] font-semibold text-green-700">In force</span>}
                       </p>
                       <p className="mt-0.5 text-slate-500">{version.label}</p>
                       <p className="mt-0.5 text-slate-400">{dateTime(version.createdAt)}{version.uploadedByName ? ` · ${version.uploadedByName}` : ''}</p>

@@ -107,7 +107,7 @@ function dateLabel(value: string | null) {
 function positionMetric(label: string, value: unknown, note: string, tone = 'text-ink-900') {
   return (
     <div className="rounded-xl border border-ink-100 bg-white px-4 py-3 shadow-sm">
-      <p className="text-[0.68rem] font-bold uppercase tracking-wide text-ink-500">{label}</p>
+      <p className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">{label}</p>
       <p className={`mt-1 text-xl font-extrabold tabular-nums ${tone}`}>{money(value)}</p>
       <p className="mt-1 text-xs font-medium text-ink-500">{note}</p>
     </div>

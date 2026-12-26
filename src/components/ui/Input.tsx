@@ -50,7 +50,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           <div className="flex items-center justify-between">
             <label
               className={clsx(
-                "block text-[0.65rem] lg:text-[0.8rem] font-medium text-ink-500 mb-1 pl-2",
+                "block text-[0.75rem] lg:text-[0.875rem] font-medium text-ink-500 mb-1 pl-2",
                 labelClassName,
               )}
             >
@@ -63,7 +63,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             {rightLabelLink ? (
               <Link
                 to={rightLabelLink.href}
-                className="text-[0.65rem] lg:text-[0.83rem] font-semibold pr-0.5 text-brand-700 hover:text-brand-600 transition-colors"
+                className="text-[0.75rem] lg:text-[0.875rem] font-semibold pr-0.5 text-brand-700 hover:text-brand-600 transition-colors"
               >
                 {rightLabelLink.text}
               </Link>
@@ -109,7 +109,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         </div>
 
         {error ? (
-          <p className="mt-1.5 text-[0.6rem] lg:text-xs pl-2 text-red-600 font-medium">
+          <p className="mt-1.5 text-[0.75rem] lg:text-xs pl-2 text-red-600 font-medium">
             {error}
           </p>
         ) : null}

@@ -113,7 +113,7 @@ function StatusPill({ status }: { status: PostingStatus }) {
   return (
     <span
       className={clsx(
-        "inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ring-1 ring-inset",
+        "inline-flex rounded-full px-2 py-0.5 text-[0.75rem] font-semibold capitalize ring-1 ring-inset",
         STATUS_PILL[status],
       )}
     >
@@ -295,7 +295,7 @@ export function MemberContributionsPage() {
           <div className="py-1">
             <p
               className={clsx(
-                "whitespace-nowrap font-google text-[0.95rem] font-bold ",
+                "whitespace-nowrap font-google text-[1rem] font-bold ",
                 row.status === "REVERSED"
                   ? "text-slate-400 line-through"
                   : "text-slate-950",
@@ -448,7 +448,7 @@ export function MemberContributionsPage() {
               })),
             ]}
           />
-          <label className="block text-[0.75rem] font-medium text-ink-500 lg:text-[0.8rem]">
+          <label className="block text-[0.8125rem] font-medium text-ink-500 lg:text-[0.875rem]">
             Month
             <input
               type="month"

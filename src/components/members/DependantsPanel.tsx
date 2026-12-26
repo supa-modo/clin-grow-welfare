@@ -252,7 +252,7 @@ export function DependantsPanel({
         <Button
           type="button"
           size="sm"
-          className="w-full shrink-0 sm:w-auto text-[0.7rem] md:text-xs"
+          className="w-full shrink-0 sm:w-auto text-[0.75rem] md:text-xs"
           icon={<FiPlus />}
           onClick={() => {
             setForm(emptyForm);
@@ -399,7 +399,7 @@ export function DependantsPanel({
                       type="button"
                       variant="secondary"
                       size="xs"
-                      className="w-full py-[0.4rem] lg:py-1.5 text-[0.73rem] lg:text-xs"
+                      className="w-full py-[0.4rem] lg:py-1.5 text-[0.8125rem] lg:text-xs"
                       icon={<FiEdit3 className="h-4 w-4" />}
                       onClick={() => {
                         setEditing(dependant);
@@ -434,7 +434,7 @@ export function DependantsPanel({
                     onFiles={(files) => void upload(dependant, files)}
                   />
                   <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                    <p className="text-[0.75rem] font-semibold lg:text-[0.8rem] text-slate-500">
+                    <p className="text-[0.8125rem] font-semibold lg:text-[0.875rem] text-slate-500">
                       Proof documents
                     </p>
                     <div className="mt-2 space-y-2">

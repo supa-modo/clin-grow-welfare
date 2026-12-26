@@ -256,7 +256,7 @@ export function MemberDetailSlideOver({
               <h3 className="truncate text-lg font-bold leading-tight text-secondary-700">
                 {member.name}
               </h3>
-              <p className="mt-1 font-mono text-[0.78rem] text-gray-500">
+              <p className="mt-1 font-mono text-[0.8125rem] text-gray-500">
                 {member.membershipNumber}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">

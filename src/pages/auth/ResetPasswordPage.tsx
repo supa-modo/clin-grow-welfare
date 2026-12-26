@@ -79,7 +79,7 @@ export function ResetPasswordPage() {
           <h2 className="mb-2 font-google text-base font-extrabold text-brand-700 md:text-[1.1rem]">
             Invalid reset link
           </h2>
-          <p className="mx-auto mb-6 max-w-sm text-xs leading-6 text-gray-500 md:text-[0.8rem] lg:text-[0.85rem]">
+          <p className="mx-auto mb-6 max-w-sm text-xs leading-6 text-gray-500 md:text-[0.875rem] lg:text-[0.875rem]">
             This link may be invalid or expired. Request a new one and try again.
           </p>
           <Link
@@ -109,7 +109,7 @@ export function ResetPasswordPage() {
               Password reset
             </h2>
           </div>
-          <p className="mx-auto mb-6 max-w-sm text-xs leading-6 text-gray-500 md:text-[0.8rem] lg:text-[0.85rem]">
+          <p className="mx-auto mb-6 max-w-sm text-xs leading-6 text-gray-500 md:text-[0.875rem] lg:text-[0.875rem]">
             Your password has been updated. Redirecting you to the login page...
           </p>
           <Link
@@ -125,7 +125,7 @@ export function ResetPasswordPage() {
             <h2 className="mb-1 font-google text-base font-extrabold text-brand-700 md:text-[1.1rem]">
               Reset your account password
             </h2>
-            <p className="text-xs text-slate-500 md:text-[0.8rem] lg:text-[0.85rem]">
+            <p className="text-xs text-slate-500 md:text-[0.875rem] lg:text-[0.875rem]">
               Enter and confirm your new password below.
             </p>
           </div>
@@ -173,7 +173,7 @@ export function ResetPasswordPage() {
               className="w-full bg-brand-700 py-[0.6rem] hover:bg-brand-600 md:py-2.5 lg:py-3"
               loadingText="Resetting..."
             >
-              <div className="font-google flex items-center justify-center gap-2 text-[0.7rem] md:text-[0.78rem] lg:text-[0.82rem]">
+              <div className="font-google flex items-center justify-center gap-2 text-[0.75rem] md:text-[0.8125rem] lg:text-[0.875rem]">
                 <MdLockReset className="h-[1.1rem] w-[1.1rem] lg:h-5 lg:w-5" />
                 <span>Reset password</span>
               </div>

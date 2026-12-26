@@ -27,7 +27,7 @@ export function RouteErrorPage() {
           alt="Clin-Grow Welfare Group logo"
           className="mb-6 h-24 w-24 object-contain"
         />
-        <p className="text-sm lg:text-[0.95rem] font-extrabold text-primary-700">
+        <p className="text-sm lg:text-[1rem] font-extrabold text-primary-700">
           Clin-Grow Welfare Group
         </p>
         <h1 className="mt-3 text-base font-extrabold text-gray-500 lg:text-lg">
@@ -39,13 +39,13 @@ export function RouteErrorPage() {
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             to="/login"
-            className="rounded-lg bg-primary-700 px-6 py-2 text-[0.8rem] lg:text-sm font-bold text-white shadow-sm transition hover:bg-primary-600"
+            className="rounded-lg bg-primary-700 px-6 py-2 text-[0.875rem] lg:text-sm font-bold text-white shadow-sm transition hover:bg-primary-600"
           >
             Back to login
           </Link>
           <Link
             to="/"
-            className="rounded-lg border border-secondary-600/80 bg-white px-6 py-2 text-[0.8rem] lg:text-sm font-bold text-secondary-700 transition hover:bg-secondary-50"
+            className="rounded-lg border border-secondary-600/80 bg-white px-6 py-2 text-[0.875rem] lg:text-sm font-bold text-secondary-700 transition hover:bg-secondary-50"
           >
             Go home
           </Link>

@@ -116,7 +116,7 @@ export function LoanInProgressCard({
                 ) : null}
                 <span
                   className={clsx(
-                    "relative z-10 grid h-5 w-5 place-items-center rounded-full text-[0.65rem] font-bold",
+                    "relative z-10 grid h-5 w-5 place-items-center rounded-full text-[0.75rem] font-bold",
                     complete ? "bg-primary-600 text-white" : "border-2 border-ink-200 bg-white text-ink-500",
                   )}
                 >

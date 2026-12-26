@@ -79,7 +79,7 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
           onKeyDown={onKeyDown}
           placeholder={placeholder}
           className={clsx(
-            "w-full border border-gray-400 bg-white py-2 pl-9 pr-10 text-[0.78rem] md:text-[0.8rem] lg:text-sm font-medium text-ink-700 outline-none transition placeholder:text-ink-400 focus:border-brand-600 focus:ring-1 focus:ring-brand-600",
+            "w-full border border-gray-400 bg-white py-2 pl-9 pr-10 text-[0.8125rem] md:text-[0.875rem] lg:text-sm font-medium text-ink-700 outline-none transition placeholder:text-ink-400 focus:border-brand-600 focus:ring-1 focus:ring-brand-600",
             rounded,
             inputClassName,
           )}

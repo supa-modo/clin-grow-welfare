@@ -159,10 +159,10 @@ export default function RichTextEditorContent({
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between">
-        <span className="text-xs lg:text-[0.8rem] font-bold text-secondary-700 pl-2">
+        <span className="text-xs lg:text-[0.875rem] font-bold text-secondary-700 pl-2">
           {label}
         </span>
-        <span className="text-[0.7rem] text-slate-400">Formatted text</span>
+        <span className="text-[0.75rem] text-slate-400">Formatted text</span>
       </div>
       <div className="overflow-hidden rounded-2xl border border-gray-300 bg-white focus-within:border-brand-400 focus-within:ring-1 focus-within:ring-brand-100">
         <div
@@ -189,7 +189,7 @@ export default function RichTextEditorContent({
                     })
                     .run()
             }
-            className="mr-1 h-8  text-[0.6rem]"
+            className="mr-1 h-8  text-[0.75rem]"
             wrapperClassName="max-w-48"
           />
 

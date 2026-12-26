@@ -127,7 +127,7 @@ export function PortalNotificationMenu({
       >
         <MdOutlineNotificationsActive className="h-5 w-5" />
         {unread ? (
-          <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1 text-center text-[0.65rem] font-bold text-white">
+          <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1 text-center text-[0.75rem] font-bold text-white">
             {unread > 99 ? "99+" : unread}
           </span>
         ) : null}
@@ -135,14 +135,14 @@ export function PortalNotificationMenu({
       {open ? (
         <div className="absolute right-0 z-50 mt-3.5 w-[18rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-b-2xl border border-ink-100 bg-white shadow-[0_22px_70px_rgba(15,23,42,0.18)] lg:mt-2 lg:w-84 lg:rounded-2xl">
           <div className="flex items-center justify-between border-b border-ink-100 px-4 py-1.5 lg:py-2">
-            <p className="text-[0.7rem] font-semibold text-red-600 md:text-xs lg:text-[0.83rem]">
+            <p className="text-[0.75rem] font-semibold text-red-600 md:text-xs lg:text-[0.875rem]">
               {unread} unread item{unread === 1 ? "" : "s"}
             </p>
             <button
               type="button"
               onClick={() => void handleMarkAllRead()}
               disabled={!unread}
-              className="rounded-lg hover:cursor-pointer hover:bg-gray-50 border border-gray-600/70 px-3 py-0.5 text-[0.65rem] font-bold text-gray-700 disabled:text-ink-400 md:text-[0.7rem] lg:py-[0.2rem] lg:text-[0.75rem]"
+              className="rounded-lg hover:cursor-pointer hover:bg-gray-50 border border-gray-600/70 px-3 py-0.5 text-[0.75rem] font-bold text-gray-700 disabled:text-ink-400 md:text-[0.75rem] lg:py-[0.2rem] lg:text-[0.8125rem]"
             >
               Mark all read
             </button>
@@ -160,7 +160,7 @@ export function PortalNotificationMenu({
                   aria-label={`Open notification: ${item.title}`}
                 >
                   <div className="flex items-start justify-between gap-1">
-                    <p className="text-[0.7rem] font-bold text-gray-600 lg:text-sm">
+                    <p className="text-[0.75rem] font-bold text-gray-600 lg:text-sm">
                       {item.title}
                     </p>
                     {!item.isRead ? (
@@ -177,16 +177,16 @@ export function PortalNotificationMenu({
                       </button>
                     ) : null}
                   </div>
-                  <p className="line-clamp-2 text-[0.6rem] leading-relaxed text-amber-600 md:text-[0.65rem] lg:text-[0.8rem]">
+                  <p className="line-clamp-2 text-[0.75rem] leading-relaxed text-amber-600 md:text-[0.75rem] lg:text-[0.875rem]">
                     {item.message}
                   </p>
-                  <p className="mt-1 text-[0.6rem] font-medium text-slate-500 md:text-[0.65rem]">
+                  <p className="mt-1 text-[0.75rem] font-medium text-slate-500 md:text-[0.75rem]">
                     {formatDateTime(item.createdAt)}
                   </p>
                 </div>
               ))
             ) : (
-              <p className="px-4 py-8 text-center text-[0.7rem] text-gray-400 md:text-[0.8rem] lg:text-[0.9rem]">
+              <p className="px-4 py-8 text-center text-[0.75rem] text-gray-400 md:text-[0.875rem] lg:text-[0.95rem]">
                 No new notifications yet.
               </p>
             )}
@@ -197,7 +197,7 @@ export function PortalNotificationMenu({
               onOpenChange(false);
               navigate(centerPath);
             }}
-            className="flex w-full items-center justify-center gap-2 border-t border-ink-100 px-4 py-2.5 text-[0.7rem] font-bold text-brand-700 md:text-[0.75rem] lg:py-3 lg:text-[0.85rem]"
+            className="flex w-full items-center justify-center gap-2 border-t border-ink-100 px-4 py-2.5 text-[0.75rem] font-bold text-brand-700 md:text-[0.8125rem] lg:py-3 lg:text-[0.875rem]"
           >
             <span className="inline-block">View notification center</span>
             <FiArrowUpRight className="h-3.5 w-3.5 shrink-0 lg:h-4 lg:w-4" />

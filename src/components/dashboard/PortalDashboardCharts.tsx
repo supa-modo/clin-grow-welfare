@@ -112,7 +112,7 @@ export function MemberStatusChart({
               <p className="font-google text-[1.3rem] font-extrabold leading-none text-ink-900">
                 {total.toLocaleString("en-KE")}
               </p>
-              <p className="mt-1 text-[0.7rem] font-medium text-ink-500">
+              <p className="mt-1 text-[0.75rem] font-medium text-ink-500">
                 Members
               </p>
             </div>
@@ -129,10 +129,10 @@ export function MemberStatusChart({
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="truncate text-[0.78rem] text-secondary-600">
+                      <p className="truncate text-[0.8125rem] text-secondary-600">
                         {item.label} Members
                       </p>
-                      <p className="shrink-0 text-[0.78rem] font-bold text-ink-900">
+                      <p className="shrink-0 text-[0.8125rem] font-bold text-ink-900">
                         {count.toLocaleString("en-KE")}
                       </p>
                     </div>
@@ -145,7 +145,7 @@ export function MemberStatusChart({
                         }}
                       />
                     </div>
-                    <p className="mt-0.5 text-[0.68rem] font-medium text-gray-600">
+                    <p className="mt-0.5 text-[0.75rem] font-medium text-gray-600">
                       {percent.toFixed(1)}% of registry
                     </p>
                   </div>
@@ -187,7 +187,7 @@ export function FundBalancesChart({ funds }: { funds: FundBalanceRow[] }) {
               />
               <XAxis
                 dataKey="name"
-                tick={{ fill: "#64748b", fontSize: 11, fontWeight: 600 }}
+                tick={{ fill: "#64748b", fontSize: 12, fontWeight: 600 }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(value: string) =>
@@ -198,7 +198,7 @@ export function FundBalancesChart({ funds }: { funds: FundBalanceRow[] }) {
                 tickFormatter={(value) =>
                   `${Math.round(Number(value) / 1000)}k`
                 }
-                tick={{ fill: "#64748b", fontSize: 11, fontWeight: 600 }}
+                tick={{ fill: "#64748b", fontSize: 12, fontWeight: 600 }}
                 axisLine={false}
                 tickLine={false}
               />
@@ -249,13 +249,13 @@ export function LoanAgingBucketsChart({ aging }: { aging: LoanAgingRow[] }) {
               />
               <XAxis
                 dataKey="name"
-                tick={{ fill: "#64748b", fontSize: 11, fontWeight: 600 }}
+                tick={{ fill: "#64748b", fontSize: 12, fontWeight: 600 }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fill: "#64748b", fontSize: 11, fontWeight: 600 }}
+                tick={{ fill: "#64748b", fontSize: 12, fontWeight: 600 }}
                 axisLine={false}
                 tickLine={false}
               />

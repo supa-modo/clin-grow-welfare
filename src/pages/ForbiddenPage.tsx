@@ -11,7 +11,7 @@ export function ForbiddenPage() {
           alt="Clin-Grow Welfare Group logo"
           className="mb-6 h-24 w-24 object-contain"
         />
-        <p className="text-sm font-extrabold text-primary-700 lg:text-[0.95rem]">
+        <p className="text-sm font-extrabold text-primary-700 lg:text-[1rem]">
           Clin-Grow Welfare Group
         </p>
         <h1 className="mt-3 text-base font-extrabold text-gray-500 lg:text-lg">
@@ -25,13 +25,13 @@ export function ForbiddenPage() {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="rounded-lg bg-primary-700 px-6 py-2 text-[0.8rem] font-bold text-white shadow-sm transition hover:bg-primary-600 lg:text-sm"
+            className="rounded-lg bg-primary-700 px-6 py-2 text-[0.875rem] font-bold text-white shadow-sm transition hover:bg-primary-600 lg:text-sm"
           >
             Go back
           </button>
           <Link
             to="/login"
-            className="rounded-lg border border-secondary-600/80 bg-white px-6 py-2 text-[0.8rem] font-bold text-secondary-700 transition hover:bg-secondary-50 lg:text-sm"
+            className="rounded-lg border border-secondary-600/80 bg-white px-6 py-2 text-[0.875rem] font-bold text-secondary-700 transition hover:bg-secondary-50 lg:text-sm"
           >
             Back to login
           </Link>

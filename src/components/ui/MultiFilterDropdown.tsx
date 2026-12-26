@@ -89,7 +89,7 @@ export default function MultiFilterDropdown({
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
         className={clsx(
-          'bg-white border rounded-[0.6rem] lg:rounded-[0.7rem] px-4 py-1.5 lg:py-2 text-[0.7rem] lg:text-[0.8rem] font-semibold focus:outline-none flex items-center transition-all duration-200',
+          'bg-white border rounded-[0.6rem] lg:rounded-[0.7rem] px-4 py-1.5 lg:py-2 text-[0.75rem] lg:text-[0.875rem] font-semibold focus:outline-none flex items-center transition-all duration-200',
           hasActive ? 'border-brand-600 text-brand-700' : 'border-gray-400 text-gray-700 hover:border-brand-600',
           disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer',
         )}
@@ -97,7 +97,7 @@ export default function MultiFilterDropdown({
         <FiFilter className="h-3.5 w-3.5 mr-2" />
         {buttonLabel}
         {hasActive ? (
-          <span className="ml-2 inline-flex items-center rounded-full bg-brand-600 text-white px-2 text-[0.65rem] lg:text-[0.7rem] font-bold">
+          <span className="ml-2 inline-flex items-center rounded-full bg-brand-600 text-white px-2 text-[0.75rem] lg:text-[0.75rem] font-bold">
             {activeCount}
           </span>
         ) : null}
@@ -108,7 +108,7 @@ export default function MultiFilterDropdown({
         <div className="absolute right-0 mt-2 w-80 bg-white border border-gray-300 rounded-2xl shadow-panel z-10 overflow-hidden">
           <div className="px-3 py-2 border-b border-ink-100">
             <div className="flex justify-between items-center">
-              <h3 className="font-bold text-[0.75rem] md:text-[0.8rem] lg:text-[0.85rem] text-primary-600">{title}</h3>
+              <h3 className="font-bold text-[0.8125rem] md:text-[0.875rem] lg:text-[0.875rem] text-primary-600">{title}</h3>
               <div className="flex items-center gap-2">
                 {hasActive ? (
                   <button
@@ -136,7 +136,7 @@ export default function MultiFilterDropdown({
               const selected = value[section.id] ?? [];
               return (
                 <div key={section.id}>
-                  <h4 className="text-[0.75rem] md:text-[0.8rem] lg:text-[0.85rem] font-bold text-secondary-700 mb-1 pl-0.5">{section.title}</h4>
+                  <h4 className="text-[0.8125rem] md:text-[0.875rem] lg:text-[0.875rem] font-bold text-secondary-700 mb-1 pl-0.5">{section.title}</h4>
                   <div className="flex flex-wrap gap-2">
                     {section.options.map((opt) => {
                       const active = selected.includes(opt.value);
@@ -146,7 +146,7 @@ export default function MultiFilterDropdown({
                           type="button"
                           onClick={() => updateSection(section, opt.value)}
                           className={clsx(
-                            'px-3 py-[0.1rem] text-[0.65rem] md:text-[0.7rem] lg:text-[0.75rem] rounded-[0.4rem] lg:rounded-[0.55rem] border transition-colors',
+                            'px-3 py-[0.1rem] text-[0.75rem] md:text-[0.75rem] lg:text-[0.8125rem] rounded-[0.4rem] lg:rounded-[0.55rem] border transition-colors',
                             active ? 'bg-primary-600 text-white' : 'bg-gray-200/70 border-gray-300 text-gray-700 hover:bg-gray-100',
                           )}
                         >

@@ -37,7 +37,7 @@ export default function AuthLeftPanel({
           <h1 className='text-2xl xl:text-[1.75rem] font-semibold tracking-tight text-white leading-snug'>
             {heading}
           </h1>
-          <p className='mt-4 text-sm xl:text-[0.95rem] text-white/65 leading-relaxed max-w-md'>{sub}</p>
+          <p className='mt-4 text-sm xl:text-[1rem] text-white/65 leading-relaxed max-w-md'>{sub}</p>
 
           <ul className='mt-10 space-y-3 border-t border-white/15 pt-8'>
             {highlights.map((line) => (
@@ -49,7 +49,7 @@ export default function AuthLeftPanel({
           </ul>
         </div>
 
-        <div className="mt-12 text-center text-[0.8rem] font-medium text-white/80 border-t border-white/30 pt-4">
+        <div className="mt-12 text-center text-[0.875rem] font-medium text-white/80 border-t border-white/30 pt-4">
           © {new Date().getFullYear()} {footerOrg}
         </div>
       </div>

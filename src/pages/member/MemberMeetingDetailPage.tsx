@@ -159,7 +159,7 @@ function Metric({
   return (
     <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_8px_24px_-20px_rgba(15,23,42,0.45)]">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+        <p className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-slate-500">
           {label}
         </p>
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-100">
@@ -408,7 +408,7 @@ export function MemberMeetingDetailPage() {
               aria-hidden="true"
               className="hidden w-[4.5rem] shrink-0 flex-col items-center border-r border-white/20 pr-5 sm:flex"
             >
-              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-100">
+              <span className="text-[0.75rem] font-semibold uppercase tracking-[0.18em] text-emerald-100">
                 {meetingDate.toLocaleDateString("en-KE", { month: "short" })}
               </span>
               <span className="font-google text-5xl font-extrabold leading-none">

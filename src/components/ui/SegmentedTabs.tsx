@@ -64,7 +64,7 @@ export function SegmentedTabs<T extends string>({
       tab.count !== undefined ? (
         <span
           className={clsx(
-            "inline-flex min-w-5 shrink-0 items-center justify-center rounded-full px-2 py-0.5 text-[0.65rem] font-bold tabular-nums",
+            "inline-flex min-w-5 shrink-0 items-center justify-center rounded-full px-2 py-0.5 text-[0.75rem] font-bold tabular-nums",
             variant === "line" &&
               (selected
                 ? "bg-primary-100 text-primary-800"
@@ -126,7 +126,7 @@ export function SegmentedTabs<T extends string>({
         onClick={() => onChange(tab.value)}
         onKeyDown={handleTabKeyDown(tab)}
         className={clsx(
-          "flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[0.4rem] px-2 text-[0.7rem] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 sm:px-3 md:text-xs lg:text-sm",
+          "flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[0.4rem] px-2 text-[0.75rem] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 sm:px-3 md:text-xs lg:text-sm",
           compact ? "py-1" : "py-1.5",
           selected
             ? "bg-white font-bold text-primary-700 shadow-md"

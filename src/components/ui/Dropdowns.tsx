@@ -122,7 +122,7 @@ export function SearchableDropdown({
                     type="button"
                     disabled={option.disabled}
                     className={clsx(
-                      "flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-[0.75rem] hover:bg-gray-100 md:text-[0.8rem] lg:text-[0.85rem]",
+                      "flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-[0.8125rem] hover:bg-gray-100 md:text-[0.875rem] lg:text-[0.875rem]",
                       option.value === value && "bg-brand-50 font-semibold text-brand-700",
                       option.disabled && "cursor-not-allowed opacity-50",
                     )}
@@ -146,7 +146,7 @@ export function SearchableDropdown({
   return (
     <div className="relative" ref={rootRef}>
       {label ? (
-        <label className="mb-1 block pl-2 text-[0.75rem] font-medium text-ink-500 lg:text-[0.8rem]">
+        <label className="mb-1 block pl-2 text-[0.8125rem] font-medium text-ink-500 lg:text-[0.875rem]">
           {label}
         </label>
       ) : null}
@@ -155,7 +155,7 @@ export function SearchableDropdown({
         type="button"
         disabled={disabled}
         className={clsx(
-          "flex w-full items-center justify-between rounded-[0.6rem] border border-gray-400 bg-gray-100 p-2 px-3 py-2 text-[0.75rem] focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 md:text-[0.8rem] lg:py-2.5 lg:text-sm",
+          "flex w-full items-center justify-between rounded-[0.6rem] border border-gray-400 bg-gray-100 p-2 px-3 py-2 text-[0.8125rem] focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 md:text-[0.875rem] lg:py-2.5 lg:text-sm",
           disabled && "cursor-not-allowed opacity-60",
         )}
         onClick={() => {

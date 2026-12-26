@@ -55,7 +55,7 @@ export function ForgotPasswordPage() {
               Check your inbox
             </h2>
           </div>
-          <p className="mx-auto mb-6 max-w-sm text-xs leading-6 text-gray-500 md:text-[0.8rem] lg:text-[0.85rem]">
+          <p className="mx-auto mb-6 max-w-sm text-xs leading-6 text-gray-500 md:text-[0.875rem] lg:text-[0.875rem]">
             If <span className="font-semibold">{identifier}</span> is registered, reset instructions have been sent.
           </p>
           <Link
@@ -71,7 +71,7 @@ export function ForgotPasswordPage() {
             <h2 className="mb-1 font-google text-base font-extrabold text-brand-700 md:text-[1.1rem]">
               Forgot your password?
             </h2>
-            <p className="text-xs text-slate-500 md:text-[0.8rem] lg:text-[0.85rem]">
+            <p className="text-xs text-slate-500 md:text-[0.875rem] lg:text-[0.875rem]">
               Enter your email or phone and we will send you reset instructions.
             </p>
           </div>
@@ -102,13 +102,13 @@ export function ForgotPasswordPage() {
               className="w-full bg-brand-700 py-[0.6rem] hover:bg-brand-600 md:py-2.5 lg:py-3"
               loadingText="Sending..."
             >
-              <div className="font-google flex items-center justify-center gap-2 text-[0.7rem] md:text-[0.78rem] lg:text-[0.82rem]">
+              <div className="font-google flex items-center justify-center gap-2 text-[0.75rem] md:text-[0.8125rem] lg:text-[0.875rem]">
                 <MdLockReset className="h-[1.1rem] w-[1.1rem] lg:h-5 lg:w-5" />
                 <span>Send reset link</span>
               </div>
             </Button>
 
-            <p className="pt-3 text-center text-xs text-ink-500 md:text-[0.8rem] lg:pt-4 lg:text-[0.85rem]">
+            <p className="pt-3 text-center text-xs text-ink-500 md:text-[0.875rem] lg:pt-4 lg:text-[0.875rem]">
               Remembered Your Password?{" "}
               <Link
                 to="/login"

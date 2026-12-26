@@ -94,7 +94,7 @@ export function AgendaItemsEditor({ label = "Meeting agenda", value, onChange, d
                         focusTitle(Math.max(0, index - 1));
                       }
                     }}
-                    className="min-w-0 flex-1 bg-transparent py-1 text-[0.82rem] font-medium text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none"
+                    className="min-w-0 flex-1 bg-transparent py-1 text-[0.875rem] font-medium text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none"
                   />
                   <div className="flex shrink-0 items-center opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
                     <button

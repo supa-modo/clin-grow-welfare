@@ -402,7 +402,7 @@ export function LoanDetailModal({ loanId, open, onClose }: Props) {
           <section className={clsx('rounded-2xl border p-4 shadow-sm sm:p-5', look.shell)}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[0.68rem] font-bold uppercase tracking-[0.14em] text-ink-500">Outstanding</p>
+                <p className="text-[0.75rem] font-bold uppercase tracking-[0.14em] text-ink-500">Outstanding</p>
                 <p className="mt-1 font-google text-3xl font-extrabold tracking-tight text-ink-950">{money(outstanding)}</p>
                 {showPrincipalSplit ? (
                   <p className="mt-1 text-xs text-ink-600">Principal still owed {money(principal)}</p>
@@ -411,7 +411,7 @@ export function LoanDetailModal({ loanId, open, onClose }: Props) {
               <div className="flex shrink-0 flex-col items-end gap-2">
                 <Badge tone={look.tone}>{statusLabel(loan.status)}</Badge>
                 <div className={clsx('rounded-xl bg-white/80 px-3 py-2 text-right ring-1 ring-black/5', due.overdue && 'ring-red-200')}>
-                  <p className="text-[0.65rem] font-bold uppercase tracking-wide text-ink-500">{due.label}</p>
+                  <p className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">{due.label}</p>
                   <p className={clsx('text-sm font-extrabold', due.overdue ? 'text-red-700' : 'text-ink-900')}>
                     {due.value ?? formatLoanDate(loan.closedAt)}
                   </p>
@@ -438,7 +438,7 @@ export function LoanDetailModal({ loanId, open, onClose }: Props) {
                 { label: 'Repaid', value: money(repaid) },
               ].map((fact) => (
                 <div key={fact.label} className="px-3 py-2.5">
-                  <p className="text-[0.65rem] font-bold uppercase tracking-wide text-ink-500">{fact.label}</p>
+                  <p className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">{fact.label}</p>
                   <p className="mt-0.5 text-sm font-extrabold tabular-nums text-ink-900">{fact.value}</p>
                 </div>
               ))}
@@ -631,7 +631,7 @@ function PeriodDetail({
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="rounded-lg bg-white p-3 ring-1 ring-ink-100">
-          <p className="text-[0.65rem] font-bold uppercase tracking-wide text-ink-500">Interest charge</p>
+          <p className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">Interest charge</p>
           {row.charges.length ? row.charges.map((charge) => (
             <div key={charge.id} className="mt-2 space-y-1 text-sm text-ink-800">
               <p>Charged {formatLoanDate(charge.chargeDate)} on principal {money(charge.principalBalance)}</p>
@@ -660,7 +660,7 @@ function PeriodDetail({
           )}
         </div>
         <div className="rounded-lg bg-white p-3 ring-1 ring-ink-100">
-          <p className="text-[0.65rem] font-bold uppercase tracking-wide text-ink-500">Rollover</p>
+          <p className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">Rollover</p>
           {row.rollovers.length ? row.rollovers.map((rollover) => (
             <div key={rollover.id} className="mt-2 space-y-1 text-sm text-ink-800">
               <div className="flex flex-wrap items-center gap-2">

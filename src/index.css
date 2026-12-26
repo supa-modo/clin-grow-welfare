@@ -124,6 +124,12 @@ body {
 }
 
 @theme {
+  /* Text sizes: small text is one pixel larger than the Tailwind defaults. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+
   /* Primary — green (Clin-Grow brand actions) */
   --color-primary-50: #f0fdf4;
   --color-primary-100: #dcfce7;

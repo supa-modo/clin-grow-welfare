@@ -153,7 +153,7 @@ export function Header({ workspaceLabel, roleLabel }: HeaderProps) {
               <span className="block max-w-40 truncate text-xs font-bold text-gray-900">
                 {user?.name ?? "User"}
               </span>
-              <span className="block max-w-40 truncate text-[0.68rem] text-gray-500">
+              <span className="block max-w-40 truncate text-[0.75rem] text-gray-500">
                 {user?.email ?? user?.phone ?? "Authenticated session"}
               </span>
             </span>
@@ -198,7 +198,7 @@ export function Header({ workspaceLabel, roleLabel }: HeaderProps) {
                         {workspaceLabels[workspace]}
                       </span>
                       {active ? (
-                        <span className="text-[0.65rem] font-bold uppercase">
+                        <span className="text-[0.75rem] font-bold uppercase">
                           Active
                         </span>
                       ) : null}

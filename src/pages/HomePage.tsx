@@ -19,7 +19,7 @@ const offers = [
 ];
 
 const buttonClass =
-  "inline-flex min-h-9 md:min-h-10 lg:min-h-11 items-center justify-center rounded-full px-8 text-[13px] md:text-[14px] lg:text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-700";
+  "inline-flex min-h-9 md:min-h-10 lg:min-h-11 items-center justify-center rounded-full px-8 text-[0.875rem] md:text-[0.925rem] lg:text-[0.9875rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-700";
 
 /** The public front page. Signed-in people go straight to their dashboard instead. */
 export function HomePage() {
@@ -90,7 +90,7 @@ export function HomePage() {
         <DownloadAppSection />
       </main>
 
-      <footer className="mx-auto flex w-full max-w-6xl flex-wrap text-center items-center justify-center lg:justify-between gap-x-6 gap-y-2 px-5 pb-6 pt-2 text-[13px] text-ink-600 sm:px-8">
+      <footer className="mx-auto flex w-full max-w-6xl flex-wrap text-center items-center justify-center lg:justify-between gap-x-6 gap-y-2 px-5 pb-6 pt-2 text-[0.875rem] text-ink-600 sm:px-8">
         <p>© {new Date().getFullYear()} Clin-Grow Welfare Group</p>
         <LegalLinks />
       </footer>

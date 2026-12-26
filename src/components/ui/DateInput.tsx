@@ -33,7 +33,7 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
           <label
             htmlFor={controlId}
             className={clsx(
-              "block text-[0.75rem] lg:text-[0.8rem] font-medium text-ink-500 mb-1 pl-2",
+              "block text-[0.8125rem] lg:text-[0.875rem] font-medium text-ink-500 mb-1 pl-2",
               labelClassName,
             )}
           >
