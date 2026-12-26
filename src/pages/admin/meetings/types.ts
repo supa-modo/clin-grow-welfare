@@ -88,6 +88,8 @@ export type LoanReservation = {
 export type RosterMember = {
   member: { id: string; name: string; membershipNumber: string };
   attendance?: { attendanceStatus?: string } | null;
+  /** Became a member after this meeting's attendance was finalized. */
+  joinedLater?: boolean;
   apology?: { id: string; status: string; reason: string } | null;
   expectations: {
     weeklySavings: { paidThisWeek: number; paidToDate?: number; min: number; max: number; remainingToMax: number; paymentsByWeek?: Record<string, number> };

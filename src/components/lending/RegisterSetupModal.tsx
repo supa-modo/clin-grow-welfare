@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { CentreModal } from "@/components/ui/CentreModal";
 import Input from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
 import type { LendingBoard } from "@/types/lending";
 import type { RegisterInput } from "@/services/lendingApi";
 
@@ -62,15 +62,18 @@ export function RegisterSetupModal({
   };
 
   return (
-    <Modal
+    <CentreModal
       open={open}
       title={board.rotation ? "Change the register order" : "Set up the rotation register"}
       subtitle="Number every member in the order approved by the General Meeting."
-      onClose={onClose}
+      onClose={() => {
+        if (!saving) onClose();
+      }}
+      closeOnBackdrop={false}
       size="lg"
       footer={
-        <div className="flex justify-end gap-2 px-5 py-3">
-          <Button size="sm" variant="secondary" onClick={onClose}>
+        <>
+          <Button size="sm" variant="secondary" disabled={saving} onClick={onClose}>
             Cancel
           </Button>
           <Button
@@ -87,7 +90,7 @@ export function RegisterSetupModal({
           >
             Save register
           </Button>
-        </div>
+        </>
       }
     >
       <div className="space-y-4">
@@ -153,6 +156,6 @@ export function RegisterSetupModal({
           ))}
         </ol>
       </div>
-    </Modal>
+    </CentreModal>
   );
 }

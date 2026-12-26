@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FiPlay, FiRefreshCw, FiXCircle } from "react-icons/fi";
 import { Button } from "@/components/ui/Button";
+import { CentreModal } from "@/components/ui/CentreModal";
 import { Spinner } from "@/components/ui/Feedback";
-import { Modal } from "@/components/ui/Modal";
 import { hasPermission } from "@/components/ProtectedRoute";
 import { GiveLoanModal } from "@/components/lending/GiveLoanModal";
 import { RotationRegister } from "@/components/lending/RotationRegister";
@@ -259,18 +259,14 @@ export function LoanWindowStep({
         onReserve={onReserve}
       />
 
-      <Modal open={showClose} title="Close loan window?" subtitle="No more loans can be given after closing." onClose={() => setShowClose(false)} size="md">
-        <div className="space-y-4">
-          <p className="text-sm text-ink-600">
-            Left in the pool: <span className="font-bold text-ink-900">{money(available)}</span>
-          </p>
-          {!lendingClosed && available > 0 ? (
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-ink-100 bg-ink-50 p-3 text-sm">
-              <input type="checkbox" className="mt-0.5" checked={carryOver} onChange={(e) => setCarryOver(e.target.checked)} />
-              <span className="font-semibold text-ink-900">Carry {money(available)} to the next meeting</span>
-            </label>
-          ) : null}
-          <div className="flex justify-end gap-2">
+      <CentreModal
+        open={showClose}
+        title="Close loan window?"
+        subtitle="No more loans can be given after closing."
+        size="md"
+        onClose={() => setShowClose(false)}
+        footer={
+          <>
             <Button size="sm" variant="secondary" onClick={() => setShowClose(false)}>
               Cancel
             </Button>
@@ -285,9 +281,21 @@ export function LoanWindowStep({
             >
               Close window
             </Button>
-          </div>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-ink-600">
+            Left in the pool: <span className="font-bold text-ink-900">{money(available)}</span>
+          </p>
+          {!lendingClosed && available > 0 ? (
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-ink-100 bg-ink-50 p-3 text-sm">
+              <input type="checkbox" className="mt-0.5" checked={carryOver} onChange={(e) => setCarryOver(e.target.checked)} />
+              <span className="font-semibold text-ink-900">Carry {money(available)} to the next meeting</span>
+            </label>
+          ) : null}
         </div>
-      </Modal>
+      </CentreModal>
     </div>
   );
 }

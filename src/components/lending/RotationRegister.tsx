@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { CentreModal } from "@/components/ui/CentreModal";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import Input from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
 import { NotificationModal } from "@/components/ui/NotificationModal";
 import { RowActionsMenu, type RowActionItem } from "@/components/ui/RowActionsMenu";
 import SearchableDropdown from "@/components/ui/SearchableDropdown";
@@ -295,13 +295,16 @@ export function RotationRegister({
         }
       />
 
-      <Modal
+      <CentreModal
         open={Boolean(exchangeFor)}
         title="Exchange turns"
         subtitle={exchangeFor ? `${exchangeFor.name}, turn ${exchangeFor.position}` : undefined}
-        onClose={() => setExchangeFor(null)}
+        size="md"
+        onClose={() => {
+          if (!saving) setExchangeFor(null);
+        }}
         footer={
-          <div className="flex justify-end gap-2 px-5 py-3">
+          <>
             <Button size="sm" variant="secondary" onClick={() => setExchangeFor(null)}>
               Cancel
             </Button>
@@ -320,7 +323,7 @@ export function RotationRegister({
             >
               Exchange turns
             </Button>
-          </div>
+          </>
         }
       >
         <div className="space-y-4">
@@ -334,15 +337,18 @@ export function RotationRegister({
           <Input label="Note (optional)" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
           <p className="text-sm text-ink-600">Both members must agree. The exchange is kept in the register history.</p>
         </div>
-      </Modal>
+      </CentreModal>
 
-      <Modal
+      <CentreModal
         open={Boolean(passing)}
         title="Pass this turn"
         subtitle={passing?.name}
-        onClose={() => setPassing(null)}
+        size="md"
+        onClose={() => {
+          if (!saving) setPassing(null);
+        }}
         footer={
-          <div className="flex justify-end gap-2 px-5 py-3">
+          <>
             <Button size="sm" variant="secondary" onClick={() => setPassing(null)}>
               Cancel
             </Button>
@@ -361,7 +367,7 @@ export function RotationRegister({
             >
               Pass turn
             </Button>
-          </div>
+          </>
         }
       >
         <div className="space-y-4">
@@ -370,9 +376,9 @@ export function RotationRegister({
           </p>
           <Input label="Reason (optional)" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
         </div>
-      </Modal>
+      </CentreModal>
 
-      <Modal open={showHistory} title="Register history" onClose={() => setShowHistory(false)}>
+      <CentreModal open={showHistory} title="Register history" size="md" onClose={() => setShowHistory(false)}>
         {board.events.length ? (
           <ul className="divide-y divide-ink-100">
             {board.events.map((event) => (
@@ -388,7 +394,7 @@ export function RotationRegister({
         ) : (
           <p className="text-sm text-ink-600">Nothing recorded yet.</p>
         )}
-      </Modal>
+      </CentreModal>
 
       <NotificationModal
         isOpen={confirmRound}
