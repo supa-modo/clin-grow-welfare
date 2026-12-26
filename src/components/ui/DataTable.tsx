@@ -523,7 +523,7 @@ export function DataTable<T>({
                         />
                       </button>
                     ) : (
-                      <span className="block text-left">
+                      <span className="block">
                         {column.header ||
                           (isActionColumn(
                             column,

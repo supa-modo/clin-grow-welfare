@@ -41,6 +41,8 @@ export type MemberDependant = {
   verifiedBy?: string | null;
   verifiedByName?: string | null;
   verifiedByUser?: MemberUserRef | null;
+  returnedAt?: string | null;
+  returnReason?: string | null;
   createdBy?: string | null;
   createdAt: string;
   updatedAt: string;

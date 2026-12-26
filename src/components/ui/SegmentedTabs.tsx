@@ -84,7 +84,7 @@ export function SegmentedTabs<T extends string>({
         {tab.icon ? (
           <span className="shrink-0 [&>svg]:h-4 [&>svg]:w-4">{tab.icon}</span>
         ) : null}
-        <span className="truncate text-xs md:text-sm">{tab.label}</span>
+        <span className="whitespace-nowrap text-xs sm:truncate md:text-sm">{tab.label}</span>
         {countBadge}
       </span>
     );
@@ -126,7 +126,7 @@ export function SegmentedTabs<T extends string>({
         onClick={() => onChange(tab.value)}
         onKeyDown={handleTabKeyDown(tab)}
         className={clsx(
-          "flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[0.4rem] px-2 text-[0.75rem] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 sm:px-3 md:text-xs lg:text-sm",
+          "flex min-w-fit flex-1 items-center justify-center gap-2 rounded-[0.4rem] sm:min-w-0 px-2 text-[0.75rem] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 sm:px-3 md:text-xs lg:text-sm",
           compact ? "py-1" : "py-1.5",
           selected
             ? "bg-white font-bold text-primary-700 shadow-md"

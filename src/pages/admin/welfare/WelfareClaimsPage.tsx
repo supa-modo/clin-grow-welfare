@@ -1,20 +1,27 @@
 import { useMemo, useState } from 'react';
-import { WelfareExpensesPanel } from './WelfareExpensesPanel';
-import { FiCheckCircle, FiRefreshCw, FiSend, FiXCircle } from 'react-icons/fi';
-import { TbHeartHandshake, TbHourglass, TbReceiptRefund, TbWallet } from 'react-icons/tb';
-import { api } from '@/services/api';
-import { Badge } from '@/components/ui/Badge';
-import { StatusBadge, toneToStatusVariant } from '@/components/ui/StatusBadge';
+import { useSearchParams } from 'react-router-dom';
+import { TbListDetails, TbPlus, TbRefresh } from 'react-icons/tb';
 import { Button } from '@/components/ui/Button';
+import { CenteredDialog } from '@/components/ui/CenteredDialog';
+import { CentreModal } from '@/components/ui/CentreModal';
 import DataTable, { type Column } from '@/components/ui/DataTable';
+import Input from '@/components/ui/Input';
 import type { MultiFilterSection, MultiFilterValue } from '@/components/ui/MultiFilterDropdown';
 import { PageHeader } from '@/components/ui/PageHeader';
-import StatCard from '@/components/ui/StatCard';
-import { AdminPageLayout, AdminPageMain, AdminPageStatsGrid } from '@/layouts/AdminPageLayout';
-import { useUiStore } from '@/store/uiStore';
+import { FigureStrip, Statement } from '@/components/ui/Panel';
+import { ReasonDialog } from '@/components/ui/ReasonDialog';
+import { RowActionsMenu } from '@/components/ui/RowActionsMenu';
+import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
+import { formatStatusLabel, StatusBadge, toneToStatusVariant } from '@/components/ui/StatusBadge';
+import { AdminPageLayout } from '@/layouts/AdminPageLayout';
 import { canApproveClaim, canPayClaim, canRejectClaim, getApiError, money, tone } from '@/pages/admin/shared/adminFormatters';
-import { StatCardsSkeleton } from '@/components/ui/Skeleton';
 import { StateBlock, useLoad } from '@/pages/admin/shared/adminUi';
+import { api } from '@/services/api';
+import { useAuthStore } from '@/store/auth';
+import { useUiStore } from '@/store/uiStore';
+import { WelfareExpensesPanel } from './WelfareExpensesPanel';
+
+type WelfareTab = 'claims' | 'expenses';
 
 type ClaimType = {
   id: string;
@@ -31,6 +38,7 @@ type WelfareClaim = {
   amountRequested: number;
   amountApproved?: number | null;
   status: string;
+  reason?: string | null;
   createdAt?: string;
 };
 
@@ -40,12 +48,12 @@ const claimFilterSections: MultiFilterSection[] = [
     title: 'Claim status',
     options: ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'PAYMENT_PENDING', 'PAID', 'REJECTED'].map((status) => ({
       value: status,
-      label: status.replace(/_/g, ' '),
+      label: formatStatusLabel(status),
     })),
   },
   {
     id: 'stage',
-    title: 'Workflow stage',
+    title: 'Stage',
     options: [
       { value: 'ACTIONABLE', label: 'Needs action' },
       { value: 'COMPLETED', label: 'Completed' },
@@ -63,22 +71,35 @@ export function WelfarePage() {
     ]);
     return { claims: (claims.data.data ?? []) as WelfareClaim[], types: (types.data.types ?? []) as ClaimType[] };
   }, []);
-  const [busy, setBusy] = useState('');
+  const permissions = useAuthStore((s) => s.user?.permissions ?? []);
+  const mayApprove = permissions.includes('officialsPortal.welfareClaims.approve');
+  const mayPay = permissions.includes('officialsPortal.welfareClaims.pay');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab: WelfareTab = searchParams.get('tab') === 'expenses' ? 'expenses' : 'claims';
+  const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState<{ kind: 'approve' | 'pay' | 'reject'; claim: WelfareClaim } | null>(null);
+  const [approvedAmount, setApprovedAmount] = useState('');
+  const [limitsOpen, setLimitsOpen] = useState(false);
+  const [addExpenseOpen, setAddExpenseOpen] = useState(false);
+  const [expenseRefresh, setExpenseRefresh] = useState(0);
   const [search, setSearch] = useState('');
   const [filterValue, setFilterValue] = useState<MultiFilterValue>({ status: [], stage: [] });
 
-  const act = async (id: string, action: 'approve' | 'pay' | 'reject') => {
-    setBusy(`${action}-${id}`);
+  const act = async (body?: Record<string, unknown>) => {
+    if (!action) return;
+    setBusy(true);
     try {
-      if (action === 'approve') await api.post(`/welfare/${id}/approve`, { amountApproved: Number(data?.claims.find((c) => c.id === id)?.amountRequested ?? 0) });
-      if (action === 'pay') await api.post(`/welfare/${id}/pay`);
-      if (action === 'reject') await api.post(`/welfare/${id}/reject`, { reason: 'Rejected from review queue' });
-      await reload();
-      toastSuccess('Claim updated', `The claim was ${action === 'pay' ? 'paid' : `${action}d`}.`);
+      await api.post(`/welfare/${action.claim.id}/${action.kind}`, body);
+      toastSuccess(
+        action.kind === 'approve' ? 'Claim approved' : action.kind === 'pay' ? 'Claim paid' : 'Claim rejected',
+        action.claim.claimNumber,
+      );
+      setAction(null);
+      await reload({ silent: true });
     } catch (err) {
-      toastError('Claim action failed', getApiError(err));
+      toastError('Claim could not be updated', getApiError(err));
     } finally {
-      setBusy('');
+      setBusy(false);
     }
   };
 
@@ -103,97 +124,259 @@ export function WelfarePage() {
 
   const stats = useMemo(() => {
     const claims = data?.claims ?? [];
-    const requested = claims.reduce((sum, claim) => sum + Number(claim.amountRequested), 0);
-    const approved = claims.reduce((sum, claim) => sum + Number(claim.amountApproved ?? 0), 0);
-    const pending = claims.filter((claim) => canApproveClaim(claim.status) || canPayClaim(claim.status)).length;
-    const paid = claims.filter((claim) => claim.status === 'PAID').length;
-    return { total: claims.length, requested, approved, pending, paid };
+    const sum = (rows: WelfareClaim[]) =>
+      rows.reduce((total, claim) => total + Number(claim.amountApproved ?? claim.amountRequested), 0);
+    const review = claims.filter((claim) => canApproveClaim(claim.status));
+    const payment = claims.filter((claim) => canPayClaim(claim.status));
+    const paid = claims.filter((claim) => claim.status === 'PAID');
+    return { review, payment, paid, reviewTotal: sum(review), paymentTotal: sum(payment), paidTotal: sum(paid) };
   }, [data?.claims]);
 
+  const claimCount = (count: number) => `${count} ${count === 1 ? 'claim' : 'claims'}`;
+
   const columns: Column<WelfareClaim>[] = [
-    { key: 'claim', header: 'Claim', render: (claim) => <span className="font-mono text-xs font-bold text-primary-700">{claim.claimNumber}</span> },
     {
       key: 'member',
       header: 'Member',
       render: (claim) => (
-        <div>
+        <div className="min-w-32">
           <p className="font-semibold text-ink-900">{claim.member?.name ?? 'Unknown member'}</p>
-          <p className="text-xs text-ink-500">{claim.member?.membershipNumber ?? 'No membership number'}</p>
+          <p className="text-xs text-ink-500">{claim.member?.membershipNumber}</p>
+          <p className="text-xs font-semibold tabular-nums text-ink-900 sm:hidden">
+            {money(claim.amountApproved ?? claim.amountRequested)}
+          </p>
         </div>
       ),
     },
-    { key: 'type', header: 'Type', render: (claim) => claim.claimType?.name ?? 'Welfare claim' },
-    { key: 'requested', header: 'Requested', render: (claim) => <span className="font-semibold">{money(claim.amountRequested)}</span> },
-    { key: 'approved', header: 'Approved', render: (claim) => money(claim.amountApproved ?? 0) },
+    {
+      key: 'claim',
+      header: 'Claim',
+      render: (claim) => (
+        <div className="min-w-28">
+          <p className="text-ink-900">{claim.claimType?.name ?? 'Welfare claim'}</p>
+          <p className="text-xs text-ink-500">{claim.claimNumber}</p>
+        </div>
+      ),
+    },
     { key: 'status', header: 'Status', render: (claim) => <StatusBadge status={claim.status} variant={toneToStatusVariant(tone(claim.status))} /> },
+    {
+      key: 'requested',
+      header: 'Requested',
+      headerClassName: 'text-right',
+      cellClassName: 'whitespace-nowrap text-right',
+      render: (claim) => <span className="tabular-nums">{money(claim.amountRequested)}</span>,
+    },
+    {
+      key: 'approved',
+      header: 'Approved',
+      headerClassName: 'text-right',
+      cellClassName: 'whitespace-nowrap text-right',
+      render: (claim) => (
+        <span className="font-semibold tabular-nums text-ink-900">
+          {claim.amountApproved != null ? money(claim.amountApproved) : '—'}
+        </span>
+      ),
+    },
     {
       key: 'actions',
       header: 'Actions',
       render: (claim) => (
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button size="sm" variant="secondary" icon={<FiCheckCircle />} disabled={busy !== '' || !canApproveClaim(claim.status)} onClick={() => void act(claim.id, 'approve')}>Approve</Button>
-          <Button size="sm" variant="secondary2" icon={<FiSend />} disabled={busy !== '' || !canPayClaim(claim.status)} onClick={() => void act(claim.id, 'pay')}>Pay</Button>
-          <Button size="sm" variant="danger" icon={<FiXCircle />} disabled={busy !== '' || !canRejectClaim(claim.status)} onClick={() => void act(claim.id, 'reject')}>Reject</Button>
+        <div className="flex items-center justify-end gap-2">
+          {mayApprove && canApproveClaim(claim.status) ? (
+            <Button
+              size="sm"
+              rounded="full"
+              disabled={busy}
+              onClick={() => {
+                setApprovedAmount(String(Number(claim.amountRequested)));
+                setAction({ kind: 'approve', claim });
+              }}
+            >
+              Approve
+            </Button>
+          ) : null}
+          {mayPay && canPayClaim(claim.status) ? (
+            <Button size="sm" rounded="full" disabled={busy} onClick={() => setAction({ kind: 'pay', claim })}>
+              Pay
+            </Button>
+          ) : null}
+          {mayApprove && canRejectClaim(claim.status) ? (
+            <RowActionsMenu
+              ariaLabel={`More actions for ${claim.claimNumber}`}
+              items={[
+                {
+                  key: 'reject',
+                  label: 'Reject',
+                  variant: 'danger',
+                  disabled: busy,
+                  onClick: () => setAction({ kind: 'reject', claim }),
+                },
+              ]}
+            />
+          ) : null}
         </div>
       ),
     },
   ];
 
+  const claim = action?.claim;
+  const limit = data?.types.find((type) => type.name === claim?.claimType?.name)?.maxAmount;
+  const amount = Number(approvedAmount);
+  const overLimit = limit != null && amount > Number(limit);
+
   return (
     <AdminPageLayout>
       <PageHeader
-        title="Welfare Claims"
-        subtitle="Committee-controlled welfare support with constitutional benefit limits and welfare-fund-only payment."
-        action={<Button variant="secondary" icon={<FiRefreshCw />} onClick={() => void reload()}>Refresh</Button>}
+        title="Welfare Claims & expenses"
+        subtitle="Member claims paid from the welfare kitty, and the group's other welfare costs."
+        action={
+          <>
+            <Button
+              variant="secondary"
+              rounded="full"
+              icon={<TbRefresh className="h-4 w-4" />}
+              onClick={() => (tab === 'claims' ? void reload() : setExpenseRefresh((key) => key + 1))}
+            >
+              Refresh
+            </Button>
+            {tab === 'claims' && data?.types.length ? (
+              <Button
+                variant="secondary"
+                rounded="full"
+                icon={<TbListDetails className="h-4 w-4" />}
+                onClick={() => setLimitsOpen(true)}
+              >
+                Benefit limits
+              </Button>
+            ) : null}
+            {tab === 'expenses' && mayApprove ? (
+              <Button rounded="full" icon={<TbPlus className="h-4 w-4" />} onClick={() => setAddExpenseOpen(true)}>
+                Add expense
+              </Button>
+            ) : null}
+          </>
+        }
       />
 
-      {loading && !data ? (
-        <StatCardsSkeleton count={4} className="mb-3" />
+      <SegmentedTabs<WelfareTab>
+        aria-label="Welfare claims and expenses"
+        className="mb-4 sm:max-w-md"
+        value={tab}
+        onChange={(next) => setSearchParams(next === 'claims' ? {} : { tab: next }, { replace: true })}
+        tabs={[
+          { value: 'claims', label: 'Claims', count: stats.review.length + stats.payment.length || undefined },
+          { value: 'expenses', label: 'Expenses' },
+        ]}
+      />
+
+      {tab === 'claims' ? (
+        <>
+          <StateBlock error={error} />
+          <FigureStrip
+            className="mb-4"
+            figures={[
+              { label: 'Awaiting approval', value: money(stats.reviewTotal), note: claimCount(stats.review.length) },
+              { label: 'Awaiting payment', value: money(stats.paymentTotal), note: claimCount(stats.payment.length) },
+              { label: 'Paid', value: money(stats.paidTotal), note: claimCount(stats.paid.length) },
+            ]}
+          />
+          <DataTable
+            columns={columns}
+            rows={filteredClaims}
+            getRowKey={(row) => row.id}
+            search
+            searchValue={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search member, claim number or type"
+            filter
+            filterValue={filterValue}
+            onFilterChange={setFilterValue}
+            filterSections={claimFilterSections}
+            filterButtonLabel="Filter"
+            filterTitle="Filter claims"
+            tableLoading={loading}
+            showAutoNumber
+            emptyTitle="No claims"
+            emptyMessage="Claims sent by members will be listed here."
+          />
+        </>
       ) : (
-      <AdminPageStatsGrid className="grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={TbHeartHandshake} iconColor="#1f7a76" label="Claims" value={stats.total} subtitle={`${data?.types.length ?? 0} configured benefit types`} />
-        <StatCard icon={TbWallet} iconColor="#16a34a" label="Requested" value={money(stats.requested)} subtitle="Loaded claim value" />
-        <StatCard icon={TbHourglass} iconColor="#d97706" label="Needs action" value={stats.pending} subtitle="Approval or payment queue" />
-        <StatCard icon={TbReceiptRefund} iconColor="#334155" label="Paid claims" value={stats.paid} subtitle={`Approved: ${money(stats.approved)}`} />
-      </AdminPageStatsGrid>
+        <WelfareExpensesPanel
+          createOpen={addExpenseOpen}
+          onCreateClose={() => setAddExpenseOpen(false)}
+          refreshKey={expenseRefresh}
+        />
       )}
 
-      {data?.types.length ? (
-        <div className="mb-3 flex shrink-0 flex-wrap gap-2">
-          {data.types.map((type) => (
-            <Badge key={type.id} tone="neutral">
-              {type.name}: {type.maxAmount ? money(type.maxAmount) : 'Meeting-approved'}
-            </Badge>
-          ))}
-        </div>
-      ) : null}
-
-      <StateBlock error={error} />
-
-      <WelfareExpensesPanel />
-      <AdminPageMain>
-        <DataTable
-          columns={columns}
-          rows={filteredClaims}
-          getRowKey={(claim) => claim.id}
-          search
-          searchValue={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search claim number, member, type, or status"
-          filter
-          filterValue={filterValue}
-          onFilterChange={setFilterValue}
-          filterSections={claimFilterSections}
-          filterButtonLabel="Claim Filters"
-          filterTitle="Claim Filters"
-          tableLoading={loading}
-          showAutoNumber
-          fillContainer
-          containerClassName="h-full rounded-[1.3rem] border-gray-500/40 shadow-sm"
-          emptyTitle="No welfare claims"
-          emptyMessage="Submitted welfare claims will appear here for approval and payment."
+      <CentreModal
+        open={limitsOpen}
+        onClose={() => setLimitsOpen(false)}
+        variant="soft"
+        size="md"
+        title="Benefit limits"
+      >
+        <Statement
+          lines={(data?.types ?? []).map((type) => ({
+            label: type.name,
+            value: type.maxAmount ? money(type.maxAmount) : 'Decided at a meeting',
+          }))}
         />
-      </AdminPageMain>
+      </CentreModal>
+
+      <CenteredDialog
+        open={action?.kind === 'approve'}
+        title="Approve claim"
+        description={
+          claim ? (
+            <>
+              <strong>{claim.member?.name}</strong> asked for {money(claim.amountRequested)} for{' '}
+              {claim.claimType?.name?.toLowerCase() ?? 'a welfare claim'}.
+            </>
+          ) : null
+        }
+        confirmLabel="Approve claim"
+        confirmDisabled={!(amount > 0) || overLimit}
+        loading={busy}
+        onClose={() => setAction(null)}
+        onConfirm={() => void act({ amountApproved: amount })}
+      >
+        <Input
+          label="Amount approved (KES)"
+          type="number"
+          min={0}
+          step="0.01"
+          value={approvedAmount}
+          onChange={(event) => setApprovedAmount(event.target.value)}
+          error={overLimit ? `The limit for this benefit is ${money(limit)}` : undefined}
+          required
+        />
+      </CenteredDialog>
+      <CenteredDialog
+        open={action?.kind === 'pay'}
+        title="Pay claim"
+        description={
+          claim ? (
+            <>
+              <strong>{money(claim.amountApproved ?? claim.amountRequested)}</strong> for{' '}
+              <strong>{claim.member?.name}</strong> will be deducted from the welfare kitty.
+            </>
+          ) : null
+        }
+        confirmLabel="Pay claim"
+        loading={busy}
+        onClose={() => setAction(null)}
+        onConfirm={() => void act()}
+      />
+      <ReasonDialog
+        open={action?.kind === 'reject'}
+        title="Reject claim"
+        description={claim ? `${claim.claimNumber}, ${claim.member?.name ?? 'member'}` : null}
+        confirmLabel="Reject claim"
+        tone="danger"
+        loading={busy}
+        onClose={() => setAction(null)}
+        onConfirm={(reason) => void act({ reason })}
+      />
     </AdminPageLayout>
   );
 }

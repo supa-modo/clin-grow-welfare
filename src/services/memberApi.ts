@@ -70,6 +70,10 @@ export const memberApi = {
     const { data } = await api.post(`/members/${id}/dependants/${dependantId}/verify`);
     return data.dependant as MemberDependant;
   },
+  async returnDependant(id: string, dependantId: string, reason: string) {
+    const { data } = await api.post(`/members/${id}/dependants/${dependantId}/return`, { reason });
+    return data.dependant as MemberDependant;
+  },
   async uploadDependantDocument(id: string, dependantId: string, file: File, documentType = 'DEPENDANT_PROOF') {
     const form = new FormData();
     form.append('file', file);
@@ -107,6 +111,8 @@ export type BeneficiaryChangeRequest = {
   proposedRelationship: string;
   proposedIdNumber?: string | null;
   note?: string | null;
+  rejectionReason?: string | null;
+  createdAt?: string;
   member?: {
     id: string;
     name: string;

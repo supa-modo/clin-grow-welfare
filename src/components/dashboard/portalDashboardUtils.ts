@@ -1,22 +1,3 @@
-export const chartColors = [
-  '#15803d',
-  '#0f766e',
-  '#0369a1',
-  '#7c3aed',
-  '#c2410c',
-  '#be123c',
-  '#64748b',
-  '#d97706',
-];
-
-export const chartTooltipStyle = {
-  borderRadius: 12,
-  borderColor: '#e2e8f0',
-  fontSize: 12,
-  padding: '4px 8px',
-  color: '#374151',
-};
-
 export function getGreeting(): string {
   const hour = new Date().getHours();
   if (hour < 12) return 'morning';
@@ -24,14 +5,16 @@ export function getGreeting(): string {
   return 'evening';
 }
 
-export function formatStatusLabel(status: string): string {
-  return status
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
 export function firstNameFromDisplayName(name: string | undefined): string {
   if (!name?.trim()) return 'Team';
   return name.trim().split(/\s+/)[0] ?? 'Team';
 }
+
+/** Loan ages in order, as the loan aging report names them. */
+export const loanAgeBuckets = [
+  { name: 'Current', label: 'Not yet due', barClassName: 'bg-primary-700' },
+  { name: '1-30 days', label: '1 to 30 days late', barClassName: 'bg-amber-500' },
+  { name: '31-60 days', label: '31 to 60 days late', barClassName: 'bg-orange-600' },
+  { name: '61-90 days', label: '61 to 90 days late', barClassName: 'bg-red-600' },
+  { name: '90+ days', label: 'Over 90 days late', barClassName: 'bg-red-800' },
+];

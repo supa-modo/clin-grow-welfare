@@ -8,13 +8,14 @@ import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 /**
  * Centered dialog. Use `Modal` when the panel should slide in from the right.
  */
-export type CentreModalSize = "sm" | "md" | "lg" | "xl";
+export type CentreModalSize = "sm" | "md" | "lg" | "xl" | "2xl";
 
 const sizeToWidth: Record<CentreModalSize, string> = {
   sm: "max-w-md",
   md: "max-w-xl",
   lg: "max-w-3xl",
   xl: "max-w-5xl",
+  "2xl": "max-w-6xl",
 };
 
 export type CentreModalProps = {
@@ -31,6 +32,8 @@ export type CentreModalProps = {
   closeOnEscape?: boolean;
   closeOnBackdrop?: boolean;
   layer?: number;
+  /** "soft" matches CenteredDialog. Use it for forms and records too wide for that dialog. */
+  variant?: "default" | "soft";
 };
 
 export function CentreModal({
@@ -47,6 +50,7 @@ export function CentreModal({
   closeOnEscape = true,
   closeOnBackdrop = true,
   layer = 200,
+  variant = "default",
 }: CentreModalProps) {
   const generatedTitleId = useId();
   const descriptionId = useId();
@@ -114,6 +118,7 @@ export function CentreModal({
   }, [closeOnEscape, mounted, open]);
 
   if (!mounted) return null;
+  const soft = variant === "soft";
 
   return createPortal(
     <AnimatePresence>
@@ -129,7 +134,12 @@ export function CentreModal({
           role="presentation"
         >
           <div
-            className="absolute inset-0 bg-slate-900/60 backdrop-blur-[2px]"
+            className={clsx(
+              "absolute inset-0",
+              soft
+                ? "bg-ink-900/40 backdrop-blur-[0.15rem]"
+                : "bg-slate-900/60 backdrop-blur-[2px]",
+            )}
             onMouseDown={(event) => {
               if (closeOnBackdrop && event.target === event.currentTarget)
                 onClose();
@@ -147,17 +157,28 @@ export function CentreModal({
             exit={{ opacity: 0, scale: 0.98, y: 6 }}
             transition={{ type: "spring", damping: 28, stiffness: 360 }}
             className={clsx(
-              "relative z-10 flex max-h-[min(92dvh,960px)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_70px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/10",
+              "relative z-10 flex max-h-[min(92dvh,960px)] w-full flex-col overflow-hidden bg-white",
+              soft
+                ? "rounded-3xl border border-ink-100 shadow-2xl focus:outline-none lg:rounded-[1.6rem]"
+                : "rounded-2xl shadow-[0_24px_70px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/10",
               sizeToWidth[size],
               className,
             )}
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
+            <header
+              className={clsx(
+                "flex shrink-0 items-start justify-between gap-4 px-5 sm:px-6",
+                soft ? "pb-3 pt-5" : "border-b border-slate-100 py-4",
+              )}
+            >
               <div className="flex min-w-0 flex-col gap-1 pt-0.5 lg:flex-row lg:items-center lg:gap-3">
                 <h2
                   id={generatedTitleId}
-                  className="text-base font-extrabold text-secondary-600 lg:text-lg"
+                  className={clsx(
+                    "text-base text-secondary-600 lg:text-lg",
+                    soft ? "font-bold" : "font-extrabold",
+                  )}
                 >
                   {title}
                 </h2>
@@ -185,7 +206,8 @@ export function CentreModal({
 
             <div
               className={clsx(
-                "min-h-0 shrink overflow-y-auto overscroll-contain px-5 py-5 scrollbar-kanban  sm:px-6",
+                "min-h-0 shrink overflow-y-auto overscroll-contain px-5 scrollbar-kanban sm:px-6",
+                soft ? "pb-6 pt-1" : "py-5",
                 bodyClassName,
               )}
             >
