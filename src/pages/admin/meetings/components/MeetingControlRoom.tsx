@@ -38,6 +38,7 @@ import {
 } from "../utils";
 import { useMeetingCeremony } from "../hooks/useMeetingCeremony";
 import { AobSection } from "./AobSection";
+import { NewMembersModal } from "./NewMembersModal";
 import { StepFooter } from "./StepFooter";
 import { AttendanceStep } from "./steps/AttendanceStep";
 import { FinesStep } from "./steps/FinesStep";
@@ -108,6 +109,11 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
     busy,
     step,
     setCeremonyStepWithSync,
+    newMembersPrompt,
+    closeNewMembersPrompt,
+    answerNewMembers,
+    addToCollections,
+    loadRoster,
     roster,
     pool,
     selectedMeeting,
@@ -453,14 +459,18 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
               setCollectionsOverride(value);
               void loadCollectionsReadiness(m.id, value);
             }}
-            onRefreshReadiness={() => void loadCollectionsReadiness(m.id)}
+            onRefreshReadiness={() => {
+              void loadRoster(m.id);
+              void loadCollectionsReadiness(m.id);
+            }}
+            onAddMember={(memberId) => void addToCollections(m.id, [memberId])}
             onWaiver={(memberId, patch) =>
               void updateCollectionWaiver(m.id, memberId, patch)
             }
             onPost={(memberId, type, amount, periodDate) =>
               void collect(m, memberId, { type, amount, periodDate })
             }
-            onFinalize={() => finalizeCollections(m.id)}
+            onFinalize={() => void finalizeCollections(m.id)}
             onReopen={(reason) => reopenCollections(m.id, reason)}
             onSkip={() => skipCollections(m.id)}
             onNotPaying={(memberId) => void markNotPaying(m.id, [memberId])}
@@ -621,6 +631,13 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
         }
       />
 
+      <NewMembersModal
+        members={newMembersPrompt?.members ?? null}
+        finalizing={newMembersPrompt?.then === "finalize"}
+        saving={busy === "collections-members"}
+        onClose={closeNewMembersPrompt}
+        onAnswer={(memberIds) => void answerNewMembers(memberIds)}
+      />
       <NotificationModal
         isOpen={!!pendingAction}
         onClose={clearPendingAction}

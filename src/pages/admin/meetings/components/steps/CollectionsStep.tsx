@@ -70,6 +70,7 @@ type Props = {
   constitutionalOverride: boolean;
   onOverrideChange: (value: boolean) => void;
   onRefreshReadiness: () => void;
+  onAddMember: (memberId: string) => void;
   onWaiver: (
     memberId: string,
     patch: { weeklyWaived?: boolean; welfareWaived?: boolean },
@@ -116,6 +117,7 @@ export function CollectionsStep({
   constitutionalOverride,
   onOverrideChange,
   onRefreshReadiness,
+  onAddMember,
   onWaiver,
   onPost,
   onFinalize,
@@ -190,7 +192,7 @@ export function CollectionsStep({
     waiverRows.length > 0 && waiverRows.every((row) => row.weeklyWaived);
 
   const memberRows = useMemo<MemberRow[]>(() => {
-    return (roster?.members ?? []).map((row) => ({
+    return (roster?.members ?? []).filter((row) => !row.joinedLater).map((row) => ({
       memberId: row.member.id,
       membershipNumber: row.member.membershipNumber,
       name: row.member.name,
@@ -198,7 +200,7 @@ export function CollectionsStep({
   }, [roster]);
 
   const tabCounts = useMemo(() => {
-    const members = roster?.members ?? [];
+    const members = (roster?.members ?? []).filter((row) => !row.joinedLater);
     return {
       weekly: members.filter(
         (row) => row.expectations.weeklySavings.remainingToMax > 0,
@@ -561,6 +563,10 @@ export function CollectionsStep({
     },
   ];
 
+  const waitingMembers = finalized
+    ? []
+    : (roster?.members ?? []).filter((row) => row.canJoinCollections);
+
   const contributionTypes = [
     "REGISTRATION",
     "SHARE_CAPITAL",
@@ -573,6 +579,27 @@ export function CollectionsStep({
 
   return (
     <div className="space-y-4">
+      {waitingMembers.length > 0 ? (
+        <section className="rounded-xl border border-ink-100 bg-white p-4">
+          <p className="font-bold text-ink-900">Newly approved members</p>
+          <p className="text-sm text-ink-600">
+            Approved after attendance was finalized. Members you add are recorded as present.
+          </p>
+          <ul className="mt-2 divide-y divide-ink-100">
+            {waitingMembers.map(({ member }) => (
+              <li key={member.id} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0 text-sm font-semibold text-ink-900">
+                  {member.name}
+                  <span className="ml-2 text-xs font-normal text-ink-500">{member.membershipNumber}</span>
+                </span>
+                <Button size="xs" disabled={!!busy || meeting.status === "CLOSED"} onClick={() => onAddMember(member.id)}>
+                  Add
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {(roster?.registrationMembers?.length ?? 0) > 0 && !collectionsPaused && (
         <section className="rounded-2xl border border-gray-200 bg-white p-4 space-y-3">
           <div className="flex items-center gap-3">
