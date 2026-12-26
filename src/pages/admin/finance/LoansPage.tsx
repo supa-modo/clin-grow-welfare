@@ -14,6 +14,11 @@ import { NotificationModal } from '@/components/ui/NotificationModal';
 import StatCard from '@/components/ui/StatCard';
 import { loanApi, type LoanPortfolioSummary } from '@/services/loanApi';
 import type { Loan, LoanStatus } from '@/types/loan';
+import type { LendingBoard } from '@/types/lending';
+import { lendingApi } from '@/services/lendingApi';
+import { RotationRegister } from '@/components/lending/RotationRegister';
+import { hasPermission } from '@/components/ProtectedRoute';
+import { useAuthStore } from '@/store/auth';
 import { formatLoanDate, loanDueDate } from '@/lib/loanDates';
 
 function money(n: number | string | undefined) { return `KES ${Number(n ?? 0).toLocaleString()}`; }
@@ -76,10 +81,14 @@ export function LoansPage() {
   const [showReject, setShowReject] = useState<Loan | null>(null);
   const [showRepay, setShowRepay] = useState<Loan | null>(null);
   const [approvedAmount, setApprovedAmount] = useState('');
+  const [minimumReason, setMinimumReason] = useState('');
   const [rejectReason, setRejectReason] = useState('');
   const [repayForm, setRepayForm] = useState({ amount: '', paymentMethod: 'CASH', paymentReference: '' });
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<'portfolio' | 'defaulters' | 'aging'>('portfolio');
+  const [tab, setTab] = useState<'portfolio' | 'rotation' | 'defaulters' | 'aging'>('portfolio');
+  const [board, setBoard] = useState<LendingBoard | null>(null);
+  const user = useAuthStore((s) => s.user);
+  const canManageRotation = hasPermission(user, 'officialsPortal.meetings.loanWindow.manage');
   const [defaulters, setDefaulters] = useState<any[]>([]);
   const [aging, setAging] = useState<any>(null);
   const [errorNotice, setErrorNotice] = useState<{ title: string; message: string } | null>(null);
@@ -111,6 +120,9 @@ export function LoansPage() {
   useEffect(() => {
     if (tab === 'defaulters') loanApi.getDefaulters().then((r) => setDefaulters(r.data));
     if (tab === 'aging') loanApi.getAging().then(setAging);
+    if (tab === 'rotation') {
+      lendingApi.get().then(setBoard).catch((e) => showError('Unable to load the rotation register', getApiError(e, 'Please try again.')));
+    }
   }, [tab]);
 
   const openDetail = (loan: Loan) => {
@@ -130,8 +142,9 @@ export function LoansPage() {
     if (!showApprove) return;
     setSaving(true);
     try {
-      await loanApi.approve(showApprove.id, approvedAmount ? Number(approvedAmount) : undefined);
+      await loanApi.approve(showApprove.id, approvedAmount ? Number(approvedAmount) : undefined, minimumReason.trim() || undefined);
       setShowApprove(null);
+      setMinimumReason('');
       load();
     } catch (e: any) {
       showError('Approval failed', getApiError(e, 'Failed to approve loan.'));
@@ -266,7 +279,7 @@ export function LoansPage() {
         subtitle="Manage loan applications, disbursements, and repayments"
         action={
           <div className="flex gap-2">
-            {['portfolio', 'defaulters', 'aging'].map((t) => (
+            {['portfolio', ...(canManageRotation ? ['rotation'] : []), 'defaulters', 'aging'].map((t) => (
               <Button key={t} size="sm" variant={tab === t ? 'primary' : 'secondary'} onClick={() => setTab(t as any)} icon={t === 'defaulters' ? <FiAlertTriangle size={13} /> : undefined}>
                 {t.charAt(0).toUpperCase() + t.slice(1)}
               </Button>
@@ -317,6 +330,14 @@ export function LoansPage() {
           />
         </AdminPageMain>
       )}
+
+      {tab === 'rotation' && (board ? (
+        <div className="mt-4">
+          <RotationRegister board={board} onBoard={setBoard} />
+        </div>
+      ) : (
+        <p className="text-sm text-ink-500">Loading the rotation register...</p>
+      ))}
 
       {tab === 'defaulters' && (
         <div className="space-y-4">
@@ -384,6 +405,10 @@ export function LoansPage() {
             <div>
               <label className="block text-sm font-semibold text-ink-700 mb-1">Approved Amount (KES)</label>
               <input type="number" className="w-full rounded-lg border border-ink-300 px-3 py-2 text-sm" value={approvedAmount} onChange={(e) => setApprovedAmount(e.target.value)} />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-ink-700 mb-1" htmlFor="minimum-reason">Reason, only if below the member's minimum loan</label>
+              <input id="minimum-reason" className="w-full rounded-lg border border-ink-300 px-3 py-2 text-sm" value={minimumReason} onChange={(e) => setMinimumReason(e.target.value)} />
             </div>
           </div>
         </Modal>

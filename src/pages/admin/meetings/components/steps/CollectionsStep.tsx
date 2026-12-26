@@ -12,8 +12,9 @@ import { money } from "@/pages/admin/shared/adminFormatters";
 import type { MeetingRecord, MeetingRoster } from "../../types";
 import {
   isCorrectionMode,
+  localDateIso,
   monthStartIso,
-  todayIso,
+  unpaidSavingsFine,
   weekStartIso,
 } from "../../utils";
 import { PostedItemsCorrectionPanel } from "../PostedItemsCorrectionPanel";
@@ -53,6 +54,7 @@ type Readiness = {
     weeklyOk: boolean;
     welfareOk: boolean;
     weeklyWaived?: boolean;
+    weeklyNotPaying?: boolean;
     welfareWaived?: boolean;
     ready: boolean;
   }>;
@@ -82,6 +84,9 @@ type Props = {
   onReopen?: (reason: string) => void;
   onSkip?: () => void;
   onBulkWaiveWeekly?: (weeklyWaived: boolean) => void;
+  onNotPaying: (memberId: string) => void;
+  onAllNotPaying: (memberIds: string[]) => void;
+  onClearNotPaying: (memberId: string) => void;
   onReverseItem?: (itemId: string, reason: string) => void;
   onAdjustItem?: (itemId: string, amount: number, reason: string) => void;
 };
@@ -117,6 +122,9 @@ export function CollectionsStep({
   onReopen,
   onSkip,
   onBulkWaiveWeekly,
+  onNotPaying,
+  onAllNotPaying,
+  onClearNotPaying,
   onReverseItem,
   onAdjustItem,
 }: Props) {
@@ -149,14 +157,25 @@ export function CollectionsStep({
     meeting.status !== "CLOSED" &&
     Boolean(readiness?.ready || constitutionalOverride || collectionsPaused);
   const monthly = roster?.settings?.monthlyWelfareContribution ?? 250;
-  const defaultWeekDate = todayIso();
+  // The saving belongs to the week of the meeting, even when it is recorded later.
+  const defaultWeekDate = localDateIso(new Date(meeting.meetingDate));
+  const fineAmount = roster?.settings.unpaidWeeklySavingsFine ?? 250;
+  // The mark can change until the loan window first opens, or while corrections are on.
+  const canMarkUnpaid =
+    !collectionsPaused &&
+    Boolean(meeting.attendanceFinalizedAt) &&
+    meeting.status !== "CLOSED" &&
+    (!meeting.loanStageReachedAt || isCorrectionMode(meeting));
+  const unpaidMemberIds = (readiness?.rows ?? [])
+    .filter((row) => !row.weeklyOk)
+    .map((row) => row.memberId);
   const defaultWelfareMonthDate = monthStartIso(new Date(meeting.meetingDate));
   const contributionsDeskPath = location.pathname.startsWith("/dashboard")
     ? "/dashboard/contributions"
     : "/officials/contributions";
   const waiverRows = readiness?.rows ?? [];
   const dueWaiverRows = waiverRows.filter(
-    (row) => !row.ready || row.weeklyWaived || row.welfareWaived,
+    (row) => !row.ready || row.weeklyWaived || row.weeklyNotPaying || row.welfareWaived,
   );
   const selectedWaiverRow =
     waiverRows.find((row) => row.memberId === selectedWaiverMemberId) ??
@@ -284,13 +303,22 @@ export function CollectionsStep({
       kind === "welfare" && (welfareOverpay || welfareFullyPaid);
     const weeklyBlocked = kind === "week" && selectedWeekRemaining <= 0;
     const recoveryKitty = kind === "welfare" && collectionsPaused;
+    const savingsFine = kind === "week" ? unpaidSavingsFine(rosterRow) : undefined;
+    const weeklyWaived = Boolean(
+      readiness?.rows.find((item) => item.memberId === row.memberId)?.weeklyWaived,
+    );
+    const paidMeetingWeek = weekly.paidThisWeek >= weekly.min;
+    // A fined member can still pay after collections are finalized, until the loan window opens.
+    const latePayment =
+      Boolean(savingsFine && ["PENDING", "DEFERRED"].includes(savingsFine.status)) &&
+      !meeting.loanStageReachedAt;
     const postingBlocked =
       !!busy ||
       ["CLOSED", "CANCELLED", "SCHEDULED", "NOTICE_SENT", "OPEN"].includes(
         meeting.status,
       ) ||
       !meeting.attendanceFinalizedAt ||
-      (finalized && !isCorrectionMode(meeting) && !recoveryKitty);
+      (finalized && !isCorrectionMode(meeting) && !recoveryKitty && !latePayment);
 
     return (
       <div className="min-w-0">
@@ -446,14 +474,57 @@ export function CollectionsStep({
             Weekly savings paused for AGM / loan recovery.
           </p>
         ) : null}
-        {kind === "week" && !weeklyPaused ? (
-          <p
-            className={`mt-2 text-xs ${weeklyBlocked ? "font-semibold text-emerald-700" : "text-ink-500"}`}
-          >
-            {weeklyBlocked
-              ? "Week complete."
-              : `${money(selectedWeekRemaining)} remaining for selected week.`}
-          </p>
+        {kind === "week" ? (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            {!weeklyPaused ? (
+              <p
+                className={`text-xs ${weeklyBlocked ? "font-semibold text-emerald-700" : "text-ink-500"}`}
+              >
+                {weeklyBlocked
+                  ? "Week complete."
+                  : `${money(selectedWeekRemaining)} remaining for selected week.`}
+              </p>
+            ) : null}
+            {!weeklyPaused && savingsFine ? (
+              <>
+                <Badge tone={savingsFine.status === "WAIVED" ? "neutral" : "danger"}>
+                  {savingsFine.status === "WAIVED"
+                    ? "Not paying, fine waived"
+                    : `Not paying, ${money(savingsFine.amount)} fine${savingsFine.status === "PAID" ? " paid" : ""}`}
+                </Badge>
+                {canMarkUnpaid && savingsFine.status !== "PAID" ? (
+                  <Button
+                    size="xs"
+                    variant="secondary"
+                    disabled={!!busy}
+                    onClick={() => onClearNotPaying(row.memberId)}
+                  >
+                    Undo
+                  </Button>
+                ) : null}
+                {latePayment ? (
+                  <span className="text-ink-500">
+                    Paying before the loan window opens removes the fine.
+                  </span>
+                ) : null}
+              </>
+            ) : null}
+            {canMarkUnpaid &&
+            fineAmount > 0 &&
+            !savingsFine &&
+            !weeklyWaived &&
+            !paidMeetingWeek ? (
+              <Button
+                size="xs"
+                variant="secondary"
+                disabled={!!busy}
+                title={`Adds a ${money(fineAmount)} fine`}
+                onClick={() => onNotPaying(row.memberId)}
+              >
+                Not paying
+              </Button>
+            ) : null}
+          </div>
         ) : null}
         {kind === "welfare" ? (
           <p
@@ -636,7 +707,7 @@ export function CollectionsStep({
                 ? "Weekly savings are not due. You can skip collections and continue to repayments."
                 : readiness?.ready || constitutionalOverride
                   ? "Collections are cleared for the next stage."
-                  : `${dueWaiverRows.filter((row) => !row.ready).length} member(s) still need payment or waiver review.`}
+                  : `${dueWaiverRows.filter((row) => !row.ready).length} member(s) still need to pay, be marked as not paying or be waived.`}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -669,6 +740,16 @@ export function CollectionsStep({
                     !!busy || !waiverOptions.length || collectionsPaused,
                   onClick: () => setShowWaivers(true),
                 },
+                ...(canMarkUnpaid && fineAmount > 0 && unpaidMemberIds.length
+                  ? [
+                      {
+                        key: "bulk-not-paying",
+                        label: `Mark ${unpaidMemberIds.length} unpaid as not paying`,
+                        disabled: !!busy,
+                        onClick: () => onAllNotPaying(unpaidMemberIds),
+                      },
+                    ]
+                  : []),
                 ...(onBulkWaiveWeekly && !collectionsPaused
                   ? [
                       {
@@ -806,6 +887,8 @@ export function CollectionsStep({
                   Weekly{" "}
                   {selectedWaiverRow.weeklyWaived
                     ? "waived"
+                    : selectedWaiverRow.weeklyNotPaying
+                      ? "not paying"
                     : selectedWaiverRow.weeklyOk
                       ? "OK"
                       : "due"}
