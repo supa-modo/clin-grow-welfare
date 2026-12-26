@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from "react-router-dom";
 import { FiPlus, FiSettings, FiLock } from "react-icons/fi";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -9,8 +9,8 @@ import DateInput from "@/components/ui/DateInput";
 import Input from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { StatCard } from "@/components/ui/Card";
-import { Spinner, EmptyState } from "@/components/ui/Feedback";
-import { Badge } from "@/components/ui/Badge";
+import { EmptyState } from "@/components/ui/Feedback";
+import { StatCardsSkeleton, TableBlockSkeleton } from "@/components/ui/Skeleton";
 import { NotificationModal } from "@/components/ui/NotificationModal";
 import { FinancialYearStatusBadge } from "@/components/ledger/FinancialYearStatusBadge";
 import { ledgerApi } from "@/services/ledgerApi";
@@ -19,6 +19,7 @@ import { useUiStore } from "@/store/uiStore";
 import type { FinancialYear, WelfareSetting } from "@/types/ledger";
 import ToggleSwitch from "@/components/ui/ToggleSwitch";
 import { FaSave } from "react-icons/fa";
+import { TbCalendarPlus, TbPlus } from "react-icons/tb";
 
 function money(n: number) {
   return `KES ${Number(n).toLocaleString()}`;
@@ -41,7 +42,9 @@ function defaultFinancialYearForm(years: FinancialYear[] = []) {
 }
 
 export function FinancialYearsPage() {
-  const prefix=useLocation().pathname.startsWith('/officials')?'/officials':'/dashboard';
+  const prefix = useLocation().pathname.startsWith("/officials")
+    ? "/officials"
+    : "/dashboard";
   const user = useAuthStore((s) => s.user);
   const toastSuccess = useUiStore((s) => s.toastSuccess);
   const toastError = useUiStore((s) => s.toastError);
@@ -49,7 +52,7 @@ export function FinancialYearsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showNew, setShowNew] = useState(false);
-  const [editingYear,setEditingYear]=useState<FinancialYear|null>(null);
+  const [editingYear, setEditingYear] = useState<FinancialYear | null>(null);
   const [showSettings, setShowSettings] = useState<FinancialYear | null>(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(defaultFinancialYearForm());
@@ -63,7 +66,7 @@ export function FinancialYearsPage() {
 
   const permissions = user?.permissions ?? [];
   const canCreateYear = permissions.includes("financialYears.create");
-  const canEditYear = permissions.includes('financialYears.update');
+  const canEditYear = permissions.includes("financialYears.update");
   const canCloseYear = permissions.includes("financialYears.close");
   const canEditSettings = Boolean(
     user?.roles.some((role) =>
@@ -122,18 +125,24 @@ export function FinancialYearsPage() {
   const submitNew = async () => {
     setSaving(true);
     try {
-      const calendar={
+      const calendar = {
         name: form.name,
         startDate: form.startDate,
         endDate: form.endDate,
         agmDate: form.agmDate || undefined,
         savingsStopDate: form.savingsStopDate || undefined,
       };
-      if(editingYear)await ledgerApi.updateFinancialYear(editingYear.id,calendar);else await ledgerApi.createFinancialYear(calendar);
+      if (editingYear)
+        await ledgerApi.updateFinancialYear(editingYear.id, calendar);
+      else await ledgerApi.createFinancialYear(calendar);
       setShowNew(false);
       setConfirm(null);
       setForm(defaultFinancialYearForm(years));
-      toastSuccess(editingYear?'Financial year dates updated.':'Financial year planned.');
+      toastSuccess(
+        editingYear
+          ? "Financial year dates updated."
+          : "Financial year planned.",
+      );
       setEditingYear(null);
       load();
     } catch (e: any) {
@@ -200,7 +209,8 @@ export function FinancialYearsPage() {
         action={
           canCreateYear ? (
             <Button
-              icon={<FiPlus />}
+              icon={<TbCalendarPlus className="w-4 lg:w-5 h-4 lg:h-5" />}
+              rounded="full"
               onClick={() => {
                 setEditingYear(null);
                 setForm(defaultFinancialYearForm(years));
@@ -212,8 +222,10 @@ export function FinancialYearsPage() {
           ) : null
         }
       />
-      <p className="rounded-lg border bg-white p-4 text-sm">New years are saved as planned. Activate them from their start date after the previous year’s payouts are complete. <Link className="text-brand-700 underline" to={`${prefix}/ledger/agm-distribution`}>Open AGM distribution register</Link></p>
 
+      {loading ? (
+        <StatCardsSkeleton count={3} className="lg:grid-cols-3" />
+      ) : (
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Active Financial Year"
@@ -229,15 +241,15 @@ export function FinancialYearsPage() {
           value={totalContributions.toLocaleString()}
         />
       </div>
+      )}
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <Spinner />
-        </div>
+        <TableBlockSkeleton rows={6} columns={5} />
       ) : error ? (
         <EmptyState title="Error" message={error} />
       ) : (
         <DataTable
+          showAutoNumber={true}
           columns={[
             {
               key: "name",
@@ -283,8 +295,47 @@ export function FinancialYearsPage() {
                       ? "Settings"
                       : "View"}
                   </Button>
-                  {canEditYear&&['OPEN','PLANNED'].includes(fy.status)&&<Button size="sm" variant="ghost" onClick={()=>{const date=(v:string|null|undefined)=>v?new Date(new Date(v).getTime()+10800000).toISOString().slice(0,10):'';setEditingYear(fy);setForm({name:fy.name,startDate:date(fy.startDate),endDate:date(fy.endDate),agmDate:date(fy.agmDate),savingsStopDate:date(fy.savingsStopDate)});setShowNew(true);}}>Edit dates</Button>}
-                  {fy.status === "PLANNED" && canEditYear ? <Button size="sm" variant="secondary" disabled={saving || years.some(y=>['OPEN','CLOSING'].includes(y.status)) || new Date(fy.startDate)>new Date()} onClick={()=>setConfirm({kind:'activate',fy})}>Activate year</Button> : null}
+                  {canEditYear && ["OPEN", "PLANNED"].includes(fy.status) && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        const date = (v: string | null | undefined) =>
+                          v
+                            ? new Date(new Date(v).getTime() + 10800000)
+                                .toISOString()
+                                .slice(0, 10)
+                            : "";
+                        setEditingYear(fy);
+                        setForm({
+                          name: fy.name,
+                          startDate: date(fy.startDate),
+                          endDate: date(fy.endDate),
+                          agmDate: date(fy.agmDate),
+                          savingsStopDate: date(fy.savingsStopDate),
+                        });
+                        setShowNew(true);
+                      }}
+                    >
+                      Edit dates
+                    </Button>
+                  )}
+                  {fy.status === "PLANNED" && canEditYear ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={
+                        saving ||
+                        years.some((y) =>
+                          ["OPEN", "CLOSING"].includes(y.status),
+                        ) ||
+                        new Date(fy.startDate) > new Date()
+                      }
+                      onClick={() => setConfirm({ kind: "activate", fy })}
+                    >
+                      Activate year
+                    </Button>
+                  ) : null}
                   {fy.status === "CLOSING" && canCloseYear ? (
                     <Button
                       size="sm"
@@ -307,7 +358,9 @@ export function FinancialYearsPage() {
 
       <CenteredDialog
         open={showNew}
-        title={editingYear ? `Edit ${editingYear.name} dates` : "New Financial Year"}
+        title={
+          editingYear ? `Edit ${editingYear.name} dates` : "New Financial Year"
+        }
         description={
           editingYear
             ? "Existing records must remain within the selected period."
@@ -333,7 +386,7 @@ export function FinancialYearsPage() {
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
         />
-        <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
+        <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2 pb-4">
           <DateInput
             label="Start date"
             value={form.startDate}
@@ -357,7 +410,9 @@ export function FinancialYearsPage() {
           <DateInput
             label="Savings cutoff date"
             value={form.savingsStopDate}
-            onChange={(e) => setForm({ ...form, savingsStopDate: e.target.value })}
+            onChange={(e) =>
+              setForm({ ...form, savingsStopDate: e.target.value })
+            }
           />
         </div>
       </CenteredDialog>
@@ -458,23 +513,44 @@ export function FinancialYearsPage() {
         isOpen={Boolean(confirm)}
         onClose={() => setConfirm(null)}
         title={
-          confirm?.kind === 'activate' ? 'Activate planned year?' : confirm?.kind === "saveSettings"
+          confirm?.kind === "activate"
+            ? "Activate planned year?"
+            : confirm?.kind === "saveSettings"
               ? "Save financial year settings?"
               : "Close financial year?"
         }
         message={
-          confirm?.kind === 'activate' ? 'Open this year for contributions, meetings and loans. The previous year must be closed and all payouts complete.' : confirm?.kind === "saveSettings"
+          confirm?.kind === "activate"
+            ? "Open this year for contributions, meetings and loans. The previous year must be closed and all payouts complete."
+            : confirm?.kind === "saveSettings"
               ? "These settings are used by contribution validation, meeting workflows, fines, and loan calculations."
               : `This will close ${confirm?.kind === "close" ? confirm.fy.name : "the financial year"} and block new postings.`
         }
         confirmText={
-          confirm?.kind === 'activate' ? 'Activate year' : confirm?.kind === "saveSettings"
+          confirm?.kind === "activate"
+            ? "Activate year"
+            : confirm?.kind === "saveSettings"
               ? "Save Settings"
               : "Close Year"
         }
         type={confirm?.kind === "close" ? "delete" : "confirm"}
         onConfirm={() => {
-          if(confirm?.kind==='activate'){setSaving(true);void ledgerApi.activateFinancialYear(confirm.fy.id).then(()=>{setConfirm(null);toastSuccess('Financial year activated');load();}).catch(e=>toastError(e.response?.data?.error??'Unable to activate year')).finally(()=>setSaving(false));}
+          if (confirm?.kind === "activate") {
+            setSaving(true);
+            void ledgerApi
+              .activateFinancialYear(confirm.fy.id)
+              .then(() => {
+                setConfirm(null);
+                toastSuccess("Financial year activated");
+                load();
+              })
+              .catch((e) =>
+                toastError(
+                  e.response?.data?.error ?? "Unable to activate year",
+                ),
+              )
+              .finally(() => setSaving(false));
+          }
           if (confirm?.kind === "saveSettings") void saveSettings();
           if (confirm?.kind === "close") void closeFY(confirm.fy);
         }}

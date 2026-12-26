@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { CenteredDialog } from '@/components/ui/CenteredDialog';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { Modal } from '@/components/ui/Modal';
+import Textarea from '@/components/ui/Textarea';
 import { money } from '@/pages/admin/shared/adminFormatters';
 import type { MeetingRecord } from '../types';
 import { isCorrectionMode, postedItems, typeLabel } from '../utils';
@@ -113,38 +115,32 @@ export function PostedItemsCorrectionPanel({
         />
       </div> : null}
 
-      <Modal
+      <CenteredDialog
         open={Boolean(reverseItem)}
         title="Reverse posted item"
-        subtitle="This reverses the linked journal entry and contribution or repayment."
+        description="This reverses the linked journal entry and contribution or repayment."
+        confirmLabel="Reverse item"
+        tone="danger"
+        confirmDisabled={!!busy || reverseReason.trim().length < 5}
+        loading={busy.startsWith('reverse-item-')}
+        loadingText="Reversing..."
+        onConfirm={() => {
+          if (!reverseItem) return;
+          onReverse(reverseItem.id, reverseReason.trim());
+          setReverseItem(null);
+        }}
         onClose={() => setReverseItem(null)}
-        footer={(
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setReverseItem(null)}>Cancel</Button>
-            <Button
-              variant="secondary2"
-              disabled={!!busy || reverseReason.trim().length < 5}
-              onClick={() => {
-                if (!reverseItem) return;
-                onReverse(reverseItem.id, reverseReason.trim());
-                setReverseItem(null);
-              }}
-            >
-              Reverse item
-            </Button>
-          </div>
-        )}
       >
-        <label className="text-xs font-semibold text-ink-600">
-          Reason (required)
-          <textarea
-            className="mt-1 min-h-[88px] w-full rounded-lg border border-ink-200 px-3 py-2 text-sm"
-            value={reverseReason}
-            onChange={(e) => setReverseReason(e.target.value)}
-            placeholder="e.g. Wrong share capital amount posted during seed import"
-          />
-        </label>
-      </Modal>
+        <Textarea
+          label="Reason"
+          aria-label="Reason"
+          required
+          rows={3}
+          value={reverseReason}
+          onChange={(event) => setReverseReason(event.target.value)}
+          placeholder="e.g. Wrong share capital amount posted during seed import"
+        />
+      </CenteredDialog>
 
       <Modal
         open={Boolean(adjustItem)}

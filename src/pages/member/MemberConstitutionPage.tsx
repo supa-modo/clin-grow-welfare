@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Checkbox from "@/components/ui/Checkbox";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Feedback";
+import { DocumentPageSkeleton } from "@/components/ui/Skeleton";
 import { ConstitutionPdfViewer } from "@/components/member/ConstitutionPdfViewer";
 import { api } from "@/services/api";
 import { useAuthStore } from "@/store/auth";
@@ -216,10 +217,8 @@ export function MemberConstitutionPage() {
           </div>
         </div>
         {loading ? (
-          <div className="grid min-h-112 place-items-center">
-            <div className="flex items-center gap-3 text-[0.875rem] lg:text-sm text-gray-500">
-              <Spinner /> Loading constitution...
-            </div>
+          <div className="min-h-112">
+            <DocumentPageSkeleton />
           </div>
         ) : pdfBytes ? (
           <ConstitutionPdfViewer

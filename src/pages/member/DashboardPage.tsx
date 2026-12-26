@@ -9,7 +9,7 @@ import {
   LuLandmark,
   LuShieldCheck,
 } from "react-icons/lu";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { RepaymentProgress } from "@/components/member/MemberFinancePrimitives";
 import { formatLoanDate, loanDueDate } from "@/lib/loanDates";
 import { api } from "@/services/api";
@@ -18,6 +18,7 @@ import { loanApi } from "@/services/loanApi";
 import { memberPortalApi } from "@/services/memberApi";
 import { useAuthStore } from "@/store/auth";
 import { RefreshIconButton } from "@/components/ui/RefreshIconButton";
+import { ListRowsSkeleton, MemberHomeSkeleton, Skeleton } from "@/components/ui/Skeleton";
 import { MemberContributionsTrendChart } from "@/components/member/MemberContributionsTrendChart";
 import { useMemberDistribution } from "@/hooks/useMemberDistribution";
 import { memberDate, memberMoney } from "@/services/memberDistribution";
@@ -141,12 +142,7 @@ export function MemberDashboardPage() {
       dueDate: loanDueDate(primaryLoan),
     };
   })();
-  if (summary.isPending)
-    return (
-      <p role="status" className="py-14 text-center text-sm text-slate-600">
-        Loading your account overview…
-      </p>
-    );
+  if (summary.isPending) return <MemberHomeSkeleton />;
   if (summary.isError || !summary.data)
     return (
       <div role="alert" className="py-12 text-sm text-slate-600">
@@ -416,9 +412,12 @@ export function MemberDashboardPage() {
             </div>
 
             {loans.isPending ? (
-              <p role="status" className="mt-4 text-xs text-slate-600">
-                Loading loan details…
-              </p>
+              <div className="mt-4 space-y-3" role="status">
+                <span className="sr-only">Loading loan details</span>
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-16 w-full rounded-xl" />
+                <Skeleton className="h-3 w-28" />
+              </div>
             ) : loans.isError ? (
               <p className="mt-4 text-xs text-slate-600">
                 Loan details could not be loaded. Open your loans page for
@@ -440,9 +439,9 @@ export function MemberDashboardPage() {
                         <p className="text-xs font-semibold text-slate-600">
                           {primaryLoan.loanNumber}
                         </p>
-                        <Badge
-                          size="xs"
-                          tone={
+                        <StatusBadge
+                          status={primaryLoan.status}
+                          variant={
                             ["OVERDUE", "DEFAULTED"].includes(
                               primaryLoan.status,
                             )
@@ -453,9 +452,7 @@ export function MemberDashboardPage() {
                                 ? "warning"
                                 : "success"
                           }
-                        >
-                          {primaryLoan.status.replace(/_/g, " ")}
-                        </Badge>
+                        />
                       </div>
                       <p className="mt-1 wrap-break-word font-google text-xl font-extrabold tabular-nums text-[#102e26]">
                         {memberMoney(repayment.outstanding)}
@@ -518,9 +515,7 @@ export function MemberDashboardPage() {
             </Link>
           </div>
           {contributions.isPending ? (
-            <p role="status" className="py-8 text-sm text-slate-600">
-              Loading your contributions…
-            </p>
+            <ListRowsSkeleton count={4} />
           ) : contributions.isError ? (
             <p
               role="alert"
@@ -579,9 +574,11 @@ export function MemberDashboardPage() {
           <div>
             <h2 className="text-base font-bold text-[#102e26]">Next meeting</h2>
             {meetings.isPending ? (
-              <p role="status" className="mt-1 text-sm text-slate-600">
-                Loading the meeting calendar…
-              </p>
+              <div className="mt-2 space-y-2" role="status">
+                <span className="sr-only">Loading the meeting calendar</span>
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="h-3 w-32" />
+              </div>
             ) : meetings.isError ? (
               <p className="mt-1 text-sm text-slate-600">
                 The meeting calendar could not be loaded.

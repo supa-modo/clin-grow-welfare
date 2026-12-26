@@ -1573,7 +1573,7 @@ export function useMeetingCeremony(meetingId?: string) {
       key: "not-paying-all",
       title: `Mark ${memberIds.length} ${memberIds.length === 1 ? "member" : "members"} as not paying?`,
       message: `Each one is fined KES ${amount.toLocaleString()}. The fine is removed if they pay before the loan window opens.`,
-      confirmText: "Mark as not paying",
+      confirmText: "Mark not paying",
       run: () => markNotPaying(meetingId, memberIds),
     });
   };

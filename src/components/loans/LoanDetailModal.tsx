@@ -5,8 +5,9 @@ import clsx from 'clsx';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { StatusBadge, toneToStatusVariant } from '@/components/ui/StatusBadge';
 import { DataTable, type Column } from '@/components/ui/DataTable';
-import { Spinner } from '@/components/ui/Feedback';
+import { DetailPageSkeleton } from '@/components/ui/Skeleton';
 import { NotificationModal } from '@/components/ui/NotificationModal';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { loanApi } from '@/services/loanApi';
@@ -292,7 +293,7 @@ export function LoanDetailModal({ loanId, open, onClose }: Props) {
       render: (row) => {
         if (!row.charges.length) return <span className="text-ink-400">None</span>;
         const waived = row.charges.every((charge) => charge.waivedAt);
-        return <Badge tone={waived ? 'neutral' : 'success'}>{waived ? 'Waived' : 'Applied'}</Badge>;
+        return <StatusBadge status={waived ? 'WAIVED' : 'APPLIED'}>{waived ? 'Waived' : 'Applied'}</StatusBadge>;
       },
     },
     {
@@ -303,10 +304,10 @@ export function LoanDetailModal({ loanId, open, onClose }: Props) {
         const latest = row.rollovers[row.rollovers.length - 1];
         if (!latest) return null;
         return (
-          <Badge tone={rolloverTone(latest.status)}>
+          <StatusBadge status={latest.status} variant={toneToStatusVariant(rolloverTone(latest.status))}>
             {row.rollovers.length > 1 ? `${row.rollovers.length} · ` : ''}
             {statusLabel(latest.status)}
-          </Badge>
+          </StatusBadge>
         );
       },
     },
@@ -394,9 +395,7 @@ export function LoanDetailModal({ loanId, open, onClose }: Props) {
       ) : undefined}
     >
       {loading ? (
-        <div className="flex justify-center py-16">
-          <Spinner />
-        </div>
+        <DetailPageSkeleton />
       ) : loan && statement && due ? (
         <div className="space-y-4">
           <section className={clsx('rounded-2xl border p-4 shadow-sm sm:p-5', look.shell)}>
@@ -409,7 +408,7 @@ export function LoanDetailModal({ loanId, open, onClose }: Props) {
                 ) : null}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-2">
-                <Badge tone={look.tone}>{statusLabel(loan.status)}</Badge>
+                <StatusBadge status={loan.status} variant={toneToStatusVariant(look.tone)}>{statusLabel(loan.status)}</StatusBadge>
                 <div className={clsx('rounded-xl bg-white/80 px-3 py-2 text-right ring-1 ring-black/5', due.overdue && 'ring-red-200')}>
                   <p className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">{due.label}</p>
                   <p className={clsx('text-sm font-extrabold', due.overdue ? 'text-red-700' : 'text-ink-900')}>
@@ -517,9 +516,9 @@ export function LoanDetailModal({ loanId, open, onClose }: Props) {
                           <p className="text-xs font-bold text-ink-900">{issue.code.replace(/_/g, ' ')}</p>
                           <p className="mt-1 text-xs text-ink-600">{issue.message}</p>
                         </div>
-                        <Badge tone={issue.repairable ? 'success' : issue.severity === 'ERROR' ? 'danger' : 'warning'}>
+                        <StatusBadge variant={issue.repairable ? 'success' : issue.severity === 'ERROR' ? 'danger' : 'warning'}>
                           {issue.repairable ? 'Safe automatic fix' : 'Manual review'}
-                        </Badge>
+                        </StatusBadge>
                       </div>
                       {issue.expected !== undefined || issue.actual !== undefined ? (
                         <p className="mt-2 text-xs text-ink-500">
@@ -664,7 +663,7 @@ function PeriodDetail({
           {row.rollovers.length ? row.rollovers.map((rollover) => (
             <div key={rollover.id} className="mt-2 space-y-1 text-sm text-ink-800">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={rolloverTone(rollover.status)}>{statusLabel(rollover.status)}</Badge>
+                <StatusBadge status={rollover.status} variant={toneToStatusVariant(rolloverTone(rollover.status))}>{statusLabel(rollover.status)}</StatusBadge>
                 <span className="font-semibold">{rollover.meeting?.meetingNumber ?? 'Meeting unavailable'}</span>
                 <span className="text-xs text-ink-500">{formatLoanDate(rollover.meeting?.meetingDate)}</span>
               </div>

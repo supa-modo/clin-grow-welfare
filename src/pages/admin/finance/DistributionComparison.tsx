@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/services/api';
 import { Button } from '@/components/ui/Button';
 import { DataTable } from '@/components/ui/DataTable';
+import { TableBlockSkeleton } from '@/components/ui/Skeleton';
 
 const money = (value: number) => `KES ${Number(value).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 type ComparisonRow = {
@@ -96,7 +97,7 @@ export function DistributionComparison({ financialYearId, refreshKey }: { financ
       </div>
       {open && <>
         <p className="text-sm text-ink-600">Explore surplus earned after each member joined, weighted by their shares and savings at the time. These figures are for review only; all AGM actions continue to use the current register below.</p>
-        {loading && <p role="status">Calculating comparison…</p>}
+        {loading && <TableBlockSkeleton rows={5} columns={4} />}
         {error && <div role="alert" className="rounded-lg bg-red-50 p-4 text-red-800">
           <p>{error}</p><Button variant="secondary" onClick={() => setRetry(value => value + 1)}>Retry comparison</Button>
         </div>}

@@ -2,6 +2,7 @@ import { agendaText } from '@/lib/meetingAgenda';
 /* eslint-disable react-refresh/only-export-components */
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { MemberHomeSkeleton } from "@/components/ui/Skeleton";
 import clsx from "clsx";
 import {
   LuCircleAlert,
@@ -24,7 +25,7 @@ import {
   LuUserRoundCog,
   LuWalletCards,
 } from "react-icons/lu";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge, toneToStatusVariant } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import type { Contribution } from "@/types/contribution";
 import type { Loan, LoanEligibility, LoanRepayment, LoanStatement } from "@/types/loan";
@@ -186,17 +187,7 @@ export function DashboardShell({
   children: ReactNode;
 }) {
   if (loading) {
-    return (
-      <div className="grid min-h-[58vh] place-items-center rounded-lg border border-ink-100 bg-white px-4 text-center shadow-sm">
-        <div>
-          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
-          <h2 className="text-base font-extrabold text-ink-900">Loading your member home</h2>
-          <p className="mt-2 max-w-sm text-sm text-ink-500">
-            Gathering your savings, loan position, meetings, and notices.
-          </p>
-        </div>
-      </div>
-    );
+    return <MemberHomeSkeleton />;
   }
 
   if (error) {
@@ -242,12 +233,12 @@ export function   MemberWelcomeCard({
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Badge tone={summary.status === "ACTIVE" ? "success" : "warning"}>
+              <StatusBadge status={summary.status}>
                 {normalizeStatus(summary.status)}
-              </Badge>
-              <Badge tone={summary.registrationFeePaid ? "success" : "warning"}>
+              </StatusBadge>
+              <StatusBadge status={summary.registrationFeePaid ? "PAID" : "PENDING"}>
                 Registration {summary.registrationFeePaid ? "paid" : "pending"}
-              </Badge>
+              </StatusBadge>
             </div>
           </div>
         </div>
@@ -417,7 +408,7 @@ export function ContributionProgressCard({
       title="Weekly contributions"
       description="Posted savings and current meeting follow-up status"
       icon={<LuPiggyBank className="h-4 w-4" />}
-      action={<Badge tone={state === "Current week paid" ? "success" : state === "Current week unpaid" ? "warning" : "neutral"}>{state}</Badge>}
+      action={<StatusBadge variant={state === "Current week paid" ? "success" : state === "Current week unpaid" ? "warning" : "default"}>{state}</StatusBadge>}
     >
       <div className="grid gap-4 lg:grid-cols-[1fr_15rem]">
         <div>
@@ -473,7 +464,7 @@ function RecentContributionList({ contributions }: { contributions: Contribution
               <p className="text-sm font-extrabold text-ink-900">{money(item.amount)}</p>
               <p className="text-xs text-ink-500">{formatDate(item.periodDate)}</p>
             </div>
-            <Badge tone={item.status === "POSTED" ? "success" : "warning"}>{item.status}</Badge>
+            <StatusBadge status={item.status} />
           </div>
         ))}
       </div>
@@ -695,7 +686,7 @@ export function UpcomingMeetingsCard({ meetings }: { meetings: DashboardMeeting[
                     <p className="font-extrabold text-ink-900">{meeting.title || meeting.meetingNumber || "Welfare meeting"}</p>
                     <p className="mt-1 text-xs font-semibold text-ink-500">{formatDateTime(meeting.meetingDate)}</p>
                   </div>
-                  <Badge tone={loanWindowOpen ? "success" : "neutral"}>{loanWindowOpen ? "Loan window" : normalizeStatus(meeting.status)}</Badge>
+                  <StatusBadge status={loanWindowOpen ? "LOAN_WINDOW_OPEN" : meeting.status} variant={loanWindowOpen ? "success" : undefined}>{loanWindowOpen ? "Loan window" : normalizeStatus(meeting.status)}</StatusBadge>
                 </div>
                 {meeting.agenda ? <p className="mt-2 line-clamp-2 text-sm text-ink-600">{agendaText(meeting.agenda)}</p> : null}
                 <p className="mt-2 text-xs font-semibold text-ink-500">
@@ -995,7 +986,7 @@ function LoanStatusBadge({ status }: { status: string }) {
           ? "warning"
           : "success";
 
-  return <Badge tone={tone}>{normalizeStatus(status)}</Badge>;
+  return <StatusBadge status={status} variant={toneToStatusVariant(tone)}>{normalizeStatus(status)}</StatusBadge>;
 }
 
 function AlertIcon({ tone }: { tone: DashboardTone }) {

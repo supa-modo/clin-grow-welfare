@@ -4,9 +4,10 @@ import clsx from "clsx";
 import { FiChevronDown, FiDownload } from "react-icons/fi";
 import { LuArrowLeft, LuCalendarDays } from "react-icons/lu";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge, toneToStatusVariant } from "@/components/ui/StatusBadge";
 import { DataTable, type Column } from "@/components/ui/DataTable";
-import { EmptyState, Spinner } from "@/components/ui/Feedback";
+import { EmptyState } from "@/components/ui/Feedback";
+import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import { money } from "@/components/member/MemberCards";
 import { loanApi } from "@/services/loanApi";
 import { useUiStore } from "@/store/uiStore";
@@ -309,7 +310,7 @@ export function MemberLoanDetailPage() {
       render: (row) => {
         if (!row.charges.length) return <span className="text-ink-400">None</span>;
         const waived = row.charges.every((charge) => charge.waivedAt);
-        return <Badge tone={waived ? "neutral" : "success"}>{waived ? "Waived" : "Applied"}</Badge>;
+        return <StatusBadge status={waived ? "WAIVED" : "APPLIED"}>{waived ? "Waived" : "Applied"}</StatusBadge>;
       },
     },
     {
@@ -320,10 +321,10 @@ export function MemberLoanDetailPage() {
         const latest = row.rollovers[row.rollovers.length - 1];
         if (!latest) return null;
         return (
-          <Badge tone={rolloverTone(latest.status)}>
+          <StatusBadge status={latest.status} variant={toneToStatusVariant(rolloverTone(latest.status))}>
             {row.rollovers.length > 1 ? `${row.rollovers.length} · ` : ""}
             {statusLabel(latest.status)}
-          </Badge>
+          </StatusBadge>
         );
       },
     },
@@ -378,7 +379,7 @@ export function MemberLoanDetailPage() {
     {
       key: "status",
       header: "Status",
-      render: (row) => <Badge tone={rolloverTone(row.status)}>{statusLabel(row.status)}</Badge>,
+      render: (row) => <StatusBadge status={row.status} variant={toneToStatusVariant(rolloverTone(row.status))}>{statusLabel(row.status)}</StatusBadge>,
     },
   ];
 
@@ -454,11 +455,7 @@ export function MemberLoanDetailPage() {
   ];
 
   if (loading) {
-    return (
-      <div className="grid min-h-80 place-items-center">
-        <Spinner />
-      </div>
-    );
+    return <DetailPageSkeleton />;
   }
 
   if (missing || !loan || !statement) {
@@ -524,7 +521,7 @@ export function MemberLoanDetailPage() {
             <h1 className="font-google text-xl font-extrabold tracking-tight text-ink-950 sm:text-2xl">
               {loan.loanNumber}
             </h1>
-            <Badge tone={look.tone}>{statusLabel(loan.status)}</Badge>
+            <StatusBadge status={loan.status} variant={toneToStatusVariant(look.tone)}>{statusLabel(loan.status)}</StatusBadge>
           </div>
           <p className="mt-1 text-xs text-ink-500 sm:text-sm">
             {loan.interestRate}% per month
@@ -799,7 +796,7 @@ function PeriodDetail({ row }: { row: InterestPeriodRow }) {
           row.rollovers.map((rollover) => (
             <div key={rollover.id} className="mt-2 space-y-1 text-sm text-ink-800">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={rolloverTone(rollover.status)}>{statusLabel(rollover.status)}</Badge>
+                <StatusBadge status={rollover.status} variant={toneToStatusVariant(rolloverTone(rollover.status))}>{statusLabel(rollover.status)}</StatusBadge>
                 <span className="font-semibold">
                   {rollover.meeting?.meetingNumber ?? "Meeting unavailable"}
                 </span>

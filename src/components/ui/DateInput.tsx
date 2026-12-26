@@ -11,6 +11,7 @@ import { clsx } from "clsx";
 import { format, isValid, parse, set, startOfDay } from "date-fns";
 import { PiCalendarBlankFill } from "react-icons/pi";
 import { CalendarPanel, type DateMode } from "./CalendarPanel";
+import { TbCalendar, TbCalendarEvent } from "react-icons/tb";
 
 interface DateInputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -79,8 +80,13 @@ function fromTyped(text: string, mode: DateMode): Date | null {
     const numbers = /^(\d{1,2})[/\-. ](\d{4})$/.exec(clean);
     if (numbers) return fromTyped(`1/${numbers[1]}/${numbers[2]}`, "date");
     if (!/^[a-z]{3,} \d{4}$/i.test(clean)) return null;
-    const named = [parse(clean, "MMM yyyy", new Date(2000, 0, 1)), parse(clean, "MMMM yyyy", new Date(2000, 0, 1))];
-    return named.find((date) => isValid(date) && date.getFullYear() >= 1900) ?? null;
+    const named = [
+      parse(clean, "MMM yyyy", new Date(2000, 0, 1)),
+      parse(clean, "MMMM yyyy", new Date(2000, 0, 1)),
+    ];
+    return (
+      named.find((date) => isValid(date) && date.getFullYear() >= 1900) ?? null
+    );
   }
   if (mode === "datetime") {
     const both = /^(\S+)[ ,]+(\d{1,2}):(\d{2})$/.exec(clean);
@@ -90,7 +96,11 @@ function fromTyped(text: string, mode: DateMode): Date | null {
   }
   const parts = /^(\d{1,2})[/\-. ](\d{1,2})[/\-. ](\d{4})$/.exec(clean);
   if (!parts || Number(parts[3]) < 1900) return null;
-  const date = parse(`${parts[1]}/${parts[2]}/${parts[3]}`, "d/M/yyyy", new Date(2000, 0, 1));
+  const date = parse(
+    `${parts[1]}/${parts[2]}/${parts[3]}`,
+    "d/M/yyyy",
+    new Date(2000, 0, 1),
+  );
   return isValid(date) ? date : null;
 }
 
@@ -197,7 +207,9 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
     const [ownValue, setOwnValue] = useState(String(defaultValue ?? ""));
     /** Text being typed. Null when the field shows the saved value. */
     const [draft, setDraft] = useState<string | null>(null);
-    const [popup, setPopup] = useState<{ top: number; left: number } | null>(null);
+    const [popup, setPopup] = useState<{ top: number; left: number } | null>(
+      null,
+    );
     const [openedByKey, setOpenedByKey] = useState(false);
     const [nativeMessage, setNativeMessage] = useState<string | null>(null);
     const fieldRef = useRef<HTMLDivElement>(null);
@@ -347,7 +359,7 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
           <label
             htmlFor={controlId}
             className={clsx(
-              "block text-[0.8125rem] lg:text-[0.875rem] font-medium text-ink-500 mb-1 pl-2",
+              "block text-[0.8125rem] lg:text-[0.85rem] font-medium text-ink-500 mb-1 pl-2",
               labelClassName,
             )}
           >
@@ -370,7 +382,8 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
             aria-describedby={
-              clsx(ariaDescribedBy, (message || helperText) && messageId) || undefined
+              clsx(ariaDescribedBy, (message || helperText) && messageId) ||
+              undefined
             }
             aria-invalid={Boolean(message)}
             aria-required={required}
@@ -380,7 +393,8 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
             }}
             onBlur={(event) => {
               const next = event.relatedTarget;
-              if (next instanceof Node && popupRef.current?.contains(next)) return;
+              if (next instanceof Node && popupRef.current?.contains(next))
+                return;
               setDraft(null);
               nativeRef.current?.dispatchEvent(
                 new FocusEvent("focusout", { bubbles: true }),
@@ -407,10 +421,10 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
               }
             }}
             className={clsx(
-              "w-full rounded-[0.6rem] border transition-all duration-200",
+              "w-full rounded-[0.6rem] border transition-all duration-200 tracking-[0.01rem] font-medium",
               dense
                 ? "py-1.5 pl-2.5 pr-8 text-xs"
-                : "pl-2 lg:pl-4 pr-9 py-2 lg:py-2 text-xs lg:text-sm",
+                : "pl-2 lg:pl-4 pr-9 py-2 lg:py-2 text-xs lg:text-[0.83rem]",
               "focus:outline-none focus:ring-1",
               "disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-500",
               message
@@ -437,10 +451,12 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
             className={clsx(
               "absolute inset-y-0 right-0 flex items-center pl-1.5 transition-colors disabled:cursor-not-allowed disabled:text-gray-400",
               dense ? "pr-2.5" : "pr-3",
-              open ? "text-primary-600" : "text-gray-500 enabled:hover:text-primary-600",
+              open
+                ? "text-primary-600"
+                : "text-gray-500 enabled:hover:text-primary-600",
             )}
           >
-            <PiCalendarBlankFill className="size-4" />
+            <TbCalendarEvent className="size-4" />
           </button>
           <input
             {...props}
@@ -477,7 +493,12 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
               id={popupId}
               role="dialog"
               aria-label={`Calendar${label || ariaLabel ? ` for ${label ?? ariaLabel}` : ""}`}
-              style={{ ...popup, position: "fixed", width: POPUP_WIDTH, zIndex: 1200 }}
+              style={{
+                ...popup,
+                position: "fixed",
+                width: POPUP_WIDTH,
+                zIndex: 1200,
+              }}
               className="rounded-2xl border border-gray-300 bg-white p-2.5 shadow-xl"
               // Keeps the cursor in the field while the mouse is used here.
               onMouseDown={(event) => event.preventDefault()}
@@ -503,12 +524,14 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
             document.body,
           )}
         {message && (
-          <p id={messageId} className="mt-1.5 text-sm text-red-600 font-medium">
+          <p id={messageId} className="pl-1.5 mt-1.5 text-sm text-red-600 font-medium">
             {message}
           </p>
         )}
         {helperText && !message && (
-          <p id={messageId} className="mt-1.5 text-sm text-gray-500">{helperText}</p>
+          <p id={messageId} className="pl-1.5 mt-1.5 text-sm text-gray-500">
+            {helperText}
+          </p>
         )}
       </div>
     );

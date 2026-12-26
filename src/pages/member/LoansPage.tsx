@@ -4,8 +4,9 @@ import { FiDownload, FiInfo, FiPlus } from "react-icons/fi";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Modal } from "@/components/ui/Modal";
-import { Spinner, EmptyState } from "@/components/ui/Feedback";
-import { Badge } from "@/components/ui/Badge";
+import { EmptyState } from "@/components/ui/Feedback";
+import { Skeleton, TableBlockSkeleton } from "@/components/ui/Skeleton";
+import { StatusBadge, toneToStatusVariant } from "@/components/ui/StatusBadge";
 import { findActiveLoan, money } from "@/components/member/MemberCards";
 import {
   LoanRepaymentBlock,
@@ -182,9 +183,7 @@ export function MemberLoansPage() {
       key: "status",
       header: "Status",
       render: (l) => (
-        <Badge tone={STATUS_TONE[l.status] ?? "neutral"}>
-          {l.status.replace(/_/g, " ")}
-        </Badge>
+        <StatusBadge status={l.status} variant={toneToStatusVariant(STATUS_TONE[l.status])} />
       ),
     },
     {
@@ -323,7 +322,9 @@ export function MemberLoansPage() {
         ) : null}
       </div>
 
-      {!loading && activeLoan && activeLoanSummary ? (
+      {loading ? (
+        <Skeleton className="h-36 w-full rounded-2xl" />
+      ) : activeLoan && activeLoanSummary ? (
         <LoanRepaymentBlock
           loanNumber={activeLoan.loanNumber}
           status={activeLoan.status}
@@ -369,9 +370,7 @@ export function MemberLoansPage() {
           Loan Applications History
         </h1>
         {loading ? (
-          <div className="flex justify-center py-12">
-            <Spinner />
-          </div>
+          <TableBlockSkeleton rows={5} columns={4} />
         ) : loans.length === 0 ? (
           <EmptyState
             title="No loans yet"
@@ -399,9 +398,7 @@ export function MemberLoansPage() {
                       <span className="font-mono text-xs font-bold text-brand-700">
                         {l.loanNumber}
                       </span>
-                      <Badge tone={STATUS_TONE[l.status] ?? "neutral"}>
-                        {l.status.replace(/_/g, " ")}
-                      </Badge>
+                      <StatusBadge status={l.status} variant={toneToStatusVariant(STATUS_TONE[l.status])} />
                     </div>
                     <p className="mt-2 font-google text-xl font-extrabold text-ink-950">
                       {money(l.approvedAmount ?? l.requestedAmount)}

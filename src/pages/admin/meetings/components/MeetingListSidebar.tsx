@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { FiTrash2 } from "react-icons/fi";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SearchBar } from "@/components/ui/SearchBar";
 import MultiFilterDropdown, {
   type MultiFilterValue,
 } from "@/components/ui/MultiFilterDropdown";
 import { api } from "@/services/api";
-import { tone } from "@/pages/admin/shared/adminFormatters";
 import type { MeetingRecord } from "../types";
 
 type Props = {
@@ -162,9 +161,7 @@ export function MeetingListSidebar({
                 </span>
 
                 <div className="flex items-center gap-2">
-                  <Badge size="sm" tone={tone(meeting.status)}>
-                    {meeting.status.toLowerCase()}
-                  </Badge>
+                  <StatusBadge status={meeting.status} />
                   {meeting.status !== "CLOSED" ? (
                     <button
                       type="button"

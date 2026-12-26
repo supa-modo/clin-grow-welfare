@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FiCheckCircle, FiRefreshCw, FiXCircle } from 'react-icons/fi';
 import { api } from '@/services/api';
-import { Badge } from '@/components/ui/Badge';
+import { StatusBadge, toneToStatusVariant } from '@/components/ui/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -32,14 +32,14 @@ export function ApprovalsPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Approval Inbox" subtitle="Role-filtered approvals with self-approval and conflict controls enforced by the API." action={<Button variant="secondary" icon={<FiRefreshCw />} onClick={() => void reload()}>Refresh</Button>} />
-      <StateBlock loading={loading} error={error} empty={!loading && !data?.length} />
+      <StateBlock loading={loading} error={error} empty={!loading && !data?.length} loadingVariant="cards" />
       {data?.length ? (
         <div className="grid gap-3">
           {data.map((a: { id: string; entityType: string; status: string; entityId: string; requiredApprovers?: string[] }) => (
             <Card key={a.id} className="p-5">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <div className="flex items-center gap-2"><h3 className="font-extrabold text-ink-900">{a.entityType}</h3><Badge tone={tone(a.status)}>{a.status}</Badge></div>
+                  <div className="flex items-center gap-2"><h3 className="font-extrabold text-ink-900">{a.entityType}</h3><StatusBadge status={a.status} variant={toneToStatusVariant(tone(a.status))} /></div>
                   <p className="mt-1 text-sm text-ink-500">{a.entityId}</p>
                   <p className="mt-2 text-xs font-semibold text-ink-500">Required: {a.requiredApprovers?.join(', ')}</p>
                 </div>

@@ -31,11 +31,3 @@ export function Badge({
     </span>
   );
 }
-
-export function StatusBadge({ active }: { active?: boolean }) {
-  return (
-    <Badge tone={active ? "success" : "neutral"}>
-      {active ? "Active" : "Inactive"}
-    </Badge>
-  );
-}

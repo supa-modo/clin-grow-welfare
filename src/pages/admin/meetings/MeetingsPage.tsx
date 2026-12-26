@@ -11,7 +11,7 @@ import {
 } from "react-icons/fi";
 import { TbCalendarPlus } from "react-icons/tb";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { RefreshIconButton } from "@/components/ui/RefreshIconButton";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import {
@@ -23,11 +23,16 @@ import { hasPermission } from "@/components/ProtectedRoute";
 import { useAuthStore } from "@/store/auth";
 import { useUiStore } from "@/store/uiStore";
 import { api } from "@/services/api";
-import { getApiError, tone } from "@/pages/admin/shared/adminFormatters";
+import { getApiError } from "@/pages/admin/shared/adminFormatters";
 import { MeetingScheduleModal } from "./components/MeetingScheduleModal";
 import { MeetingRescheduleModal } from "./components/MeetingRescheduleModal";
-import { agendaText, cleanAgendaItems, DEFAULT_AGENDA_ITEMS } from '@/lib/meetingAgenda';
+import {
+  agendaText,
+  cleanAgendaItems,
+  DEFAULT_AGENDA_ITEMS,
+} from "@/lib/meetingAgenda";
 import type { MeetingRecord } from "./types";
+import Select from "@/components/ui/Select";
 
 const statuses = [
   "SCHEDULED",
@@ -166,24 +171,41 @@ export function MeetingsPage() {
       return;
     }
     if (form.virtualLink.trim()) {
-      try { const url = new URL(form.virtualLink.trim()); if (!['http:', 'https:'].includes(url.protocol)) throw new Error(); }
-      catch { toastError('Invalid virtual link', 'Use a complete https:// or http:// meeting link.'); return; }
+      try {
+        const url = new URL(form.virtualLink.trim());
+        if (!["http:", "https:"].includes(url.protocol)) throw new Error();
+      } catch {
+        toastError(
+          "Invalid virtual link",
+          "Use a complete https:// or http:// meeting link.",
+        );
+        return;
+      }
     }
     setBusy(true);
     try {
-      const meetingDate = new Date(`${form.meetingDate}:00+03:00`).toISOString();
+      const meetingDate = new Date(
+        `${form.meetingDate}:00+03:00`,
+      ).toISOString();
       if (documents.length) {
         const body = new FormData();
         body.append("meetingType", form.meetingType);
         body.append("meetingDate", meetingDate);
         body.append("venue", form.venue);
         body.append("virtualLink", form.virtualLink);
-        body.append("agendaItems", JSON.stringify(cleanAgendaItems(form.agendaItems)));
+        body.append(
+          "agendaItems",
+          JSON.stringify(cleanAgendaItems(form.agendaItems)),
+        );
         body.append("notifyMembersByEmail", String(form.notifyMembersByEmail));
         for (const file of documents) body.append("documents", file);
         await api.post("/meetings", body);
       } else {
-        await api.post("/meetings", { ...form, agendaItems: cleanAgendaItems(form.agendaItems), meetingDate });
+        await api.post("/meetings", {
+          ...form,
+          agendaItems: cleanAgendaItems(form.agendaItems),
+          meetingDate,
+        });
       }
       setScheduleOpen(false);
       changeQuery({ page: "1", search: "", status: "" });
@@ -231,7 +253,7 @@ export function MeetingsPage() {
       render: (m) => (
         <button
           onClick={() => openMeeting(m)}
-          className="text-left font-semibold text-slate-900 hover:text-brand-700"
+          className="text-left font-bold text-gray-700 tracking-[0.01rem] hover:text-brand-700"
         >
           <span className="block">{m.meetingNumber}</span>
           <span className="mt-0.5 block text-[0.75rem] font-normal text-slate-500">
@@ -246,7 +268,7 @@ export function MeetingsPage() {
       cellClassName: "whitespace-nowrap",
       render: (m) => (
         <>
-          <span className="block text-slate-800">
+          <span className="block text-gray-700 font-bold tracking-[0.01rem]">
             {dateFormat(m.meetingDate)}
           </span>
           <span className="text-[0.75rem] text-slate-500">
@@ -267,22 +289,24 @@ export function MeetingsPage() {
     {
       id: "status",
       header: "Status",
-      render: (m) => <Badge tone={tone(m.status)}>{humanize(m.status)}</Badge>,
+      render: (m) => (
+        <StatusBadge status={m.status}>{humanize(m.status)}</StatusBadge>
+      ),
     },
-    {
-      id: "progress",
-      header: "Current step",
-      headerClassName: "hidden lg:table-cell",
-      cellClassName: "hidden lg:table-cell",
-      render: (m) =>
-        m.status === "CLOSED"
-          ? "Completed"
-          : m.status === "CANCELLED"
-            ? "—"
-            : m.ceremonyStep
-              ? humanize(m.ceremonyStep)
-              : "Not started",
-    },
+    // {
+    //   id: "progress",
+    //   header: "Current step",
+    //   headerClassName: "hidden lg:table-cell",
+    //   cellClassName: "hidden lg:table-cell",
+    //   render: (m) =>
+    //     m.status === "CLOSED"
+    //       ? "Completed"
+    //       : m.status === "CANCELLED"
+    //         ? "—"
+    //         : m.ceremonyStep
+    //           ? humanize(m.ceremonyStep)
+    //           : "Not started",
+    // },
     {
       id: "agenda",
       header: "Agenda",
@@ -290,7 +314,7 @@ export function MeetingsPage() {
       cellClassName: "hidden xl:table-cell",
       render: (m) => (
         <span
-          className="block max-w-64 truncate text-slate-500"
+          className="block max-w-84 truncate text-slate-500"
           title={agendaText(m.agenda)}
         >
           {agendaText(m.agenda) || "No agenda recorded"}
@@ -379,7 +403,7 @@ export function MeetingsPage() {
 
           {canManage ? (
             <Button
-              size="sm"
+              rounded="full"
               icon={<TbCalendarPlus className="w-4 h-4" />}
               onClick={() => setScheduleOpen(true)}
             >
@@ -424,21 +448,23 @@ export function MeetingsPage() {
         emptyTitle="No meetings found"
         emptyMessage="Schedule a meeting or adjust your search and status filter."
         actionsButtons={
-          <select
+          <Select
+            dense
             aria-label="Meeting status"
+            placeholder=""
             value={status}
             onChange={(event) =>
               changeQuery({ status: event.target.value, page: "1" })
             }
-            className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700"
-          >
-            <option value="">All statuses</option>
-            {statuses.map((value) => (
-              <option key={value} value={value}>
-                {humanize(value)}
-              </option>
-            ))}
-          </select>
+            wrapperClassName="min-w-40"
+            options={[
+              { value: "", label: "All statuses" },
+              ...statuses.map((value) => ({
+                value,
+                label: humanize(value),
+              })),
+            ]}
+          />
         }
       />
       <MeetingScheduleModal

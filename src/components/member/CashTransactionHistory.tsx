@@ -1,7 +1,7 @@
 import { FiDownload } from "react-icons/fi";
 import { RefreshIconButton } from "@/components/ui/RefreshIconButton";
-import { Badge } from "@/components/ui/Badge";
-import { Spinner } from "@/components/ui/Feedback";
+import { StatusBadge, toneToStatusVariant } from "@/components/ui/StatusBadge";
+import { ListRowsSkeleton } from "@/components/ui/Skeleton";
 
 export type CashTransactionRow = {
   id: string;
@@ -68,10 +68,7 @@ export function CashTransactionHistory({
   if (loading) {
     return (
       <div className={shellClass}>
-        <div className="flex items-center justify-center gap-3 py-10 text-sm font-semibold text-ink-600">
-          <Spinner />
-          Loading history...
-        </div>
+        <ListRowsSkeleton count={5} />
       </div>
     );
   }
@@ -153,9 +150,7 @@ export function CashTransactionHistory({
                     </td>
                     <td className="px-2 py-3">
                       {row.status ? (
-                        <Badge tone={statusTone(row.status)}>
-                          {row.status.replace(/_/g, " ").toLowerCase()}
-                        </Badge>
+                        <StatusBadge status={row.status} variant={toneToStatusVariant(statusTone(row.status))} />
                       ) : (
                         <span className="text-xs text-ink-400">—</span>
                       )}
@@ -184,9 +179,7 @@ export function CashTransactionHistory({
                     ) : null}
                   </div>
                   {row.status ? (
-                    <Badge tone={statusTone(row.status)}>
-                      {row.status.replace(/_/g, " ").toLowerCase()}
-                    </Badge>
+                    <StatusBadge status={row.status} variant={toneToStatusVariant(statusTone(row.status))} />
                   ) : null}
                 </div>
                 <div className="mt-3 flex items-end justify-between gap-2">

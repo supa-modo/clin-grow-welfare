@@ -82,7 +82,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             className={clsx(
               "w-full rounded-[0.6rem] border transition-all duration-200",
-              dense ? "px-2.5 py-1.5 text-xs" : "px-4 py-[0.6rem] text-xs lg:text-sm",
+              dense ? "px-2.5 py-1.5 text-xs" : "px-4 py-2 text-xs lg:text-sm",
               "focus:outline-none focus:ring-1 focus:ring-primary-600 focus:border-primary-600",
               "disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-ink-500",
               "placeholder:text-ink-300 placeholder:font-normal",
@@ -90,7 +90,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
               rightIcon && "pr-11",
               error
                 ? "border-red-400 bg-red-50 text-red-900 placeholder:text-red-400"
-                : clsx("text-ink-900", dense ? "border-gray-300 bg-white" : "border-gray-400/70 bg-gray-100"),
+                : clsx("text-ink-900", dense ? "border-gray-300 bg-white" : "border-gray-400/70 "),
               className,
             )}
             {...props}

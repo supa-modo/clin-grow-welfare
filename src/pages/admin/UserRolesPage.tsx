@@ -5,6 +5,7 @@ import { AdminPageLayout, AdminPageMain } from "@/layouts/AdminPageLayout";
 import { PageHeader } from "@/components/ui/PageHeader";
 import DataTable, { type Column } from "@/components/ui/DataTable";
 import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import ToggleSwitch from "@/components/ui/ToggleSwitch";
@@ -177,7 +178,7 @@ export function UserRolesPage() {
     {
       key: "status",
       header: "Status",
-      render: (user) => <Badge tone={user.status === "ACTIVE" ? "success" : "warning"}>{user.status}</Badge>,
+      render: (user) => <StatusBadge status={user.status} />,
     },
     {
       key: "actions",

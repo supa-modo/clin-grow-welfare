@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { StatusBadge, toneToStatusVariant } from "@/components/ui/StatusBadge";
 import DataTable from "@/components/ui/DataTable";
 import Select from "@/components/ui/Select";
 import { money, tone } from "@/pages/admin/shared/adminFormatters";
@@ -190,8 +191,8 @@ export function AttendanceStep({
             header: "Member",
             render: (row) => (
               <div>
-                <p className="font-semibold text-ink-900">{row.name}</p>
-                <p className="text-xs text-ink-500">{row.membershipNumber}</p>
+                <p className="font-bold text-gray-700 text-sm lg:text-[0.9rem]">{row.name}</p>
+                <p className="text-xs mt-1 text-gray-500">{row.membershipNumber}</p>
               </div>
             ),
           },
@@ -201,9 +202,7 @@ export function AttendanceStep({
               row.apology ? (
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge size="xs" tone={tone(row.apology.status)}>
-                      {row.apology.status}
-                    </Badge>
+                    <StatusBadge status={row.apology.status} variant={toneToStatusVariant(tone(row.apology.status))} />
                     {row.apology.status === "SUBMITTED" && !finalized ? (
                       <>
                         <Button
@@ -251,6 +250,7 @@ export function AttendanceStep({
               ) : (
                 <>
                   <Select
+                  dense
                     value={row.status}
                     aria-label={`Attendance status for ${row.name}`}
                     disabled={

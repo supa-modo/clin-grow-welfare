@@ -128,7 +128,7 @@ export function CenteredDialog({
               <FiX className="h-5 w-5" />
             </button>
 
-            <div className="-mx-1 min-h-0 overflow-y-auto px-1 scrollbar-kanban">
+            <div className="-mx-1 min-h-0 overflow-visible px-1">
               {description ? (
                 <div id={descriptionId} className="mt-2 text-sm leading-relaxed text-ink-700">
                   {description}

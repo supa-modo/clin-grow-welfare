@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { FiCheck, FiClock, FiMail, FiPlus, FiXCircle } from "react-icons/fi";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Modal } from "@/components/ui/Modal";
 import SearchableDropdown from "@/components/ui/SearchableDropdown";
 import { DataTable, type Column } from "@/components/ui/DataTable";
@@ -142,8 +142,8 @@ export function FinesStep({
       header: "Member",
       render: (r) => (
         <div>
-          <p className="font-semibold text-ink-900">{r.memberName}</p>
-          <p className="text-xs text-ink-500">{r.membershipNumber}</p>
+          <p className="font-bold text-gray-700 text-sm lg:text-[0.9rem]">{r.memberName}</p>
+          <p className="text-xs mt-1 text-gray-500">{r.membershipNumber}</p>
         </div>
       ),
     },
@@ -154,7 +154,7 @@ export function FinesStep({
         <div className="flex flex-wrap items-center gap-2">
           <span>{r.fineType.replace(/_/g, " ")}</span>
           {r.carriedForward ? (
-            <Badge tone="warning">Carried forward</Badge>
+            <StatusBadge variant="warning">Carried forward</StatusBadge>
           ) : null}
         </div>
       ),
@@ -172,13 +172,18 @@ export function FinesStep({
       header: "Status",
       render: (r) => {
         if (r.deferredThisMeeting)
-          return <Badge tone="neutral">Deferred to next meeting</Badge>;
-        if (r.status === "PAID") return <Badge tone="success">Paid</Badge>;
+          return (
+            <StatusBadge variant="default">
+              Deferred to next meeting
+            </StatusBadge>
+          );
+        if (r.status === "PAID")
+          return <StatusBadge status="PAID">Paid</StatusBadge>;
         if (r.status === "PENDING")
-          return <Badge tone="warning">Pending</Badge>;
+          return <StatusBadge status="PENDING">Pending</StatusBadge>;
         if (r.carriedForward && r.status === "DEFERRED")
-          return <Badge tone="warning">Deferred (due)</Badge>;
-        return <Badge tone="neutral">{r.status}</Badge>;
+          return <StatusBadge status="DEFERRED">Deferred (due)</StatusBadge>;
+        return <StatusBadge status={r.status} />;
       },
     },
     ...(closed
@@ -378,17 +383,23 @@ export function FinesStep({
         </p>
       </Modal>
 
-      <div className="rounded-xl border border-ink-200 bg-white p-4 shadow-sm">
-        <h3 className="text-sm font-semibold text-ink-900">Matters arising</h3>
+      <div className="border-t border-ink-200 bg-white px-4 py-3 mx-4 mt-6">
+        <div className="flex items-center gap-3">
+          <h3 className="text-sm lg:text-[0.95rem] font-bold text-secondary-700">
+            Matters arising
+          </h3>
+
+          <div className="w-px h-4 bg-gray-300" />
+          <p className="mt-1 text-sm text-ink-600">
+            Record any matters arising before proceeding to collections.
+          </p>
+        </div>
         {closed ? (
           <p className="mt-2 whitespace-pre-wrap text-sm text-ink-700">
             {meeting.mattersArising?.trim() || "Nothing recorded."}
           </p>
         ) : (
           <>
-            <p className="mt-1 text-sm text-ink-600">
-              Record any matters arising before proceeding to collections.
-            </p>
             <textarea
               className="mt-3 min-h-30 w-full rounded-lg border border-ink-200 px-3 py-2 text-sm text-ink-800"
               value={mattersArisingDraft}

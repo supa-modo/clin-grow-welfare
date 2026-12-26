@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import clsx from "clsx";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 
 export function FinanceMetric({
   label,
@@ -211,18 +211,16 @@ export function LoanRepaymentBlock({
             {outstanding}
           </p>
         </div>
-        <Badge
-          size="xs"
-          tone={
+        <StatusBadge
+          status={status}
+          variant={
             tone === "danger"
               ? "danger"
               : tone === "warning"
                 ? "warning"
                 : "success"
           }
-        >
-          {status.replace(/_/g, " ")}
-        </Badge>
+        />
       </div>
 
       <div className="lg:mt-2 rounded-2xl bg-gray-50/80 px-1 py-4">

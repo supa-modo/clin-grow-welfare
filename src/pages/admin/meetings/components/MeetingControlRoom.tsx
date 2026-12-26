@@ -21,6 +21,7 @@ import {
 } from "react-icons/fi";
 import { PiMapPinAreaDuotone } from "react-icons/pi";
 import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import {
   RowActionsMenu,
@@ -29,7 +30,6 @@ import {
 import { Card } from "@/components/ui/Card";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { RefreshIconButton } from "@/components/ui/RefreshIconButton";
-import { tone } from "@/pages/admin/shared/adminFormatters";
 import type { MeetingStep } from "../types";
 import {
   canCloseMeeting,
@@ -87,7 +87,7 @@ function SittingNotice({ children }: { children: ReactNode }) {
   return (
     <div className="flex gap-2.5 border-b border-amber-100 bg-amber-50/90 px-4 py-2.5 text-xs leading-5 text-amber-950">
       <FiAlertTriangle
-        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600"
+        className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
         aria-hidden
       />
       <p>{children}</p>
@@ -323,11 +323,14 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="shrink-0">
-        <section className="overflow-hidden rounded-[0.8rem] border border-slate-200 bg-white shadow-sm">
+        <section className="overflow-hidden rounded-[0.8rem] border border-slate-200 bg-white">
           {closed ? (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-700">
               <p className="flex items-center gap-2">
-                <FiLock className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden />
+                <FiLock
+                  className="h-4 w-4 shrink-0 text-slate-500"
+                  aria-hidden
+                />
                 <span>
                   <strong>This meeting is closed.</strong> View only.
                 </span>
@@ -370,18 +373,10 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
           <div className="flex flex-col gap-4 px-4 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0 flex items-center gap-3">
               <h2 className="font-google text-lg font-extrabold tracking-tight text-slate-950">
-                {m.meetingNumber}
+                {m.meetingNumber} ({readableLabel(m.meetingType)})
               </h2>
               <div className="w-px h-4 bg-gray-300" />
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500">
-                <Badge size="xs" tone={tone(m.status)}>
-                  {readableLabel(m.status)}
-                </Badge>
-                <Badge size="xs">{readableLabel(m.meetingType)}</Badge>
-                <span
-                  className="hidden h-3 w-px bg-slate-200 sm:inline-block"
-                  aria-hidden
-                />
                 <span className="inline-flex items-center gap-1.5">
                   <FiCalendar
                     className="h-3.5 w-3.5 text-slate-400"
@@ -396,6 +391,9 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
                   />
                   {m.venue ?? "Venue pending"}
                 </span>
+                <StatusBadge status={m.status}>
+                  {readableLabel(m.status)}
+                </StatusBadge>
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2 lg:justify-end">

@@ -31,8 +31,8 @@ export function PageHeader({
             </h1>
             {effectiveSubtitle ? (
               <>
-                <div className="hidden h-5 w-px bg-gray-400 lg:block" />
-                <div className="max-w-3xl text-[0.875rem] text-ink-500 lg:text-sm">
+                <div className="hidden h-4 w-px bg-gray-400 lg:block" />
+                <div className="max-w-3xl text-[0.875rem] text-gray-600 lg:text-sm">
                   {effectiveSubtitle}
                 </div>
               </>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { DataTable } from "@/components/ui/DataTable";
 import { StatCard } from "@/components/ui/Card";
+import { PageLoading } from "@/components/ui/Skeleton";
 import { useAuthStore } from "@/store/auth";
 import { useUiStore } from "@/store/uiStore";
 import type { FinancialYear } from "@/types/ledger";
@@ -158,6 +159,7 @@ export function AgmDistributionPage() {
           {error}
         </p>
       )}
+      {!data && !error ? <PageLoading variant="table" stats={4} /> : null}
       {data && (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

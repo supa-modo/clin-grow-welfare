@@ -5,10 +5,10 @@ import { Link } from "react-router-dom";
 import { loanApi } from "@/services/loanApi";
 import type { LoanEligibility } from "@/types/loan";
 import { api } from "@/services/api";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/Feedback";
 import { SearchBar } from "@/components/ui/SearchBar";
-import { SetupState } from "@/components/member/MemberCards";
+import { CardListSkeleton, Skeleton } from "@/components/ui/Skeleton";
 import { useUiStore } from "@/store/uiStore";
 import clsx from "clsx";
 import {
@@ -420,9 +420,9 @@ function MeetingRow({
               </span>
             ) : null}
             {openLoanWindow ? (
-              <Badge size="xs" tone="success">
+              <StatusBadge variant="success">
                 Loan window open
-              </Badge>
+              </StatusBadge>
             ) : null}
           </div>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500">
@@ -565,11 +565,15 @@ export function MemberMeetingsPage() {
 
   if (loading) {
     return (
-      <SetupState
-        loading
-        title="Loading meetings"
-        message="Fetching notices, attendance, and your weekly payments…"
-      />
+      <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 pb-8" role="status">
+        <span className="sr-only">Loading meetings</span>
+        <div className="space-y-2 pt-4">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-4 w-80 max-w-full" />
+        </div>
+        <Skeleton className="h-40 w-full rounded-2xl" />
+        <CardListSkeleton count={4} />
+      </div>
     );
   }
 

@@ -1,5 +1,5 @@
 import { RichTextContent } from '@/components/ui/RichTextContent';
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Modal } from "@/components/ui/Modal";
 import type { MeetingRecord, MeetingRoster } from "../types";
 
@@ -57,7 +57,7 @@ export function MeetingDetailsModal({
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-ink-200 bg-ink-50 p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Status</p>
-            <div className="mt-2"><Badge>{meeting.status.replace(/_/g, " ")}</Badge></div>
+            <div className="mt-2"><StatusBadge status={meeting.status} /></div>
           </div>
           <div className="rounded-xl border border-ink-200 bg-ink-50 p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Attendance</p>

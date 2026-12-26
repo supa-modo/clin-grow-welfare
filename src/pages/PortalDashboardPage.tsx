@@ -97,7 +97,7 @@ export function PortalDashboardPage({ portal }: PortalDashboardPageProps) {
         </Card>
       ) : (
         <>
-          <StateBlock loading={loading} error={error} />
+          <StateBlock loading={loading} error={error} loadingVariant="dashboard" />
           {executive && !loading && !error ? (
             <>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">

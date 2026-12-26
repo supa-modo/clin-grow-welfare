@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { FiCheck } from "react-icons/fi";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge, toneToStatusVariant } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { CenteredDialog } from "@/components/ui/CenteredDialog";
 import DateInput from "@/components/ui/DateInput";
 import { DataTable, type Column } from "@/components/ui/DataTable";
-import { Modal } from "@/components/ui/Modal";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import SearchableDropdown from "@/components/ui/SearchableDropdown";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
@@ -14,7 +13,12 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import ToggleSwitch from "@/components/ui/ToggleSwitch";
 import { money } from "@/pages/admin/shared/adminFormatters";
-import type { CollectionDraft, MeetingRecord, MeetingRoster, RosterMember } from "../../types";
+import type {
+  CollectionDraft,
+  MeetingRecord,
+  MeetingRoster,
+  RosterMember,
+} from "../../types";
 import {
   collectionDraftKey,
   collectionTotalsFromMeeting,
@@ -28,6 +32,10 @@ import {
 import { AmountInput, PaymentModeSelect, PersonCell } from "../PaymentFields";
 import { PostedItemsCorrectionPanel } from "../PostedItemsCorrectionPanel";
 import { PostedItemsTable } from "../PostedItemsTable";
+import { TbCheck, TbCircleCheckFilled } from "react-icons/tb";
+import { BiSolidCheckCircle } from "react-icons/bi";
+import { PiContactlessPayment } from "react-icons/pi";
+import { RefreshIconButton } from "@/components/ui/RefreshIconButton";
 
 type CollectionTab = "weekly" | "share" | "welfare" | "registration";
 type Filter = "all" | "due";
@@ -101,9 +109,16 @@ const CONTRIBUTION_TYPES = [
 const CORRECTION_TYPES = [...CONTRIBUTION_TYPES, "FINE_PAYMENT"];
 
 const dayText = (iso: string) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" });
+  new Date(`${iso}T00:00:00`).toLocaleDateString("en-KE", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 const monthText = (iso: string) =>
-  new Date(`${iso.slice(0, 7)}-01T00:00:00`).toLocaleDateString("en-KE", { month: "long", year: "numeric" });
+  new Date(`${iso.slice(0, 7)}-01T00:00:00`).toLocaleDateString("en-KE", {
+    month: "long",
+    year: "numeric",
+  });
 
 /** What the payment on this row would cover, worked out from the period chosen. */
 type PaymentState = {
@@ -125,7 +140,13 @@ const NOTE_TONES = {
 function PeriodNote({ note }: { note: PaymentState["note"] }) {
   if (!note) return null;
   return (
-    <p className={clsx("mt-1 max-w-44 text-xs leading-4", NOTE_TONES[note.tone])} role={note.tone === "warning" ? "alert" : undefined}>
+    <p
+      className={clsx(
+        "pl-1.5 mt-1 max-w-44 text-[0.8rem] leading-4",
+        NOTE_TONES[note.tone],
+      )}
+      role={note.tone === "warning" ? "alert" : undefined}
+    >
       {note.text}
     </p>
   );
@@ -140,7 +161,11 @@ export function CollectionsStep(props: Props) {
           <h3 className="font-bold text-ink-900">Collections</h3>
           <Totals totals={totals} />
         </div>
-        <PostedItemsTable meeting={props.meeting} types={CONTRIBUTION_TYPES} emptyTitle="No collections recorded" />
+        <PostedItemsTable
+          meeting={props.meeting}
+          types={CONTRIBUTION_TYPES}
+          emptyTitle="No collections recorded"
+        />
       </div>
     );
   }
@@ -158,7 +183,9 @@ function Totals({ totals }: { totals: Record<string, number> }) {
       ].map(([label, value]) => (
         <div key={label}>
           <dt className="text-xs text-ink-500">{label}</dt>
-          <dd className="font-bold tabular-nums text-ink-900">{money(value)}</dd>
+          <dd className="font-bold tabular-nums text-ink-900">
+            {money(value)}
+          </dd>
         </div>
       ))}
     </dl>
@@ -198,12 +225,18 @@ function OpenCollections({
 
   const correcting = isCorrectionMode(meeting);
   const finalized = Boolean(meeting.collectionsFinalizedAt);
-  const collectionsPaused = Boolean(roster?.collectionsPaused || readiness?.collectionsPaused);
+  const collectionsPaused = Boolean(
+    roster?.collectionsPaused || readiness?.collectionsPaused,
+  );
   const savingsPaused = collectionsPaused && !correcting;
   const locked = finalized && !correcting;
   const meetingReady =
-    !["CANCELLED", "SCHEDULED", "NOTICE_SENT", "OPEN"].includes(meeting.status) && Boolean(meeting.attendanceFinalizedAt);
-  const cleared = Boolean(readiness?.ready || constitutionalOverride || collectionsPaused);
+    !["CANCELLED", "SCHEDULED", "NOTICE_SENT", "OPEN"].includes(
+      meeting.status,
+    ) && Boolean(meeting.attendanceFinalizedAt);
+  const cleared = Boolean(
+    readiness?.ready || constitutionalOverride || collectionsPaused,
+  );
   const monthlyDue = roster?.settings?.monthlyWelfareContribution ?? 250;
   const registrationFee = roster?.settings.registrationFeeAmount ?? 1000;
   // The saving belongs to the week of the meeting, even when it is recorded later.
@@ -213,47 +246,86 @@ function OpenCollections({
   const fineAmount = roster?.settings.unpaidWeeklySavingsFine ?? 250;
   // The mark can change until the loan window first opens, or while corrections are on.
   const canMarkUnpaid =
-    !collectionsPaused && Boolean(meeting.attendanceFinalizedAt) && (!meeting.loanStageReachedAt || correcting);
+    !collectionsPaused &&
+    Boolean(meeting.attendanceFinalizedAt) &&
+    (!meeting.loanStageReachedAt || correcting);
 
   const readinessRows = readiness?.rows ?? [];
-  const readinessByMember = new Map(readinessRows.map((row) => [row.memberId, row]));
-  const unpaidMemberIds = readinessRows.filter((row) => !row.weeklyOk).map((row) => row.memberId);
+  const readinessByMember = new Map(
+    readinessRows.map((row) => [row.memberId, row]),
+  );
+  const unpaidMemberIds = readinessRows
+    .filter((row) => !row.weeklyOk)
+    .map((row) => row.memberId);
   const waiting = readinessRows.filter((row) => !row.ready).length;
   const dueWaiverRows = readinessRows.filter(
-    (row) => !row.ready || row.weeklyWaived || row.weeklyNotPaying || row.welfareWaived,
+    (row) =>
+      !row.ready ||
+      row.weeklyWaived ||
+      row.weeklyNotPaying ||
+      row.welfareWaived,
   );
   const selectedWaiverRow =
-    readinessRows.find((row) => row.memberId === selectedWaiverMemberId) ?? dueWaiverRows[0];
-  const waiverOptions = (dueWaiverRows.length ? dueWaiverRows : readinessRows).map((row) => ({
+    readinessRows.find((row) => row.memberId === selectedWaiverMemberId) ??
+    dueWaiverRows[0];
+  const waiverOptions = (
+    dueWaiverRows.length ? dueWaiverRows : readinessRows
+  ).map((row) => ({
     value: row.memberId,
     label: `${row.name} (${row.membershipNumber})`,
   }));
-  const allWeeklyWaived = readinessRows.length > 0 && readinessRows.every((row) => row.weeklyWaived);
+  const allWeeklyWaived =
+    readinessRows.length > 0 && readinessRows.every((row) => row.weeklyWaived);
 
-  const members = useMemo(() => (roster?.members ?? []).filter((row) => !row.joinedLater), [roster]);
-  const waitingMembers = finalized ? [] : (roster?.members ?? []).filter((row) => row.canJoinCollections);
-  const registrationMembers = collectionsPaused ? [] : (roster?.registrationMembers ?? []);
-  const tab: CollectionTab = selectedTab === "registration" && !registrationMembers.length ? "weekly" : selectedTab;
+  const members = useMemo(
+    () => (roster?.members ?? []).filter((row) => !row.joinedLater),
+    [roster],
+  );
+  const waitingMembers = finalized
+    ? []
+    : (roster?.members ?? []).filter((row) => row.canJoinCollections);
+  const registrationMembers = collectionsPaused
+    ? []
+    : (roster?.registrationMembers ?? []);
+  const tab: CollectionTab =
+    selectedTab === "registration" && !registrationMembers.length
+      ? "weekly"
+      : selectedTab;
 
   const isDue = (row: RosterMember, kind: CollectionTab) => {
     const { weeklySavings, shareCapital, welfareKitty } = row.expectations;
     const state = readinessByMember.get(row.member.id);
     if (kind === "weekly") {
-      return weeklySavings.paidThisWeek < weeklySavings.min && !state?.weeklyWaived && !unpaidSavingsFine(row);
+      return (
+        weeklySavings.paidThisWeek < weeklySavings.min &&
+        !state?.weeklyWaived &&
+        !unpaidSavingsFine(row)
+      );
     }
-    if (kind === "share") return shareCapital.remaining > 0 && shareCapital.windowOpen !== false;
-    return (welfareKitty.remainingThisMonth ?? welfareKitty.dueThisMonth) > 0 && !state?.welfareWaived;
+    if (kind === "share")
+      return shareCapital.remaining > 0 && shareCapital.windowOpen !== false;
+    return (
+      (welfareKitty.remainingThisMonth ?? welfareKitty.dueThisMonth) > 0 &&
+      !state?.welfareWaived
+    );
   };
-  const dueCount = (kind: CollectionTab) => members.filter((row) => isDue(row, kind)).length;
+  const dueCount = (kind: CollectionTab) =>
+    members.filter((row) => isDue(row, kind)).length;
 
   const query = search.trim().toLowerCase();
   const matches = (member: { name: string; membershipNumber: string }) =>
-    !query || `${member.name} ${member.membershipNumber}`.toLowerCase().includes(query);
-  const rows = members.filter((row) => matches(row.member) && (filter === "all" || isDue(row, tab)));
+    !query ||
+    `${member.name} ${member.membershipNumber}`.toLowerCase().includes(query);
+  const rows = members.filter(
+    (row) => matches(row.member) && (filter === "all" || isDue(row, tab)),
+  );
 
   const paymentState = (row: RosterMember): PaymentState => {
     const { weeklySavings, shareCapital, welfareKitty } = row.expectations;
-    const draft = collectionDraft[collectionDraftKey(meeting.id, row.member.id, TAB_TYPE[tab])];
+    const draft =
+      collectionDraft[
+        collectionDraftKey(meeting.id, row.member.id, TAB_TYPE[tab])
+      ];
 
     if (tab === "weekly") {
       const periodDate = draft?.periodDate || meetingDay;
@@ -261,29 +333,59 @@ function OpenCollections({
       const paid = Number(weeklySavings.paymentsByWeek?.[week] ?? 0);
       const remaining = Math.max(0, weeklySavings.max - paid);
       const over = Number(draft?.amount || 0) > remaining + 0.01;
-      const more = remaining > 0 ? ` Up to ${money(remaining)} more can be added.` : "";
+      const more =
+        remaining > 0 ? ` Up to ${money(remaining)} more can be added.` : "";
       const note: PaymentState["note"] =
         week === meetingWeek
           ? over && remaining > 0
-            ? { text: `Only ${money(remaining)} can be added for this week.`, tone: "warning" }
+            ? {
+                text: `Only ${money(remaining)} can be added for this week.`,
+                tone: "warning",
+              }
             : paid > 0
-            ? { text: remaining > 0 ? `${money(remaining)} more can be added.` : "Paid in full.", tone: "muted" }
-            : undefined
+              ? {
+                  text:
+                    remaining > 0
+                      ? `${money(remaining)} more can be added.`
+                      : "Paid in full.",
+                  tone: "muted",
+                }
+              : undefined
           : paid > 0
-            ? { text: `Already paid ${money(paid)} for the week of ${dayText(week)}.${more}`, tone: "warning" }
-            : { text: `Not yet paid for the week of ${dayText(week)}.`, tone: "muted" };
-      return { suggested: remaining, periodDate, note, full: remaining <= 0, over };
+            ? {
+                text: `Already paid ${money(paid)} for the week of ${dayText(week)}.${more}`,
+                tone: "warning",
+              }
+            : {
+                text: `Not yet paid for the week of ${dayText(week)}.`,
+                tone: "muted",
+              };
+      return {
+        suggested: remaining,
+        periodDate,
+        note,
+        full: remaining <= 0,
+        over,
+      };
     }
 
     if (tab === "welfare") {
       const periodDate = draft?.periodDate || meetingMonth;
-      const paid = Number(welfareKitty.paymentsByMonth?.[periodDate.slice(0, 7)] ?? 0);
-      const remaining = Math.max(0, (welfareKitty.monthlyDue ?? monthlyDue) - paid);
+      const paid = Number(
+        welfareKitty.paymentsByMonth?.[periodDate.slice(0, 7)] ?? 0,
+      );
+      const remaining = Math.max(
+        0,
+        (welfareKitty.monthlyDue ?? monthlyDue) - paid,
+      );
       const ownMonth = periodDate.slice(0, 7) === meetingMonth.slice(0, 7);
       const over = Number(draft?.amount || 0) > remaining + 0.01;
       const note: PaymentState["note"] =
         over && remaining > 0
-          ? { text: `Only ${money(remaining)} is due for ${monthText(periodDate)}.`, tone: "warning" }
+          ? {
+              text: `Only ${money(remaining)} is due for ${monthText(periodDate)}.`,
+              tone: "warning",
+            }
           : ownMonth
             ? undefined
             : paid > 0
@@ -291,8 +393,17 @@ function OpenCollections({
                   text: `Already paid ${money(paid)} for ${monthText(periodDate)}.${remaining > 0 ? ` ${money(remaining)} is left.` : ""}`,
                   tone: "warning",
                 }
-              : { text: `Not yet paid for ${monthText(periodDate)}.`, tone: "muted" };
-      return { suggested: remaining, periodDate, note, full: remaining <= 0, over };
+              : {
+                  text: `Not yet paid for ${monthText(periodDate)}.`,
+                  tone: "muted",
+                };
+      return {
+        suggested: remaining,
+        periodDate,
+        note,
+        full: remaining <= 0,
+        over,
+      };
     }
 
     const windowClosed = shareCapital.windowOpen === false;
@@ -303,11 +414,23 @@ function OpenCollections({
     };
   };
 
-  const setDraft = (memberId: string, type: string, patch: Partial<CollectionDraft[string]>, amount: number) => {
+  const setDraft = (
+    memberId: string,
+    type: string,
+    patch: Partial<CollectionDraft[string]>,
+    amount: number,
+  ) => {
     const key = collectionDraftKey(meeting.id, memberId, type);
     setCollectionDraft((state) => ({
       ...state,
-      [key]: { ...(state[key] ?? { type, amount: String(amount), paymentMethod: "CASH" }), ...patch },
+      [key]: {
+        ...(state[key] ?? {
+          type,
+          amount: String(amount),
+          paymentMethod: "CASH",
+        }),
+        ...patch,
+      },
     }));
   };
 
@@ -316,38 +439,82 @@ function OpenCollections({
     const { weeklySavings, welfareKitty } = row.expectations;
     const left =
       tab === "weekly"
-        ? weeklySavings.max - Number(weeklySavings.paymentsByWeek?.[weekKey(periodDate)] ?? 0)
-        : (welfareKitty.monthlyDue ?? monthlyDue) - Number(welfareKitty.paymentsByMonth?.[periodDate.slice(0, 7)] ?? 0);
+        ? weeklySavings.max -
+          Number(weeklySavings.paymentsByWeek?.[weekKey(periodDate)] ?? 0)
+        : (welfareKitty.monthlyDue ?? monthlyDue) -
+          Number(welfareKitty.paymentsByMonth?.[periodDate.slice(0, 7)] ?? 0);
     const amount = Math.max(0, left);
-    setDraft(row.member.id, TAB_TYPE[tab], { periodDate, amount: String(amount) }, amount);
+    setDraft(
+      row.member.id,
+      TAB_TYPE[tab],
+      { periodDate, amount: String(amount) },
+      amount,
+    );
   };
 
   const paidColumn: Column<RosterMember> = {
     key: "paid",
-    header: tab === "weekly" ? "Paid this week" : tab === "welfare" ? "Paid this month" : "Paid to date",
+    header:
+      tab === "weekly"
+        ? "Paid this week"
+        : tab === "welfare"
+          ? "Paid this month"
+          : "Paid to date",
     render: (row) => {
       const { weeklySavings, shareCapital, welfareKitty } = row.expectations;
       const state = readinessByMember.get(row.member.id);
       const [paid, target, enough] =
         tab === "weekly"
-          ? [weeklySavings.paidThisWeek, weeklySavings.max, weeklySavings.paidThisWeek >= weeklySavings.min]
+          ? [
+              weeklySavings.paidThisWeek,
+              weeklySavings.max,
+              weeklySavings.paidThisWeek >= weeklySavings.min,
+            ]
           : tab === "welfare"
             ? [
                 welfareKitty.paidThisMonth,
                 welfareKitty.monthlyDue ?? monthlyDue,
-                (welfareKitty.remainingThisMonth ?? welfareKitty.dueThisMonth) <= 0,
+                (welfareKitty.remainingThisMonth ??
+                  welfareKitty.dueThisMonth) <= 0,
               ]
-            : [shareCapital.paidToDate, shareCapital.max, shareCapital.remaining <= 0];
+            : [
+                shareCapital.paidToDate,
+                shareCapital.max,
+                shareCapital.remaining <= 0,
+              ];
       const fine = tab === "weekly" ? unpaidSavingsFine(row) : undefined;
-      const waived = tab === "weekly" ? state?.weeklyWaived : tab === "welfare" ? state?.welfareWaived : false;
+      const waived =
+        tab === "weekly"
+          ? state?.weeklyWaived
+          : tab === "welfare"
+            ? state?.welfareWaived
+            : false;
       return (
         <div className="min-w-28">
           <p className="flex items-center gap-1.5 whitespace-nowrap">
-            {enough ? <FiCheck className="h-4 w-4 shrink-0 text-green-600" aria-label="Paid" /> : null}
-            <span className={clsx("font-semibold tabular-nums", paid > 0 ? "text-ink-900" : "text-ink-500")}>{money(paid)}</span>
+            {enough ? (
+              <BiSolidCheckCircle
+                className="h-5 w-5 shrink-0 text-green-700"
+                aria-label="Paid"
+              />
+            ) : null}
+            <span
+              className={clsx(
+                "font-bold font-googleflex ",
+                paid > 0 ? "text-gray-800" : "text-gray-500",
+              )}
+            >
+              {money(paid)}
+            </span>
           </p>
-          <p className="text-xs text-ink-500">of {money(target)}</p>
-          {waived ? <p className="text-xs font-semibold text-ink-600">Waived</p> : null}
+          <p className="text-xs text-gray-500 font-googleflex font-semibold">
+            of {money(target)}
+          </p>
+          {waived ? (
+            <p className="text-xs font-semibold text-amber-700">
+              Payment Waived
+            </p>
+          ) : null}
           {fine && !savingsPaused ? (
             <p className="text-xs font-semibold text-red-600">
               {fine.status === "WAIVED"
@@ -364,14 +531,20 @@ function OpenCollections({
     {
       key: "member",
       header: "Member",
-      render: (row) => <PersonCell name={row.member.name} detail={row.member.membershipNumber} />,
+      render: (row) => (
+        <PersonCell
+          name={row.member.name}
+          detail={row.member.membershipNumber}
+        />
+      ),
     },
     paidColumn,
     ...(tab === "weekly" || tab === "welfare"
       ? [
           {
             key: "period",
-            header: tab === "weekly" ? "Payment for week of" : "Payment for month",
+            header:
+              tab === "weekly" ? "Payment for week of" : "Payment for month",
             render: (row: RosterMember) => {
               const state = paymentState(row);
               return (
@@ -383,13 +556,31 @@ function OpenCollections({
                     wrapperClassName="!w-36"
                     mode={tab === "weekly" ? "date" : "month"}
                     aria-label={`${tab === "weekly" ? "Week" : "Month"} paid for by ${row.member.name}`}
-                    className={state.note?.tone === "warning" ? "border-red-500" : undefined}
+                    className={
+                      state.note?.tone === "warning"
+                        ? "border-red-500"
+                        : undefined
+                    }
                     disabled={tab === "weekly" && savingsPaused}
-                    value={tab === "weekly" ? state.periodDate : state.periodDate?.slice(0, 7)}
+                    value={
+                      tab === "weekly"
+                        ? state.periodDate
+                        : state.periodDate?.slice(0, 7)
+                    }
                     onChange={(event) => {
                       const value = event.target.value;
-                      if (value) setPeriod(row, tab === "weekly" ? value : `${value}-01`);
-                      else setDraft(row.member.id, TAB_TYPE[tab], { periodDate: "" }, state.suggested);
+                      if (value)
+                        setPeriod(
+                          row,
+                          tab === "weekly" ? value : `${value}-01`,
+                        );
+                      else
+                        setDraft(
+                          row.member.id,
+                          TAB_TYPE[tab],
+                          { periodDate: "" },
+                          state.suggested,
+                        );
                     }}
                   />
                   <PeriodNote note={state.note} />
@@ -404,14 +595,24 @@ function OpenCollections({
       header: "Amount",
       render: (row) => {
         const state = paymentState(row);
-        const draft = collectionDraft[collectionDraftKey(meeting.id, row.member.id, TAB_TYPE[tab])];
+        const draft =
+          collectionDraft[
+            collectionDraftKey(meeting.id, row.member.id, TAB_TYPE[tab])
+          ];
         return (
           <AmountInput
             name={row.member.name}
             value={draft?.amount ?? String(state.suggested)}
             invalid={state.over && !state.full}
             disabled={state.full || (savingsPaused && tab !== "welfare")}
-            onChange={(amount) => setDraft(row.member.id, TAB_TYPE[tab], { amount }, state.suggested)}
+            onChange={(amount) =>
+              setDraft(
+                row.member.id,
+                TAB_TYPE[tab],
+                { amount },
+                state.suggested,
+              )
+            }
           />
         );
       },
@@ -424,9 +625,20 @@ function OpenCollections({
         return (
           <PaymentModeSelect
             name={row.member.name}
-            value={collectionDraft[collectionDraftKey(meeting.id, row.member.id, TAB_TYPE[tab])]?.paymentMethod}
+            value={
+              collectionDraft[
+                collectionDraftKey(meeting.id, row.member.id, TAB_TYPE[tab])
+              ]?.paymentMethod
+            }
             disabled={state.full || (savingsPaused && tab !== "welfare")}
-            onChange={(paymentMethod) => setDraft(row.member.id, TAB_TYPE[tab], { paymentMethod }, state.suggested)}
+            onChange={(paymentMethod) =>
+              setDraft(
+                row.member.id,
+                TAB_TYPE[tab],
+                { paymentMethod },
+                state.suggested,
+              )
+            }
           />
         );
       },
@@ -436,16 +648,23 @@ function OpenCollections({
       header: "",
       render: (row) => {
         const state = paymentState(row);
-        const draft = collectionDraft[collectionDraftKey(meeting.id, row.member.id, TAB_TYPE[tab])];
+        const draft =
+          collectionDraft[
+            collectionDraftKey(meeting.id, row.member.id, TAB_TYPE[tab])
+          ];
         const amount = Number(draft?.amount ?? state.suggested);
         const { weeklySavings } = row.expectations;
         const fine = tab === "weekly" ? unpaidSavingsFine(row) : undefined;
         // A fined member can still pay after collections are finalized, until the loan window opens.
-        const latePayment = Boolean(fine && ["PENDING", "DEFERRED"].includes(fine.status)) && !meeting.loanStageReachedAt;
+        const latePayment =
+          Boolean(fine && ["PENDING", "DEFERRED"].includes(fine.status)) &&
+          !meeting.loanStageReachedAt;
         const canPost =
           !busy &&
           meetingReady &&
-          (!locked || latePayment || (tab === "welfare" && collectionsPaused)) &&
+          (!locked ||
+            latePayment ||
+            (tab === "welfare" && collectionsPaused)) &&
           (tab === "welfare" || !savingsPaused) &&
           !state.full &&
           !state.over &&
@@ -487,11 +706,18 @@ function OpenCollections({
             <Button
               size="xs"
               rounded="full"
+              icon={<TbCheck className="h-4 w-4 shrink-0" />}
               disabled={!canPost}
-              title={latePayment ? "Paying before the loan window opens removes the fine" : undefined}
-              onClick={() => onPost(row.member.id, TAB_TYPE[tab], amount, state.periodDate)}
+              title={
+                latePayment
+                  ? "Paying before the loan window opens removes the fine"
+                  : undefined
+              }
+              onClick={() =>
+                onPost(row.member.id, TAB_TYPE[tab], amount, state.periodDate)
+              }
             >
-              Post
+              Post Payment
             </Button>
           </div>
         );
@@ -500,11 +726,21 @@ function OpenCollections({
   ];
 
   const registrationColumns: Column<(typeof registrationMembers)[number]>[] = [
-    { key: "member", header: "Member", render: (row) => <PersonCell name={row.name} detail={row.membershipNumber} /> },
+    {
+      key: "member",
+      header: "Member",
+      render: (row) => (
+        <PersonCell name={row.name} detail={row.membershipNumber} />
+      ),
+    },
     {
       key: "fee",
       header: "Fee",
-      render: () => <span className="font-semibold tabular-nums text-ink-900">{money(registrationFee)}</span>,
+      render: () => (
+        <span className="font-semibold tabular-nums text-ink-900">
+          {money(registrationFee)}
+        </span>
+      ),
     },
     {
       key: "mode",
@@ -512,8 +748,14 @@ function OpenCollections({
       render: (row) => (
         <PaymentModeSelect
           name={row.name}
-          value={collectionDraft[collectionDraftKey(meeting.id, row.id, "REGISTRATION")]?.paymentMethod}
-          onChange={(paymentMethod) => setDraft(row.id, "REGISTRATION", { paymentMethod }, registrationFee)}
+          value={
+            collectionDraft[
+              collectionDraftKey(meeting.id, row.id, "REGISTRATION")
+            ]?.paymentMethod
+          }
+          onChange={(paymentMethod) =>
+            setDraft(row.id, "REGISTRATION", { paymentMethod }, registrationFee)
+          }
         />
       ),
     },
@@ -525,7 +767,14 @@ function OpenCollections({
           size="xs"
           rounded="full"
           disabled={!!busy || locked}
-          onClick={() => onPost(row.id, "REGISTRATION", registrationFee, meeting.meetingDate.slice(0, 10))}
+          onClick={() =>
+            onPost(
+              row.id,
+              "REGISTRATION",
+              registrationFee,
+              meeting.meetingDate.slice(0, 10),
+            )
+          }
         >
           Collect fee
         </Button>
@@ -568,9 +817,9 @@ function OpenCollections({
           <div className="min-w-0 flex-1 basis-80">
             <div className="flex items-center gap-2.5">
               <h3 className="font-bold text-ink-900">Collections</h3>
-              <Badge size="xs" tone={status.tone}>
+              <StatusBadge variant={toneToStatusVariant(status.tone)}>
                 {status.text}
-              </Badge>
+              </StatusBadge>
             </div>
             <p className="mt-1 text-sm text-ink-600">{summary}</p>
             {!finalized && !collectionsPaused && readinessRows.length ? (
@@ -593,11 +842,12 @@ function OpenCollections({
             <RowActionsMenu
               ariaLabel="Collection readiness actions"
               items={[
-                { key: "refresh", label: "Refresh", disabled: !!busy, onClick: onRefreshReadiness },
+                
                 {
                   key: "waivers",
                   label: "Manage waivers",
-                  disabled: !!busy || !waiverOptions.length || collectionsPaused,
+                  disabled:
+                    !!busy || !waiverOptions.length || collectionsPaused,
                   onClick: () => setShowWaivers(true),
                 },
                 ...(canMarkUnpaid && fineAmount > 0 && unpaidMemberIds.length
@@ -614,7 +864,9 @@ function OpenCollections({
                   ? [
                       {
                         key: "bulk-weekly",
-                        label: allWeeklyWaived ? "Restore weekly savings for all" : "Waive weekly savings for all",
+                        label: allWeeklyWaived
+                          ? "Restore weekly savings for all"
+                          : "Waive weekly savings for all",
                         disabled: !!busy || locked,
                         onClick: () => onBulkWaiveWeekly(!allWeeklyWaived),
                       },
@@ -635,6 +887,13 @@ function OpenCollections({
                   : []),
               ]}
             />
+            <RefreshIconButton
+              size="sm"
+              
+              onClick={onRefreshReadiness}
+              disabled={!!busy}
+              loading={busy === "collections-refresh"}
+            />
             {!finalized && onSkip && collectionsPaused ? (
               <Button
                 size="sm"
@@ -653,7 +912,10 @@ function OpenCollections({
                 size="sm"
                 rounded="full"
                 disabled={!!busy || !cleared}
-                isLoading={busy === "collections-finalize" || busy === "collections-check"}
+                isLoading={
+                  busy === "collections-finalize" ||
+                  busy === "collections-check"
+                }
                 loadingText="Finalizing..."
                 onClick={onFinalize}
               >
@@ -680,9 +942,12 @@ function OpenCollections({
 
       {waitingMembers.length > 0 ? (
         <section className="rounded-2xl border border-secondary-200 bg-secondary-50 px-4 py-3">
-          <p className="text-sm font-bold text-ink-900">Newly approved members</p>
+          <p className="text-sm font-bold text-ink-900">
+            Newly approved members
+          </p>
           <p className="text-xs text-ink-600">
-            Approved after attendance was finalized. Members you add are recorded as present.
+            Approved after attendance was finalized. Members you add are
+            recorded as present.
           </p>
           <ul className="mt-2.5 flex flex-wrap gap-2">
             {waitingMembers.map(({ member }) => (
@@ -692,9 +957,16 @@ function OpenCollections({
               >
                 <span className="text-sm font-semibold text-ink-900">
                   {member.name}
-                  <span className="ml-2 text-xs font-normal text-ink-500">{member.membershipNumber}</span>
+                  <span className="ml-2 text-xs font-normal text-ink-500">
+                    {member.membershipNumber}
+                  </span>
                 </span>
-                <Button size="xs" rounded="full" disabled={!!busy} onClick={() => onAddMember(member.id)}>
+                <Button
+                  size="xs"
+                  rounded="full"
+                  disabled={!!busy}
+                  onClick={() => onAddMember(member.id)}
+                >
                   Add
                 </Button>
               </li>
@@ -715,11 +987,29 @@ function OpenCollections({
 
       <SegmentedTabs<CollectionTab>
         tabs={[
-          { value: "weekly", label: "Weekly savings", count: savingsPaused ? undefined : dueCount("weekly") },
-          { value: "share", label: "Share capital", count: savingsPaused ? undefined : dueCount("share") },
-          { value: "welfare", label: "Welfare kitty", count: dueCount("welfare") },
+          {
+            value: "weekly",
+            label: "Weekly savings",
+            count: savingsPaused ? undefined : dueCount("weekly"),
+          },
+          {
+            value: "share",
+            label: "Share capital",
+            count: savingsPaused ? undefined : dueCount("share"),
+          },
+          {
+            value: "welfare",
+            label: "Welfare kitty",
+            count: dueCount("welfare"),
+          },
           ...(registrationMembers.length
-            ? [{ value: "registration" as const, label: "Registration", count: registrationMembers.length }]
+            ? [
+                {
+                  value: "registration" as const,
+                  label: "Registration",
+                  count: registrationMembers.length,
+                },
+              ]
             : []),
         ]}
         value={tab}
@@ -757,16 +1047,21 @@ function OpenCollections({
               ]}
             />
           }
-          emptyTitle={filter === "due" && !query ? "Everyone has paid" : "No members found"}
+          emptyTitle={
+            filter === "due" && !query
+              ? "Everyone has paid"
+              : "No members found"
+          }
         />
       )}
 
-      <Modal
+      <CenteredDialog
         open={showWaivers}
         title="Collection waivers"
-        subtitle="Search a member and mark the readiness exception approved by officials."
+        description="Search a member and mark the readiness exception approved by officials."
+        confirmLabel="Done"
+        onConfirm={() => setShowWaivers(false)}
         onClose={() => setShowWaivers(false)}
-        size="lg"
       >
         <div className="space-y-4">
           <SearchableDropdown
@@ -787,20 +1082,20 @@ function OpenCollections({
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Badge
-                  tone={selectedWaiverRow.weeklyOk ? "success" : "warning"}
+                <StatusBadge
+                  variant={selectedWaiverRow.weeklyOk ? "success" : "warning"}
                 >
                   Weekly{" "}
                   {selectedWaiverRow.weeklyWaived
                     ? "waived"
                     : selectedWaiverRow.weeklyNotPaying
                       ? "not paying"
-                    : selectedWaiverRow.weeklyOk
-                      ? "OK"
-                      : "due"}
-                </Badge>
-                <Badge
-                  tone={selectedWaiverRow.welfareOk ? "success" : "warning"}
+                      : selectedWaiverRow.weeklyOk
+                        ? "OK"
+                        : "due"}
+                </StatusBadge>
+                <StatusBadge
+                  variant={selectedWaiverRow.welfareOk ? "success" : "warning"}
                 >
                   Welfare{" "}
                   {selectedWaiverRow.welfareWaived
@@ -808,7 +1103,7 @@ function OpenCollections({
                     : selectedWaiverRow.welfareOk
                       ? "OK"
                       : "due"}
-                </Badge>
+                </StatusBadge>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -851,7 +1146,7 @@ function OpenCollections({
             </p>
           )}
         </div>
-      </Modal>
+      </CenteredDialog>
 
       <CenteredDialog
         open={showReopen}

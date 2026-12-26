@@ -124,7 +124,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
       wrapperClassName,
       leftIcon,
       variant = "primary",
-      dense = false,
+      dense = true,
       id,
       value,
       defaultValue,
@@ -294,7 +294,9 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
               }}
               className={clsx(
                 "overflow-hidden border bg-white shadow-panel",
-                opensUp ? "rounded-t-2xl border-b-0" : "rounded-b-2xl border-t-0",
+                opensUp
+                  ? "rounded-t-2xl border-b-0"
+                  : "rounded-b-2xl border-t-0",
                 accentBorder,
               )}
             >
@@ -443,8 +445,8 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
             className={clsx(
               "flex w-full items-center border text-left transition-all duration-200",
               dense
-                ? "bg-white py-1.5 pl-2.5 pr-7 text-xs"
-                : "px-4 py-[0.4rem] pr-10 text-[0.8125rem] md:text-[0.875rem] lg:py-2 lg:text-sm",
+                ? "bg-white py-2 pl-3.5 pr-9 text-xs md:text-[0.8rem] lg:text-[0.85rem]"
+                : "px-4 py-2 pr-10 text-[0.8125rem] md:text-sm lg:py-2.5 lg:text-sm",
               "focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500",
               !open
                 ? "rounded-[0.6rem]"
@@ -479,7 +481,8 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
               {displayText}
             </span>
           </button>
-          <div className={clsx(
+          <div
+            className={clsx(
               "pointer-events-none absolute inset-y-0 right-0 flex items-center text-gray-500",
               dense ? "pr-2" : "pr-3.5",
             )}

@@ -68,11 +68,11 @@ export function SegmentedTabs<T extends string>({
             variant === "line" &&
               (selected
                 ? "bg-primary-100 text-primary-800"
-                : "bg-slate-100 text-slate-600"),
+                : "bg-gray-100 text-gray-600"),
             variant === "segmented" &&
               (selected
                 ? "bg-secondary-600 text-white"
-                : "bg-slate-300 text-slate-600"),
+                : "bg-gray-300 text-gray-700"),
           )}
         >
           {tab.count > 99 ? "99+" : tab.count}
@@ -156,7 +156,7 @@ export function SegmentedTabs<T extends string>({
   return (
     <div
       className={clsx(
-        "flex w-full gap-1 overflow-x-auto rounded-[0.65rem] bg-gray-100/80 p-[0.2rem] [-ms-overflow-style:none] scrollbar-none [&::-webkit-scrollbar]:hidden",
+        "flex w-full gap-1 overflow-x-auto rounded-[0.65rem] bg-gray-200/80 p-[0.2rem] [-ms-overflow-style:none] scrollbar-none [&::-webkit-scrollbar]:hidden",
         className,
       )}
       role="tablist"

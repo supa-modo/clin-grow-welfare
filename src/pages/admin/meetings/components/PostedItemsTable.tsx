@@ -45,8 +45,8 @@ export function PostedItemsTable({
           header: "Member",
           render: (row) => (
             <div>
-              <p className="font-semibold text-ink-900">{row.member?.name ?? "Not linked to a member"}</p>
-              {row.member?.membershipNumber ? <p className="text-xs text-ink-500">{row.member.membershipNumber}</p> : null}
+              <p className="font-semibold text-sm lg:text-[0.9rem] text-gray-800">{row.member?.name ?? "Not linked to a member"}</p>
+              {/* {row.member?.membershipNumber ? <p className="mt-1 text-xs text-gray-500">{row.member.membershipNumber}</p> : null} */}
             </div>
           ),
         },

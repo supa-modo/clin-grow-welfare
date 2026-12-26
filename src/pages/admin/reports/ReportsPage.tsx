@@ -3,6 +3,7 @@ import { FiDownload, FiMail, FiRefreshCw } from 'react-icons/fi';
 import { TbChartBar, TbFileAnalytics, TbFileSpreadsheet, TbScale, TbWallet } from 'react-icons/tb';
 import { api } from '@/services/api';
 import { Badge } from '@/components/ui/Badge';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import DataTable, { type Column } from '@/components/ui/DataTable';
@@ -13,6 +14,7 @@ import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import StatCard from '@/components/ui/StatCard';
 import { AdminPageLayout, AdminPageMain, AdminPageStatsGrid } from '@/layouts/AdminPageLayout';
 import { downloadReport, getApiError, money } from '@/pages/admin/shared/adminFormatters';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { StateBlock, useLoad } from '@/pages/admin/shared/adminUi';
 import { useUiStore } from '@/store/uiStore';
 
@@ -261,8 +263,12 @@ export function ReportsPage() {
         action={<Button variant="secondary" icon={<FiRefreshCw />} onClick={() => void reload()}>Refresh</Button>}
       />
 
-      <StateBlock loading={loading && !data} error={error} />
+      <StateBlock error={error} />
 
+      {loading && !data ? (
+        <PageLoading variant="table" stats={4} />
+      ) : (
+      <>
       <AdminPageStatsGrid className="grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={TbWallet} iconColor="#1f7a76" label="Member savings" value={money(overview.totalMemberSavings ?? 0)} subtitle="Share capital plus weekly savings" />
         <StatCard icon={TbChartBar} iconColor="#16a34a" label="Distributable income" value={money(overview.totalDistributableIncome ?? 0)} subtitle="Completed-loan interest, fines, registration income, and Registration Fund" />
@@ -292,7 +298,7 @@ export function ReportsPage() {
                 As at {dateLabel(overview.asOf ?? null)} · accrued income and realized distribution income are shown separately
               </p>
             </div>
-            <Badge tone={trial?.balanced ? 'success' : 'danger'}>{trial?.balanced ? 'Trial balance reconciled' : 'Trial balance requires review'}</Badge>
+            <StatusBadge variant={trial?.balanced ? 'success' : 'danger'}>{trial?.balanced ? 'Trial balance reconciled' : 'Trial balance requires review'}</StatusBadge>
           </div>
 
           <div className="space-y-6 p-5">
@@ -352,7 +358,7 @@ export function ReportsPage() {
                 <div className="rounded-xl border border-ink-100 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-extrabold text-ink-900">Trial balance</h3>
-                    <Badge tone={trial?.balanced ? 'success' : 'danger'}>{trial?.balanced ? 'Balanced' : 'Review'}</Badge>
+                    <StatusBadge variant={trial?.balanced ? 'success' : 'danger'}>{trial?.balanced ? 'Balanced' : 'Review'}</StatusBadge>
                   </div>
                   <div className="mt-3 space-y-2 text-sm">
                     <div className="flex justify-between gap-3"><span className="font-semibold text-ink-600">Total debits</span><span className="font-bold tabular-nums">{money(trial?.totalDebits)}</span></div>
@@ -447,7 +453,7 @@ export function ReportsPage() {
                     <td className="px-4 py-3 text-right font-semibold tabular-nums">{money(loan.pendingInterest)}</td>
                     <td className="px-4 py-3 text-right font-semibold tabular-nums">{money(loan.pendingPenalties)}</td>
                     <td className="px-4 py-3 text-right font-extrabold tabular-nums text-ink-900">{money(loan.outstandingBalance)}</td>
-                    <td className="px-4 py-3"><Badge tone={loan.agingBucket === 'Current' ? 'success' : loan.agingBucket === '90+ days' ? 'danger' : 'warning'}>{loan.agingBucket}</Badge><p className="mt-1 text-xs font-semibold text-ink-500">{loan.status.replace(/_/g, ' ')}</p></td>
+                    <td className="px-4 py-3"><StatusBadge variant={loan.agingBucket === 'Current' ? 'success' : loan.agingBucket === '90+ days' ? 'danger' : 'warning'}>{loan.agingBucket}</StatusBadge><p className="mt-1 text-xs font-semibold text-ink-500">{loan.status.replace(/_/g, ' ')}</p></td>
                   </tr>
                 ))}
               </tbody>
@@ -483,6 +489,8 @@ export function ReportsPage() {
           />
         </AdminPageMain>
       ) : null}
+      </>
+      )}
 
       <Modal
         open={shareModalOpen}

@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { StatusBadge, toneToStatusVariant } from "@/components/ui/StatusBadge";
 import DataTable, { type Column } from "@/components/ui/DataTable";
 import { money, tone } from "@/pages/admin/shared/adminFormatters";
 import type {
@@ -404,7 +405,7 @@ const approvalColumns: Column<ApprovalInboxItem>[] = [
   },
   {
     header: "Status",
-    cell: (row) => <Badge tone={tone(row.status)}>{row.status}</Badge>,
+    cell: (row) => <StatusBadge status={row.status} variant={toneToStatusVariant(tone(row.status))} />,
   },
 ];
 

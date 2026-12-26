@@ -19,6 +19,7 @@ function MeetingWorkspace({ meetingId }: { meetingId: string }) {
       <StateBlock
         loading={ceremony.loading && !ceremony.selectedMeeting}
         error={ceremony.error}
+        loadingVariant="detail"
       />
       {!ceremony.error && ceremony.selectedMeeting ? (
         <MeetingControlRoom ceremony={ceremony} />

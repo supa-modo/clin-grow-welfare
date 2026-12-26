@@ -38,11 +38,11 @@ export function Button({
         size === "xs" &&
           "min-h-6 lg:min-h-7 px-4 text-[0.75rem] md:text-xs lg:text-[0.8125rem]",
         size === "sm" &&
-          "min-h-7 lg:min-h-8 px-4 text-[0.75rem] md:text-xs lg:text-[0.875rem]",
+          "min-h-7 lg:min-h-8 px-4 text-[0.75rem] md:text-xs lg:text-[0.85rem]",
         size === "md" &&
-          "min-h-8 lg:min-h-9 px-5 text-[0.75rem] md:text-xs lg:text-[0.875rem]",
+          "min-h-8 lg:min-h-9 px-5 text-[0.75rem] md:text-xs lg:text-[0.85rem]",
         size === "lg" &&
-          "min-h-9 lg:min-h-10 px-5 text-[0.75rem] md:text-xs lg:text-[0.875rem]",
+          "min-h-9 lg:min-h-10 px-5 text-[0.75rem] md:text-xs lg:text-[0.85rem]",
         rounded === "full" && "rounded-full",
         rounded === "lg" && "rounded-lg",
         rounded === "md" && "rounded-md",
