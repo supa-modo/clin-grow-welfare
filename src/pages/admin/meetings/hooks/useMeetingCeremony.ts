@@ -172,7 +172,6 @@ export function useMeetingCeremony(meetingId?: string) {
     Record<string, string>
   >({});
   const [collectionDraft, setCollectionDraft] = useState<CollectionDraft>({});
-  const [minutesDraft, setMinutesDraft] = useState<Record<string, string>>({});
   const [mattersArisingDraft, setMattersArisingDraft] = useState<
     Record<string, string>
   >({});
@@ -2222,72 +2221,6 @@ export function useMeetingCeremony(meetingId?: string) {
     }
   };
 
-  const saveMinutes = async (meeting: MeetingRecord) => {
-    const minutes = (minutesDraft[meeting.id] ?? meeting.minutes ?? "").trim();
-    if (minutes.length < 5) {
-      toastError("Minutes required", "Enter meeting minutes before saving.");
-      return;
-    }
-    setBusy(`minutes-${meeting.id}`);
-    try {
-      await api.post(`/meetings/${meeting.id}/minutes`, { minutes });
-      mergeMeetingIntoList({ ...meeting, minutes });
-      toastSuccess(
-        "Minutes saved",
-        "The meeting record now includes the latest minutes.",
-      );
-    } catch (err) {
-      toastError("Minutes save failed", getApiError(err));
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const uploadMinutesDocument = async (meetingId: string, file: File) => {
-    setBusy(`minutes-upload-${meetingId}`);
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      await api.post(`/meetings/${meetingId}/minutes/document`, form, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      void syncAfterMutation(meetingId, { ceremony: true });
-      toastSuccess(
-        "Minutes uploaded",
-        `${file.name} is stored for this meeting.`,
-      );
-    } catch (err) {
-      toastError("Upload failed", getApiError(err));
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const publishMinutes = (meetingId: string) => {
-    confirmAction({
-      key: "publish-minutes",
-      title: "Publish minutes to members?",
-      message:
-        "Members will receive notification that meeting minutes are available.",
-      confirmText: "Publish",
-      run: async () => {
-        setBusy("publish");
-        try {
-          await api.post(`/meetings/${meetingId}/publish`);
-          void syncAfterMutation(meetingId, { ceremony: true });
-          toastSuccess(
-            "Minutes published",
-            "Meeting minutes are now published to members.",
-          );
-        } catch (err) {
-          toastError("Publish failed", getApiError(err));
-        } finally {
-          setBusy("");
-        }
-      },
-    });
-  };
-
   const sendSummaryToMembers = (meetingId: string) => {
     confirmAction({
       key: "send-summary",
@@ -2327,7 +2260,7 @@ export function useMeetingCeremony(meetingId?: string) {
       type: "delete",
       title: "Close this meeting?",
       message:
-        "Closing is permanent. Collections, fines, and loan window edits will be locked.",
+        "Collections, fines and loans will be locked, and the minutes will be written. Only the Chairperson or Secretary can reopen it.",
       confirmText: "Close meeting",
       run: () => action(meetingId, "close"),
     });
@@ -2425,8 +2358,6 @@ export function useMeetingCeremony(meetingId?: string) {
     setAttendanceDraft,
     collectionDraft,
     setCollectionDraft,
-    minutesDraft,
-    setMinutesDraft,
     mattersArisingDraft,
     setMattersArisingDraft,
     aobDraft,
@@ -2469,14 +2400,11 @@ export function useMeetingCeremony(meetingId?: string) {
     markAllNotPaying,
     clearNotPaying,
     runLoanAction,
-    saveMinutes,
     saveMattersArising,
     saveAob,
-    publishMinutes,
     sendSummaryToMembers,
     closeMeeting,
     deleteMeeting,
-    uploadMinutesDocument,
     loadPool,
     loadRoster,
     loadRolloverCandidates,

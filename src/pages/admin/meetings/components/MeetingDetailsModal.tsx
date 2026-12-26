@@ -79,12 +79,14 @@ export function MeetingDetailsModal({
         </section>
 
         <div className="grid gap-4 lg:grid-cols-2">
+          {meeting.minutes?.trim() ? (
           <section className="rounded-xl border border-ink-200 p-4">
-            <h3 className="text-sm font-bold text-ink-900">Meeting summary</h3>
+            <h3 className="text-sm font-bold text-ink-900">Secretary&apos;s notes</h3>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink-700">
-              {meeting.minutes?.trim() || "A meeting summary has not been recorded yet."}
+              {meeting.minutes.trim()}
             </p>
           </section>
+          ) : null}
           <section className="rounded-xl border border-ink-200 p-4">
             <h3 className="text-sm font-bold text-ink-900">Discussion notes</h3>
             <dl className="mt-2 space-y-3 text-sm">

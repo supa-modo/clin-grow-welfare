@@ -1,219 +1,520 @@
-import { useEffect, useRef, useState } from 'react';
-import { api } from '@/services/api';
-import { FiCheckCircle, FiDownload, FiFileText, FiRefreshCw, FiSend, FiUpload } from 'react-icons/fi';
-import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { downloadReport, money } from '@/pages/admin/shared/adminFormatters';
-import type { MeetingRecord } from '../../types';
-import { isMeetingClosed } from '../../utils';
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import clsx from "clsx";
+import {
+  HiCheckCircle,
+  HiDocumentText,
+  HiEnvelope,
+  HiLockClosed,
+  HiMiniExclamationCircle,
+  HiMiniExclamationTriangle,
+} from "react-icons/hi2";
+import { FiDownload, FiSend } from "react-icons/fi";
+import { Button } from "@/components/ui/Button";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { downloadReport, getApiError, money } from "@/pages/admin/shared/adminFormatters";
+import { api } from "@/services/api";
+import { useUiStore } from "@/store/uiStore";
+import type { MeetingRecord, MeetingStep } from "../../types";
+import { isMeetingClosed, typeLabel } from "../../utils";
+
+type LoanRow = {
+  memberName?: string;
+  loanNumber?: string | null;
+  amount?: number;
+  status?: string;
+};
 
 type MeetingReportSummary = {
-  meetingNumber?: string;
-  meetingType?: string;
-  meetingDate?: string;
   activeMembers?: number;
   present?: number;
   quorumRequired?: number;
   quorumMet?: boolean;
-  attendance?: { total?: number; late?: number; absentWithApology?: number; absentWithoutApology?: number };
-  apologies?: number;
+  attendance?: {
+    total?: number;
+    late?: number;
+    absentWithApology?: number;
+    absentWithoutApology?: number;
+  };
   collectionTotals?: Record<string, number>;
-  loanablePool?: { totalLoanablePool?: number; reservedAmount?: number; remainingAmount?: number };
-  loanApplications?: number;
-  loanApplicationsCount?: number;
-  resolutions?: number;
+  fines?: Array<{ amount?: number; status?: string }>;
+  loanApplications?: LoanRow[] | number;
   resolutionDetails?: Array<{
     resolutionNumber?: string;
     title?: string;
     description?: string | null;
     decision?: string;
-    votesFor?: number | null;
-    votesAgainst?: number | null;
-    votesAbstain?: number | null;
   }>;
+};
+
+type Readiness = {
+  ready: boolean;
+  quorumMet?: boolean;
+  quorumRequired?: number;
+  present?: number;
+  activeMembers?: number;
+  checks: Array<{ key: string; label: string; ok: boolean }>;
 };
 
 type Props = {
   meeting: MeetingRecord;
   busy: string;
-  minutesDraft: Record<string, string>;
-  setMinutesDraft: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   meetingReport: Record<string, unknown> | null;
+  collectionTotals: Record<string, number>;
   onCloseMeeting: () => void;
-  onSaveMinutes: () => void;
-  onPublish: () => void;
-  onUploadMinutes: (file: File) => void;
   onSendSummary: () => void;
-  /** Opens the reopen form. Left out when the official may not reopen a meeting. */
-  onReopen?: () => void;
+  onGoToStep: (step: MeetingStep) => void;
+  canGoToStep: (step: MeetingStep) => boolean;
+  canReopen: boolean;
   canClose: boolean;
+  /** The any other business section, shown between the checks and the record. */
+  aob: ReactNode;
 };
 
-function asSummary(report: Record<string, unknown> | null): MeetingReportSummary | null {
-  if (!report || typeof report !== 'object') return null;
-  return report as MeetingReportSummary;
+/** What is left to do for a check that has not passed, and the step where it is done. */
+const TO_DO: Record<string, { text: string; step: MeetingStep; link: string }> = {
+  attendanceFinalized: { text: "Finalize attendance", step: "attendance", link: "Attendance" },
+  attendanceComplete: { text: "Record attendance for every active member", step: "attendance", link: "Attendance" },
+  collectionsFinalized: { text: "Finalize collections", step: "collections", link: "Collections" },
+  postedCollections: { text: "Record at least one collection or repayment", step: "collections", link: "Collections" },
+  loanRolloversResolved: { text: "Confirm or waive every due rollover", step: "repayments", link: "Repayments" },
+  loanWindowClosed: { text: "Close the loan window", step: "loans", link: "Loan window" },
+};
+
+const COLLECTION_ORDER = ["WEEKLY_SAVINGS", "SHARE_CAPITAL", "WELFARE_KITTY", "LOAN_REPAYMENT", "FINE_PAYMENT"];
+
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+
+function Panel({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="overflow-hidden rounded-2xl border border-ink-200 bg-white">
+      <header className="flex items-center justify-between gap-3 border-b border-ink-100 px-5 py-3">
+        <h3 className="text-sm font-bold text-ink-900">{title}</h3>
+        {aside}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function Figures({ items }: { items: Array<{ label: string; value: string; note?: string }> }) {
+  return (
+    <dl className="grid grid-cols-2 gap-px border-t border-ink-100 bg-ink-100 lg:grid-cols-4">
+      {items.map((item) => (
+        <div key={item.label} className="bg-white px-5 py-3.5">
+          <dt className="text-xs text-ink-500">{item.label}</dt>
+          <dd className="mt-0.5 font-googleflex text-lg font-extrabold tracking-wide tabular-nums text-gray-800">
+            {item.value}
+          </dd>
+          {item.note ? <dd className="text-xs text-ink-500">{item.note}</dd> : null}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function AttendancePanel({ summary }: { summary: MeetingReportSummary }) {
+  const late = summary.attendance?.late ?? 0;
+  const apology = summary.attendance?.absentWithApology ?? 0;
+  const noApology = summary.attendance?.absentWithoutApology ?? 0;
+  const present = summary.present ?? 0;
+  const groups = [
+    { label: "Present on time", count: Math.max(present - late, 0), color: "bg-primary-600" },
+    { label: "Late", count: late, color: "bg-amber-500" },
+    { label: "Absent with apology", count: apology, color: "bg-blue-500" },
+    { label: "Absent without apology", count: noApology, color: "bg-red-500" },
+  ];
+  return (
+    <Panel
+      title="Attendance"
+      aside={
+        <StatusBadge status={summary.quorumMet ? "COMPLETED" : "PENDING"}>
+          {summary.quorumMet ? "Quorum met" : "Quorum not met"}
+        </StatusBadge>
+      }
+    >
+      <div className="px-5 py-4">
+        <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-ink-100" aria-hidden>
+          {groups.map((group) =>
+            group.count ? (
+              <span key={group.label} className={group.color} style={{ flexGrow: group.count }} />
+            ) : null,
+          )}
+        </div>
+        <dl className="mt-3 space-y-2 text-sm">
+          {groups.map((group) => (
+            <div key={group.label} className="flex items-center justify-between gap-3">
+              <dt className="flex items-center gap-2 text-ink-600">
+                <span className={clsx("h-2 w-2 rounded-full", group.color)} aria-hidden />
+                {group.label}
+              </dt>
+              <dd className="font-bold tabular-nums text-ink-900">{group.count}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </Panel>
+  );
+}
+
+function CollectionsPanel({ totals }: { totals: Record<string, number> }) {
+  const keys = [...COLLECTION_ORDER, ...Object.keys(totals).filter((key) => !COLLECTION_ORDER.includes(key))];
+  return (
+    <Panel title="Money collected">
+      <dl className="space-y-2 px-5 py-4 text-sm">
+        {keys.map((key) => (
+          <div key={key} className="flex items-center justify-between gap-3">
+            <dt className="text-ink-600">{typeLabel(key)}</dt>
+            <dd className="font-bold tabular-nums text-ink-900">{money(Number(totals[key] ?? 0))}</dd>
+          </div>
+        ))}
+        <div className="flex items-center justify-between gap-3 border-t border-ink-100 pt-2">
+          <dt className="font-bold text-ink-900">Total</dt>
+          <dd className="font-extrabold tabular-nums text-primary-800">{money(sum(Object.values(totals).map(Number)))}</dd>
+        </div>
+      </dl>
+    </Panel>
+  );
+}
+
+function LoansPanel({ loans }: { loans: LoanRow[] }) {
+  return (
+    <Panel title={`Loans (${loans.length})`}>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-ink-50 text-left text-xs text-ink-600">
+            <tr>
+              <th className="w-12 px-5 py-2 font-semibold">#</th>
+              <th className="px-3 py-2 font-semibold">Member</th>
+              <th className="px-3 py-2 text-right font-semibold">Amount</th>
+              <th className="px-5 py-2 text-right font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-ink-100">
+            {loans.map((loan, index) => (
+              <tr key={`${loan.loanNumber ?? loan.memberName}-${index}`}>
+                <td className="px-5 py-2.5 tabular-nums text-ink-500">{index + 1}</td>
+                <td className="px-3 py-2.5">
+                  <p className="font-semibold text-ink-900">{loan.memberName ?? "Unknown member"}</p>
+                  {loan.loanNumber ? <p className="text-xs text-ink-500">{loan.loanNumber}</p> : null}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2.5 text-right font-bold tabular-nums text-ink-900">
+                  {money(Number(loan.amount ?? 0))}
+                </td>
+                <td className="px-5 py-2.5 text-right">
+                  <StatusBadge status={loan.status}>
+                    {loan.status ? typeLabel(loan.status) : "Recorded"}
+                  </StatusBadge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
+  );
 }
 
 export function CloseStep({
   meeting,
   busy,
-  minutesDraft,
-  setMinutesDraft,
   meetingReport,
+  collectionTotals,
   onCloseMeeting,
-  onSaveMinutes,
-  onPublish,
-  onUploadMinutes,
   onSendSummary,
-  onReopen,
+  onGoToStep,
+  canGoToStep,
+  canReopen,
   canClose,
+  aob,
 }: Props) {
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [readiness, setReadiness] = useState<{
-    ready: boolean;
-    quorumMet?: boolean;
-    checks: Array<{ key: string; label: string; ok: boolean }>;
-  } | null>(null);
+  const toastError = useUiStore((s) => s.toastError);
+  const [readiness, setReadiness] = useState<Readiness | null>(null);
+  const [checkState, setCheckState] = useState<"loading" | "loaded" | "failed">("loading");
+  const [downloading, setDownloading] = useState("");
+  const closed = isMeetingClosed(meeting);
+
+  const loadReadiness = useCallback(async () => {
+    setCheckState("loading");
+    try {
+      const res = await api.get(`/meetings/${meeting.id}/close-readiness`);
+      setReadiness(res.data.readiness ?? null);
+      setCheckState(res.data.readiness ? "loaded" : "failed");
+    } catch {
+      setReadiness(null);
+      setCheckState("failed");
+    }
+  }, [meeting.id]);
 
   useEffect(() => {
-    if (isMeetingClosed(meeting)) return;
-    void api.get(`/meetings/${meeting.id}/close-readiness`)
-      .then((res) => setReadiness(res.data.readiness ?? null))
-      .catch(() => setReadiness(null));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meeting.id, meeting.status]);
+    if (!closed) void loadReadiness();
+  }, [closed, loadReadiness, meeting.status]);
 
-  const serverReady = readiness?.ready ?? canClose;
-  const blocked = !!busy || !serverReady;
-  const summary = asSummary(meetingReport);
-  const quorumWarning = readiness && readiness.quorumMet === false;
-  const isClosed = isMeetingClosed(meeting);
+  const download = async (key: string) => {
+    setDownloading(key);
+    try {
+      await downloadReport(key, "pdf", { meetingId: meeting.id });
+    } catch (error) {
+      toastError("Download failed", getApiError(error));
+    } finally {
+      setDownloading("");
+    }
+  };
 
-  return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
-      <div className="space-y-4">
-        {isClosed ? null : <Card className="p-4">
-          <p className="font-bold text-ink-900">Close checklist</p>
-          {quorumWarning ? (
-            <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
-              Quorum was not met for this sitting. You may still close, but record the shortfall in minutes.
-            </p>
-          ) : null}
-          <div className="mt-3 grid gap-2 text-sm">
-            {(readiness?.checks ?? []).map((item) => (
-              <div key={item.key} className={`flex items-center gap-2 rounded-lg px-3 py-2 ${item.ok ? 'bg-brand-50 text-brand-900' : 'bg-amber-50 text-amber-900'}`}>
-                <FiCheckCircle className={item.ok ? 'text-brand-700' : 'text-amber-600'} />
-                {item.label}
-              </div>
-            ))}
-          </div>
-        </Card>}
-        {summary ? (
-          <Card className="p-4">
-            <p className="font-bold text-ink-900">Meeting summary</p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-lg bg-ink-50 p-3 text-sm">
-                <p className="text-xs font-semibold uppercase text-ink-500">Quorum</p>
-                <p className="mt-1 font-bold text-ink-900">{summary.present ?? 0} / {summary.activeMembers ?? 0} present</p>
-                <p className="text-ink-600">Required {summary.quorumRequired ?? 0} · {summary.quorumMet ? 'Met' : 'Not met'}</p>
-              </div>
-              <div className="rounded-lg bg-ink-50 p-3 text-sm">
-                <p className="text-xs font-semibold uppercase text-ink-500">Attendance breakdown</p>
-                <p className="mt-1">Late: {summary.attendance?.late ?? 0}</p>
-                <p>Absent w/ apology: {summary.attendance?.absentWithApology ?? 0}</p>
-                <p>Absent w/o apology: {summary.attendance?.absentWithoutApology ?? 0}</p>
-              </div>
-              {summary.collectionTotals ? (
-                <div className="rounded-lg bg-ink-50 p-3 text-sm sm:col-span-2">
-                  <p className="text-xs font-semibold uppercase text-ink-500">Collections posted</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {Object.entries(summary.collectionTotals).map(([key, value]) => (
-                      <span key={key} className="rounded-md bg-white px-2 py-1 text-xs font-semibold">{key.replace(/_/g, ' ')}: {money(Number(value))}</span>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-              {summary.loanablePool ? (
-                <div className="rounded-lg bg-ink-50 p-3 text-sm sm:col-span-2">
-                  <p className="text-xs font-semibold uppercase text-ink-500">Loan pool</p>
-                  <p className="mt-1 font-bold">{money(Number(summary.loanablePool.totalLoanablePool ?? 0))} loanable · {summary.loanApplicationsCount ?? summary.loanApplications ?? 0} applications</p>
-                </div>
-              ) : null}
-              {summary.resolutionDetails?.length ? (
-                <div className="rounded-lg bg-ink-50 p-3 text-sm sm:col-span-2">
-                  <p className="text-xs font-semibold uppercase text-ink-500">Resolutions</p>
-                  <div className="mt-2 space-y-2">
-                    {summary.resolutionDetails.map((resolution, index) => (
-                      <div key={`${resolution.resolutionNumber ?? 'resolution'}-${index}`} className="rounded-md bg-white px-3 py-2">
-                        <p className="font-semibold text-ink-900">
-                          {resolution.resolutionNumber ? `${resolution.resolutionNumber} · ` : ''}
-                          {resolution.title ?? 'Untitled resolution'}
-                        </p>
-                        <p className="text-xs text-ink-600">
-                          {(resolution.decision ?? 'RECORDED').replace(/_/g, ' ')}
-                          {resolution.description ? ` · ${resolution.description}` : ''}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
+  const documents = (
+    <Panel title="Meeting record">
+      <ul className="divide-y divide-ink-100">
+        {[
+          {
+            key: "meeting-summary",
+            title: "Meeting minutes",
+            note: closed
+              ? "Attendance, collections, fines, loans and resolutions."
+              : "Written automatically. Final once the meeting is closed.",
+          },
+          { key: "meeting-collections", title: "Collections report", note: "Every payment recorded at this meeting." },
+        ].map((item) => (
+          <li key={item.key} className="flex items-center gap-3 px-5 py-3.5">
+            <HiDocumentText className="h-6 w-6 shrink-0 text-red-600" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-ink-900">{item.title}</p>
+              <p className="text-xs text-ink-500">{item.note}</p>
             </div>
-          </Card>
-        ) : null}
-        <Card className="p-4">
-          <p className="font-bold text-ink-900">Minutes (optional)</p>
-          <p className="mt-1 text-sm text-ink-600">Upload approved minutes as Word or PDF, or add optional secretary notes below. Minutes are not required to close the meeting.</p>
-          <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="hidden" onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) onUploadMinutes(file);
-            e.target.value = '';
-          }} />
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" rounded="full" variant="secondary" icon={<FiUpload />} disabled={!!busy} onClick={() => fileRef.current?.click()}>Upload document</Button>
-            {meeting.minutesFileName ? <span className="self-center text-xs text-ink-500">On file: {meeting.minutesFileName}</span> : null}
-          </div>
-          <textarea
-            className="mt-3 min-h-[120px] w-full rounded-lg border border-ink-200 px-3 py-2 text-sm"
-            value={minutesDraft[meeting.id] ?? meeting.minutes ?? ''}
-            onChange={(e) => setMinutesDraft((s) => ({ ...s, [meeting.id]: e.target.value }))}
-            placeholder="Optional secretary notes (not required for close)"
-          />
-          <div className="mt-3 flex flex-wrap justify-end gap-2">
-            <Button size="sm" rounded="full" variant="secondary" icon={<FiFileText />} disabled={!!busy} onClick={onSaveMinutes}>Save notes</Button>
-            <Button size="sm" rounded="full" variant="secondary2" icon={<FiSend />} disabled={!!busy || !isClosed} onClick={onPublish}>Publish minutes</Button>
-          </div>
-        </Card>
-      </div>
-      <Card className="p-4">
-        <p className="font-bold text-ink-900">Reports</p>
-        <p className="mt-1 text-sm text-ink-600">Closing generates the official meeting minutes with attendance, collections, repayments, and loan applications.</p>
-        <div className="mt-3 grid gap-2">
-          {isClosed ? (
-            onReopen ? (
-              <Button variant="secondary2" rounded="full" icon={<FiRefreshCw />} disabled={!!busy} onClick={onReopen}>
-                Reopen for corrections
-              </Button>
-            ) : (
-              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
-                Only the Chairperson or Secretary can reopen this meeting.
-              </p>
-            )
-          ) : (
-            <Button rounded="full" icon={<FiCheckCircle />} disabled={blocked} onClick={onCloseMeeting}>Close meeting</Button>
-          )}
-          <Button variant="secondary" rounded="full" icon={<FiDownload />} onClick={() => void downloadReport('meeting-summary', 'pdf', { meetingId: meeting.id })}>Meeting minutes PDF</Button>
-          <Button variant="secondary" rounded="full" icon={<FiDownload />} onClick={() => void downloadReport('meeting-collections', 'pdf', { meetingId: meeting.id })}>Collections PDF</Button>
-          {isClosed ? (
-            <Button variant="secondary2" rounded="full" icon={<FiSend />} disabled={!!busy} onClick={onSendSummary}>
-              {meeting.summaryEmailedAt ? 'Resend to members' : 'Send to members'}
+            <Button
+              size="xs"
+              rounded="full"
+              variant="secondary"
+              icon={<FiDownload />}
+              aria-label={`Download ${item.title.toLowerCase()} PDF`}
+              isLoading={downloading === item.key}
+              disabled={Boolean(downloading)}
+              onClick={() => void download(item.key)}
+            >
+              PDF
             </Button>
-          ) : null}
-          {meeting.summaryEmailedAt ? (
-            <p className="text-xs text-ink-500">Summary emailed {new Date(meeting.summaryEmailedAt).toLocaleString('en-KE')}</p>
+          </li>
+        ))}
+        {closed && meetingReport ? (
+          <li className="flex items-center gap-3 px-5 py-3.5">
+            <HiEnvelope className="h-6 w-6 shrink-0 text-blue-600" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-ink-900">Email to members</p>
+              <p className="text-xs text-ink-500">
+                {meeting.summaryEmailedAt
+                  ? `Sent ${new Date(meeting.summaryEmailedAt).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}`
+                  : "The minutes have not been sent yet."}
+              </p>
+            </div>
+            <Button
+              size="xs"
+              rounded="full"
+              variant={meeting.summaryEmailedAt ? "secondary" : "primary"}
+              icon={<FiSend />}
+              disabled={Boolean(busy)}
+              isLoading={busy === "send-summary"}
+              onClick={onSendSummary}
+            >
+              {meeting.summaryEmailedAt ? "Resend" : "Send"}
+            </Button>
+          </li>
+        ) : null}
+      </ul>
+    </Panel>
+  );
+
+  if (closed) {
+    const summary = meetingReport as MeetingReportSummary | null;
+    const totals = summary?.collectionTotals ?? collectionTotals;
+    const loans = (Array.isArray(summary?.loanApplications) ? summary.loanApplications : []).filter(
+      (loan) => !["RELEASED", "CANCELLED"].includes(loan.status ?? ""),
+    );
+    const fines = (summary?.fines ?? []).filter((fine) => fine.status !== "REVERSED");
+    const resolutions = summary?.resolutionDetails ?? [];
+
+    return (
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-4">
+          <section className="overflow-hidden rounded-2xl border border-ink-200 bg-white">
+            <div className="flex items-center gap-3 px-5 py-4">
+              <HiLockClosed className="h-7 w-7 shrink-0 text-primary-700" aria-hidden />
+              <div>
+                <h3 className="text-base font-bold text-ink-900">Meeting closed</h3>
+                <p className="text-sm text-ink-600">
+                  {meeting.closedAt
+                    ? `Closed ${new Date(meeting.closedAt).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}. `
+                    : ""}
+                  {canReopen
+                    ? "Reopen it to make corrections."
+                    : "Only the Chairperson or Secretary can reopen it."}
+                </p>
+              </div>
+            </div>
+            {summary ? (
+              <Figures
+                items={[
+                  {
+                    label: "Members present",
+                    value: `${summary.present ?? 0} of ${summary.activeMembers ?? 0}`,
+                    note: `${summary.quorumRequired ?? 0} needed for quorum`,
+                  },
+                  { label: "Total collected", value: money(sum(Object.values(totals).map(Number))) },
+                  {
+                    label: "Loans",
+                    value: money(sum(loans.map((loan) => Number(loan.amount ?? 0)))),
+                    note: `${loans.length} ${loans.length === 1 ? "member" : "members"}`,
+                  },
+                  {
+                    label: "Fines charged",
+                    value: money(sum(fines.map((fine) => Number(fine.amount ?? 0)))),
+                    note: `${fines.length} ${fines.length === 1 ? "fine" : "fines"}`,
+                  },
+                ]}
+              />
+            ) : null}
+          </section>
+          <div className="grid gap-4 md:grid-cols-2">
+            {summary ? <AttendancePanel summary={summary} /> : null}
+            <CollectionsPanel totals={totals} />
+          </div>
+          {loans.length ? <LoansPanel loans={loans} /> : null}
+          {resolutions.length ? (
+            <Panel title={`Resolutions (${resolutions.length})`}>
+              <ul className="divide-y divide-ink-100">
+                {resolutions.map((resolution, index) => (
+                  <li
+                    key={`${resolution.resolutionNumber ?? "resolution"}-${index}`}
+                    className="flex items-start justify-between gap-4 px-5 py-3"
+                  >
+                    <div className="min-w-0 text-sm">
+                      <p className="font-semibold text-ink-900">{resolution.title ?? "Untitled resolution"}</p>
+                      {resolution.resolutionNumber ? (
+                        <p className="text-xs text-ink-500">{resolution.resolutionNumber}</p>
+                      ) : null}
+                      {resolution.description ? <p className="mt-1 text-ink-600">{resolution.description}</p> : null}
+                    </div>
+                    <StatusBadge status={resolution.decision}>{typeLabel(resolution.decision ?? "RECORDED")}</StatusBadge>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
           ) : null}
         </div>
-      </Card>
+        <div className="min-w-0 space-y-4">
+          {documents}
+          {aob}
+        </div>
+      </div>
+    );
+  }
+
+  // Quorum does not stop a meeting from closing, so it is shown as a note instead of a check.
+  const checks = (readiness?.checks ?? []).filter((check) => check.key !== "quorumMet");
+  const left = checks.filter((check) => !check.ok).length;
+  const ready = readiness?.ready ?? canClose;
+  const reservations = (meeting.loanWindows ?? [])
+    .flatMap((window) => window.reservations ?? [])
+    .filter((reservation) => !["RELEASED", "CANCELLED"].includes(reservation.status));
+  const resolutionCount = meeting.resolutions?.length ?? 0;
+
+  return (
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0 space-y-4">
+        <section className="overflow-hidden rounded-2xl border border-ink-200 bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+            <div className="flex min-w-0 items-center gap-3">
+              {ready ? (
+                <HiCheckCircle className="h-8 w-8 shrink-0 text-primary-700" aria-hidden />
+              ) : (
+                <HiMiniExclamationCircle className="h-8 w-8 shrink-0 text-amber-600" aria-hidden />
+              )}
+              <div>
+                <h3 className="text-base font-bold text-ink-900">
+                  {checkState === "loading"
+                    ? "Checking the meeting"
+                    : ready
+                      ? "Ready to close"
+                      : left
+                        ? `${left} ${left === 1 ? "item" : "items"} left before closing`
+                        : "This meeting cannot be closed yet"}
+                </h3>
+                <p className="text-sm text-ink-600">Closing locks the records and writes the minutes.</p>
+              </div>
+            </div>
+            <Button
+              size="md"
+              rounded="full"
+              icon={<HiLockClosed />}
+              disabled={Boolean(busy) || checkState === "loading" || !ready}
+              onClick={onCloseMeeting}
+            >
+              Close meeting
+            </Button>
+          </div>
+
+          {checkState === "failed" ? (
+            <div className="flex items-center justify-between gap-3 border-t border-ink-100 px-5 py-3 text-sm text-ink-700">
+              The closing checks could not be loaded.
+              <Button size="xs" rounded="full" variant="secondary" onClick={() => void loadReadiness()}>
+                Try again
+              </Button>
+            </div>
+          ) : null}
+
+          {checks.length ? (
+            <ul className="grid gap-x-8 gap-y-2.5 border-t border-ink-100 px-5 py-4 md:grid-cols-2">
+              {checks.map((check) => {
+                const todo = check.ok ? undefined : TO_DO[check.key];
+                return (
+                  <li key={check.key} className="flex items-center gap-2.5 text-sm">
+                    {check.ok ? (
+                      <HiCheckCircle className="h-5 w-5 shrink-0 text-primary-600" aria-label="Done" />
+                    ) : (
+                      <HiMiniExclamationCircle className="h-5 w-5 shrink-0 text-amber-600" aria-label="Not done" />
+                    )}
+                    <span className={check.ok ? "text-ink-700" : "font-semibold text-ink-900"}>
+                      {todo?.text ?? check.label}
+                    </span>
+                    {todo && canGoToStep(todo.step) ? (
+                      <button
+                        type="button"
+                        className="ml-auto shrink-0 cursor-pointer text-xs font-bold text-blue-700 hover:underline"
+                        onClick={() => onGoToStep(todo.step)}
+                      >
+                        Go to {todo.link}
+                      </button>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+
+          {readiness?.quorumMet === false ? (
+            <p className="flex items-start gap-2.5 border-t border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-900">
+              <HiMiniExclamationTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+              Quorum was not met. You can still close the meeting, but record the reason under any other business.
+            </p>
+          ) : null}
+
+          <Figures
+            items={[
+              {
+                label: "Members present",
+                value: readiness ? `${readiness.present ?? 0} of ${readiness.activeMembers ?? 0}` : "Not available",
+                note: readiness ? `${readiness.quorumRequired ?? 0} needed for quorum` : undefined,
+              },
+              { label: "Total collected", value: money(sum(Object.values(collectionTotals).map(Number))) },
+              {
+                label: "Loans",
+                value: money(sum(reservations.map((reservation) => Number(reservation.amount)))),
+                note: `${reservations.length} ${reservations.length === 1 ? "member" : "members"}`,
+              },
+              { label: "Resolutions", value: String(resolutionCount) },
+            ]}
+          />
+        </section>
+        {aob}
+      </div>
+      {documents}
     </div>
   );
 }

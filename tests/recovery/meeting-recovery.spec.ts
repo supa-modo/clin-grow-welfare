@@ -37,7 +37,7 @@ for (const recovery of [true, false]) {
       await route.fulfill({ json: body });
     });
     await page.goto('/officials/meetings/meeting');
-    await expect(page.getByText('Meeting Control room', { exact: true })).toBeVisible();
+    await expect(page.getByRole('tablist', { name: 'Meeting workflow' })).toBeVisible();
     await page.getByRole('button', { name: 'Next: summary', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Any other business (AOB)' })).toBeVisible();
     await page.getByLabel('Any other business', { exact: true }).fill('Recovery collections discussed.');
