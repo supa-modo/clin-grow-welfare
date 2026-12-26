@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { CenteredDialog } from '@/components/ui/CenteredDialog';
 import Checkbox from '@/components/ui/Checkbox';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { Panel, Statement } from '@/components/ui/Panel';
+import { FigureStrip, Panel } from '@/components/ui/Panel';
 import { SearchBar } from '@/components/ui/SearchBar';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { PageLoading } from '@/components/ui/Skeleton';
@@ -26,69 +26,20 @@ import { downloadReport, getApiError, money, readBlobError } from '@/pages/admin
 import { StateBlock, useLoad } from '@/pages/admin/shared/adminUi';
 import { api } from '@/services/api';
 import { useUiStore } from '@/store/uiStore';
+import type { ExecutiveReport } from '@/types/reports';
+import { ReportsOverview } from './ReportsOverview';
+import { isLate, sumOf, type AgingRow, type DistributionRow, type Overview, type Trial } from './reportsData';
 
 type ReportFormat = 'pdf' | 'csv' | 'xlsx';
 type ReportsTab = 'overview' | 'distribution' | 'aging' | 'downloads';
 
-type FundBalance = {
-  code: string;
-  fund: string;
-  balance: number;
-  isLoanable: boolean;
-  isRestricted: boolean;
-};
-
-type DistributionRow = {
-  memberId: string;
-  memberName: string;
-  membershipNumber: string;
-  shareCapital: number;
-  weeklySavings: number;
-  allocationPercentage: number;
-  estimatedDistribution: number;
-  projectedDistribution?: number;
-  projectedGrossTotal?: number;
-};
-
-type AgingRow = {
-  loanNumber: string;
-  member: string;
-  membershipNumber: string;
-  dueDate: string | null;
-  principalBalance: number;
-  pendingInterest: number;
-  pendingPenalties: number;
-  outstandingBalance: number;
-  daysOverdue: number;
-  agingBucket: string;
-};
-
-type Overview = {
-  asOf?: string;
-  funds?: FundBalance[];
-  memberDistribution?: DistributionRow[];
-  distributionWarnings?: string[];
-  distributionBasisNote?: string;
-  projectionNote?: string;
-  totalOutstandingPrincipal?: number;
-  pendingInterest?: number;
-  pendingPenalties?: number;
-  totalOutstandingLoans?: number;
-  loanOverpayments?: number;
-  totalDistributableIncome?: number;
-  projectedDistributableIncome?: number;
-  interestFromClosedLoans?: number;
-  ledgerInterestIncome?: number;
-};
-
-type Trial = { balanced: boolean; totalDebits: number; totalCredits: number };
-
 type ReportFile = { key: string; title: string; note: string; formats: ReportFormat[] };
 
-const reportGroups: { title: string; icon: IconType; reports: ReportFile[] }[] = [
+const reportGroups: { title: string; icon: IconType; tile: string; reports: ReportFile[] }[] = [
   {
     title: 'Accounts',
     icon: TbReportMoney,
+    tile: 'bg-primary-700',
     reports: [
       { key: 'executive', title: 'Summary for the committee', note: 'Members, funds, loans and claims on one page', formats: ['pdf', 'csv'] },
       { key: 'fund-balances', title: 'Fund balances', note: 'Balance of each fund', formats: ['pdf', 'csv'] },
@@ -99,6 +50,7 @@ const reportGroups: { title: string; icon: IconType; reports: ReportFile[] }[] =
   {
     title: 'Loans',
     icon: TbCashBanknote,
+    tile: 'bg-amber-600',
     reports: [
       { key: 'loan-applications', title: 'Loan applications', note: 'Requests and decisions', formats: ['pdf', 'csv'] },
       { key: 'loan-repayments', title: 'Loan repayments', note: 'Payments received on loans', formats: ['pdf', 'csv'] },
@@ -108,6 +60,7 @@ const reportGroups: { title: string; icon: IconType; reports: ReportFile[] }[] =
   {
     title: 'Welfare and members',
     icon: TbHeartHandshake,
+    tile: 'bg-pink-600',
     reports: [
       { key: 'welfare-accounts-overview', title: 'Welfare accounts overview', note: 'The report shared with members', formats: ['pdf', 'xlsx'] },
       { key: 'welfare-claims', title: 'Welfare claims', note: 'Claims, amounts and status', formats: ['pdf', 'csv'] },
@@ -116,6 +69,7 @@ const reportGroups: { title: string; icon: IconType; reports: ReportFile[] }[] =
   {
     title: 'Audit and year end',
     icon: TbShieldCheck,
+    tile: 'bg-blue-600',
     reports: [
       { key: 'audit-pack', title: 'Audit book of accounts', note: 'Full records for the auditor', formats: ['pdf', 'xlsx', 'csv'] },
       { key: 'year-end-allocation', title: 'Year-end allocation', note: 'Surplus shared to each member', formats: ['pdf', 'csv'] },
@@ -130,23 +84,22 @@ function dateLabel(value?: string | null) {
   return new Date(value).toLocaleDateString('en-KE', { dateStyle: 'medium' });
 }
 
-function sumOf<T>(rows: T[], pick: (row: T) => unknown) {
-  return rows.reduce((sum, row) => sum + Number(pick(row) ?? 0), 0);
-}
-
 export function ReportsPage() {
   const toastSuccess = useUiStore((state) => state.toastSuccess);
   const toastError = useUiStore((state) => state.toastError);
   const { data, loading, error, reload } = useLoad(async () => {
-    const [overview, aging, trial] = await Promise.all([
+    const [overview, aging, trial, executive] = await Promise.all([
       api.get('/reports/welfare-accounts-overview'),
       api.get('/reports/loan-aging'),
       api.get('/reports/trial-balance'),
+      // Only adds charts, so the other figures still show when it fails.
+      api.get('/reports/executive').catch(() => null),
     ]);
     return {
       overview: (overview.data.data ?? {}) as Overview,
       aging: (aging.data.data ?? []) as AgingRow[],
       trial: (trial.data.data ?? null) as Trial | null,
+      executive: (executive?.data.data ?? null) as ExecutiveReport | null,
     };
   }, []);
 
@@ -192,6 +145,10 @@ export function ReportsPage() {
     [data?.overview?.memberDistribution],
   );
   const aging = useMemo(() => data?.aging ?? [], [data?.aging]);
+
+  const lateLoans = aging.filter(isLate);
+  const agingTotal = sumOf(aging, (loan) => loan.outstandingBalance);
+  const lateTotal = sumOf(lateLoans, (loan) => loan.outstandingBalance);
 
   const visibleRows = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -261,7 +218,16 @@ export function ReportsPage() {
         <PageLoading variant="table" stats={4} />
       ) : data ? (
         <>
-          {tab === 'overview' ? <OverviewTab overview={overview} trial={data.trial} /> : null}
+          {tab === 'overview' ? (
+            <ReportsOverview
+              overview={overview}
+              executive={data.executive}
+              aging={aging}
+              trial={data.trial}
+              onOpenLoans={() => setTab('aging')}
+              onOpenDistribution={() => setTab('distribution')}
+            />
+          ) : null}
 
           {tab === 'distribution' ? (
             <div className="space-y-4">
@@ -270,6 +236,20 @@ export function ReportsPage() {
                   {warning}
                 </p>
               ))}
+              <FigureStrip
+                figures={[
+                  { label: 'Members sharing', value: distribution.length.toLocaleString('en-KE') },
+                  {
+                    label: 'Shares and savings',
+                    value: money(sumOf(distribution, (row) => row.shareCapital + row.weeklySavings)),
+                  },
+                  { label: 'Surplus now', value: money(sumOf(distribution, (row) => row.estimatedDistribution)), tone: 'positive' },
+                  {
+                    label: 'If all loans are repaid',
+                    value: money(sumOf(distribution, (row) => row.projectedDistribution)),
+                  },
+                ]}
+              />
               <Panel bodyClassName="pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-4 sm:px-5">
                   <div>
@@ -297,6 +277,22 @@ export function ReportsPage() {
 
           {tab === 'aging' ? (
             <div className="space-y-4">
+              <FigureStrip
+                figures={[
+                  { label: 'Open loans', value: aging.length.toLocaleString('en-KE') },
+                  { label: 'Total balance', value: money(agingTotal) },
+                  {
+                    label: 'Past the due date',
+                    value: money(lateTotal),
+                    note: `${lateLoans.length} ${lateLoans.length === 1 ? 'loan' : 'loans'}`,
+                    tone: lateLoans.length ? 'danger' : 'default',
+                  },
+                  {
+                    label: 'Part of the balance that is late',
+                    value: `${agingTotal > 0 ? Math.round((lateTotal / agingTotal) * 100) : 0}%`,
+                  },
+                ]}
+              />
               <Panel title="Balances by age" description="Counted from each loan's first due date">
                 <BarList
                   emptyMessage="No open loans."
@@ -356,98 +352,8 @@ export function ReportsPage() {
   );
 }
 
-function OverviewTab({ overview, trial }: { overview: Overview; trial: Trial | null }) {
-  const funds = overview.funds ?? [];
-  const closedInterest = Number(overview.interestFromClosedLoans ?? 0);
-  const distributable = Number(overview.totalDistributableIncome ?? 0);
-  const credits = Number(overview.loanOverpayments ?? 0);
-  const difference = Number(trial?.totalDebits ?? 0) - Number(trial?.totalCredits ?? 0);
-
-  return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-      <Panel title="Funds" description="Balances recorded in the books" bodyClassName="pt-4">
-        <TotalsTable
-          caption="Fund balances"
-          rows={funds}
-          getRowKey={(row) => row.code}
-          emptyMessage="No funds recorded."
-          columns={[
-            { key: 'fund', header: 'Fund', strong: true, render: (row) => row.fund },
-            {
-              key: 'use',
-              header: 'Use',
-              render: (row) =>
-                [row.isLoanable ? 'Can be lent' : null, row.isRestricted ? 'Restricted' : null]
-                  .filter(Boolean)
-                  .join(', ') || 'General',
-            },
-            {
-              key: 'balance',
-              header: 'Balance',
-              align: 'right',
-              strong: true,
-              render: (row) => money(row.balance),
-              total: money(sumOf(funds, (row) => row.balance)),
-            },
-          ]}
-        />
-      </Panel>
-
-      <div className="grid gap-4">
-        <Panel title="Loans to be repaid">
-          <Statement
-            lines={[
-              { label: 'Principal', value: money(overview.totalOutstandingPrincipal) },
-              { label: 'Interest', value: money(overview.pendingInterest) },
-              { label: 'Penalties', value: money(overview.pendingPenalties) },
-              { label: 'Total', value: money(overview.totalOutstandingLoans), total: true },
-              ...(credits > 0
-                ? [{ label: 'Overpaid by members', note: 'Owed back to them', value: money(credits) }]
-                : []),
-            ]}
-          />
-        </Panel>
-        <Panel title="Income to share at the AGM">
-          <Statement
-            lines={[
-              { label: 'Interest from completed loans', value: money(closedInterest) },
-              { label: 'Fines and registration, less expenses', value: money(distributable - closedInterest) },
-              { label: 'Total now', value: money(distributable), total: true },
-              {
-                label: 'If every open loan is repaid',
-                value: money(overview.projectedDistributableIncome),
-              },
-            ]}
-          />
-          <p className="mt-3 border-t border-ink-100 pt-3 text-xs text-ink-500">
-            {money(overview.ledgerInterestIncome)} interest is recorded in the ledger, including interest on open
-            loans.
-          </p>
-        </Panel>
-        {trial ? (
-          <Panel
-            title="Trial balance"
-            action={
-              <StatusBadge variant={trial.balanced ? 'success' : 'danger'}>
-                {trial.balanced ? 'Balanced' : 'Needs review'}
-              </StatusBadge>
-            }
-          >
-            <Statement
-              lines={[
-                { label: 'Debits', value: money(trial.totalDebits) },
-                { label: 'Credits', value: money(trial.totalCredits) },
-                { label: 'Difference', value: money(difference), total: true },
-              ]}
-            />
-          </Panel>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
 function distributionColumns(rows: DistributionRow[]): TotalsColumn<DistributionRow>[] {
+  const largest = Math.max(0, ...rows.map((row) => Number(row.allocationPercentage)));
   return [
     {
       key: 'member',
@@ -472,7 +378,17 @@ function distributionColumns(rows: DistributionRow[]): TotalsColumn<Distribution
       key: 'percentage',
       header: 'Part of surplus',
       align: 'right',
-      render: (row) => `${Number(row.allocationPercentage).toFixed(2)}%`,
+      render: (row) => (
+        <div className="ml-auto w-28">
+          <p>{Number(row.allocationPercentage).toFixed(2)}%</p>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ink-100" aria-hidden>
+            <div
+              className="h-full rounded-r-[4px] bg-primary-700"
+              style={{ width: `${largest > 0 ? (row.allocationPercentage / largest) * 100 : 0}%` }}
+            />
+          </div>
+        </div>
+      ),
       total: `${sumOf(rows, (row) => row.allocationPercentage).toFixed(2)}%`,
     },
     {
@@ -578,12 +494,14 @@ function Downloads({
 }) {
   return (
     <div className="grid items-start gap-4 xl:grid-cols-2">
-      {reportGroups.map(({ title, icon: Icon, reports }) => (
+      {reportGroups.map(({ title, icon: Icon, tile, reports }) => (
         <Panel
           key={title}
           title={
-            <span className="flex items-center gap-2">
-              <Icon className="h-5 w-5 text-primary-700" aria-hidden />
+            <span className="flex items-center gap-3">
+              <span className={`grid h-9 w-9 place-items-center rounded-xl text-white ${tile}`}>
+                <Icon className="h-5 w-5" aria-hidden />
+              </span>
               {title}
             </span>
           }
