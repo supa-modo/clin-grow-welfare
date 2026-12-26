@@ -6,7 +6,7 @@ import { getApiError } from '@/pages/admin/shared/adminFormatters';
 import { mapDisburseError } from '@/components/loans/disburseError';
 import { useLoad } from '@/pages/admin/shared/adminUi';
 import type { ReserveLoanInput } from '@/types/lending';
-import type { LoanPool, MeetingRecord, MeetingRoster, MeetingStep, LoanReservation, RolloverCandidate } from '../types';
+import type { LoanPool, MeetingRecord, MeetingRoster, MeetingStep, LoanReservation, RolloverCandidate, RosterMember } from '../types';
 import {
   clampCeremonyStep,
   collectionDraftKey,
@@ -74,6 +74,13 @@ export function useMeetingCeremony(meetingId?: string) {
   const [step, setStep] = useState<MeetingStep>('attendance');
   const [selectedId, setSelectedId] = useState(meetingId ?? '');
   const [roster, setRoster] = useState<MeetingRoster | null>(null);
+  const [newMembersPrompt, setNewMembersPrompt] = useState<{
+    meetingId: string;
+    members: RosterMember['member'][];
+    then: 'collections' | 'finalize';
+  } | null>(null);
+  // Members the official chose to leave out are not asked about again.
+  const leftOutRef = useRef(new Set<string>());
   const [pool, setPool] = useState<LoanPool | null>(null);
   const [rolloverCandidates, setRolloverCandidates] = useState<RolloverCandidate[]>([]);
   const [rolloverCandidatesStatus, setRolloverCandidatesStatus] = useState<{
@@ -195,6 +202,18 @@ export function useMeetingCeremony(meetingId?: string) {
     return res.data.meeting as MeetingRecord | undefined;
   }, [selectedMeeting?.status, selectedMeeting?.correctionModeAt]);
 
+  /** Opens the prompt when members were approved after attendance. Returns whether it did. */
+  const askAboutNewMembers = useCallback(async (meetingId: string, then: 'collections' | 'finalize') => {
+    const res = await api.get(`/meetings/${meetingId}/roster`);
+    const fresh = res.data as MeetingRoster;
+    setRoster(fresh);
+    const members = fresh.members
+      .filter((row) => row.canJoinCollections && !leftOutRef.current.has(`${meetingId}:${row.member.id}`))
+      .map((row) => row.member);
+    if (members.length) setNewMembersPrompt({ meetingId, members, then });
+    return members.length > 0;
+  }, []);
+
   const setCeremonyStepWithSync = useCallback(async (next: MeetingStep) => {
     if (!selectedMeeting?.id) {
       setStep(next);
@@ -227,6 +246,8 @@ export function useMeetingCeremony(meetingId?: string) {
     }
     try {
       setBusy(next === 'fines' ? 'fines-prepare' : 'step-change');
+      if (next === 'collections' && selectedMeeting.attendanceFinalizedAt && !selectedMeeting.collectionsFinalizedAt
+        && await askAboutNewMembers(selectedMeeting.id, 'collections')) return;
       const updated = await syncCeremonyStepToServer(selectedMeeting.id, next);
       if (next === 'fines') {
         const rosterRes = await api.get(`/meetings/${selectedMeeting.id}/roster`);
@@ -303,6 +324,18 @@ export function useMeetingCeremony(meetingId?: string) {
       setCollectionsReadiness(null);
     }
   }, [collectionsOverride, selectedMeeting?.id]);
+
+  // Approvals happen on the Members page or another device, so look again when the official returns.
+  useEffect(() => {
+    if (step !== 'collections' || !selectedMeeting?.id) return undefined;
+    const meetingToRefresh = selectedMeeting.id;
+    const onFocus = () => {
+      void loadRoster(meetingToRefresh).catch(() => undefined);
+      void loadCollectionsReadiness(meetingToRefresh);
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [step, selectedMeeting?.id, loadRoster, loadCollectionsReadiness]);
 
   const syncAfterMutation = useCallback(async (
     meetingId: string,
@@ -880,7 +913,49 @@ export function useMeetingCeremony(meetingId?: string) {
     });
   };
 
-  const finalizeCollections = (meetingId: string) => {
+  const addToCollections = async (meetingId: string, memberIds: string[]) => {
+    setBusy('collections-members');
+    try {
+      const res = await api.post(`/meetings/${meetingId}/collections/members`, { memberIds });
+      await Promise.all([loadRoster(meetingId), loadCollectionsReadiness(meetingId)]);
+      const added = (res.data.added ?? []) as Array<{ name: string }>;
+      toastSuccess('Added to collections', added.length === 1 ? added[0].name : `${added.length} members added.`);
+      return true;
+    } catch (err) {
+      toastError('Could not add to collections', getApiError(err));
+      return false;
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const answerNewMembers = async (memberIds: string[]) => {
+    if (!newMembersPrompt) return;
+    const { meetingId, members, then } = newMembersPrompt;
+    if (memberIds.length && !(await addToCollections(meetingId, memberIds))) return;
+    for (const member of members) {
+      if (!memberIds.includes(member.id)) leftOutRef.current.add(`${meetingId}:${member.id}`);
+    }
+    setNewMembersPrompt(null);
+    if (then === 'collections') await setCeremonyStepWithSync('collections');
+    // Added members still have contributions to record, so finalizing waits for the next click.
+    else if (!memberIds.length) confirmFinalizeCollections(meetingId);
+  };
+
+  const finalizeCollections = async (meetingId: string) => {
+    setBusy('collections-check');
+    try {
+      if (await askAboutNewMembers(meetingId, 'finalize')) return;
+    } catch (err) {
+      toastError('Could not check for new members', getApiError(err));
+      return;
+    } finally {
+      setBusy('');
+    }
+    confirmFinalizeCollections(meetingId);
+  };
+
+  const confirmFinalizeCollections = (meetingId: string) => {
     confirmAction({
       key: 'collections-finalize',
       title: 'Finalize collections?',
@@ -1619,6 +1694,10 @@ export function useMeetingCeremony(meetingId?: string) {
     step,
     setStep,
     setCeremonyStepWithSync,
+    newMembersPrompt,
+    closeNewMembersPrompt: () => setNewMembersPrompt(null),
+    answerNewMembers,
+    addToCollections,
     selectedId,
     setSelectedId,
     roster,
