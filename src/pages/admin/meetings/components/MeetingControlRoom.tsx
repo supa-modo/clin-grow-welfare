@@ -173,6 +173,7 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
     rolloverCandidatesStatus,
     loadRolloverCandidates,
     unclaimedCarryover,
+    unclaimedOutside,
     confirmLoanRollover,
     waiveLoanRollover,
     appendResolution,
@@ -526,6 +527,7 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
               collectionTotals={collectionTotals}
               pool={pool}
               unclaimedCarryover={unclaimedCarryover}
+              unclaimedOutside={unclaimedOutside}
               lendingClosed={lendingClosed}
             />
             <AobSection
@@ -568,6 +570,7 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
             onOfficialReserve={() => void officialReserve()}
             onRefreshPool={() => void loadPool(m.id)}
             unclaimedCarryover={unclaimedCarryover}
+            unclaimedOutside={unclaimedOutside}
             onLoanAction={(loan, label, runner) =>
               void runLoanAction(loan, label, runner)
             }

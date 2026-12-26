@@ -51,6 +51,7 @@ type Props = {
   onOfficialReserve: () => void;
   onRefreshPool: () => void;
   unclaimedCarryover?: number;
+  unclaimedOutside?: number;
   onLoanAction: (
     loan: NonNullable<LoanReservation["loan"]>,
     label: string,
@@ -78,6 +79,7 @@ export function LoanWindowStep({
   onOfficialReserve,
   onRefreshPool,
   unclaimedCarryover = 0,
+  unclaimedOutside = 0,
   onLoanAction,
 }: Props) {
   const user = useAuthStore((s) => s.user);
@@ -164,7 +166,12 @@ export function LoanWindowStep({
     const disbursed = pool?.committedAmount ?? 0;
     const available = pool?.remainingAmount ?? 0;
     const carried = pool?.carriedForwardAmount ?? 0;
-    const carriedNote = carried > 0 ? ` (incl. ${money(carried)} carried from previous meeting)` : '';
+    const outside = pool?.outsideMeetingAmount ?? 0;
+    const extras = [
+      carried > 0 ? `${money(carried)} carried from previous meeting` : null,
+      outside > 0 ? `${money(outside)} recorded outside meetings` : null,
+    ].filter(Boolean);
+    const carriedNote = extras.length ? ` (incl. ${extras.join(' and ')})` : '';
     if (windowClosed) {
       return `${money(available)} available of ${money(total)} collected${carriedNote} · ${money(disbursed)} disbursed · ${money(reserved)} reserved`;
     }
@@ -252,6 +259,12 @@ export function LoanWindowStep({
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <span className="font-semibold">{money(unclaimedCarryover)} carried forward</span> from a previous meeting is available.
           Open the loan window to include it in the pool.
+        </p>
+      ) : null}
+      {unclaimedOutside > 0.01 && !windowOpen && !lendingClosed ? (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span className="font-semibold">{money(unclaimedOutside)} recorded outside meetings</span> is waiting.
+          {windowClosed ? " It will be added at the next meeting." : " Open the loan window to include it in the pool."}
         </p>
       ) : null}
       <div className="grid gap-3">

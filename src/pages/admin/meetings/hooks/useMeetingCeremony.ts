@@ -80,6 +80,7 @@ export function useMeetingCeremony(meetingId?: string) {
     error: string | null;
   }>({ meetingId: null, state: 'idle', error: null });
   const [unclaimedCarryover, setUnclaimedCarryover] = useState(0);
+  const [unclaimedOutside, setUnclaimedOutside] = useState(0);
   const [meetingReport, setMeetingReport] = useState<Record<string, unknown> | null>(null);
   const [showReserveModal, setShowReserveModal] = useState(false);
   const [reserveForm, setReserveForm] = useState({ memberId: '', amount: '', purpose: '' });
@@ -258,9 +259,11 @@ export function useMeetingCeremony(meetingId?: string) {
       ]);
       setPool(poolRes.data.pool ?? null);
       setUnclaimedCarryover(Number(carryRes.data.amount ?? 0));
+      setUnclaimedOutside(Number(carryRes.data.outsideAmount ?? 0));
     } catch {
       setPool(null);
       setUnclaimedCarryover(0);
+      setUnclaimedOutside(0);
     }
   }, []);
 
@@ -1665,6 +1668,7 @@ export function useMeetingCeremony(meetingId?: string) {
     rolloverCandidates,
     rolloverCandidatesStatus,
     unclaimedCarryover,
+    unclaimedOutside,
     confirmLoanRollover,
     waiveLoanRollover,
     appendResolution,

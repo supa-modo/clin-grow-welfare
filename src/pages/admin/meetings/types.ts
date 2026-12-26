@@ -144,6 +144,7 @@ export type LoanPool = {
   committedAmount?: number;
   remainingAmount: number;
   carriedForwardAmount?: number;
+  outsideMeetingAmount?: number;
   collectionsPosted?: number;
 };
 
