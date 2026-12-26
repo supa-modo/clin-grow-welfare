@@ -27,6 +27,8 @@ export type Column<T> = {
   sortable?: boolean;
   sortType?: "string" | "number" | "date";
   sortValue?: (row: T) => unknown;
+  /** Shown in the totals row at the foot of the table. */
+  total?: ReactNode;
 };
 
 type DataTableProps<T> = {
@@ -83,6 +85,8 @@ type DataTableProps<T> = {
   emptyMessage?: string;
   /** Optional toolbar actions (buttons, links, etc.) shown beside search/filter. */
   actionsButtons?: ReactNode;
+  /** Label for the first column of the totals row. */
+  totalLabel?: string;
 };
 
 export type DataTableToolbarProps = Pick<
@@ -305,6 +309,7 @@ export function DataTable<T>({
   clientPagination = true,
   emptyTitle,
   emptyMessage,
+  totalLabel = "Total",
 }: DataTableProps<T>) {
   const [sortColumnId, setSortColumnId] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc" | null>(
@@ -358,6 +363,10 @@ export function DataTable<T>({
     (resolvedShowCheckboxes ? 1 : 0) +
     (showAutoNumber ? 1 : 0) +
     (actions ? 1 : 0);
+  const showTotals =
+    !tableLoading &&
+    rows.length > 0 &&
+    columns.some((column) => column.total !== undefined);
 
   const resolveRowId = (row: T) => {
     if (getRowId) return getRowId(row);
@@ -732,6 +741,28 @@ export function DataTable<T>({
               })
             )}
           </tbody>
+          {showTotals ? (
+            <tfoot>
+              <tr className="border-t-2 border-slate-200 bg-slate-50 font-bold text-slate-900">
+                {resolvedShowCheckboxes ? (
+                  <td className="hidden px-3 py-3 sm:table-cell" />
+                ) : null}
+                {showAutoNumber ? <td className="px-3 py-3" /> : null}
+                {columns.map((column, index) => (
+                  <td
+                    key={`total-${resolveColumnId(column, index)}`}
+                    className={clsx(
+                      "whitespace-nowrap px-3 py-3",
+                      column.cellClassName,
+                    )}
+                  >
+                    {index === 0 ? totalLabel : column.total}
+                  </td>
+                ))}
+                {actions ? <td className="px-3 py-3" /> : null}
+              </tr>
+            </tfoot>
+          ) : null}
         </table>
       </div>
 

@@ -12,6 +12,7 @@ import { AgendaItemsEditor } from "@/components/ui/AgendaItemsEditor";
 import type { AgendaItem } from "@/lib/meetingAgenda";
 import Select from "@/components/ui/Select";
 import ToggleSwitch from "@/components/ui/ToggleSwitch";
+import { TbCalendarDot } from "react-icons/tb";
 
 const MAX_DOCUMENTS = 6;
 const MAX_DOCUMENT_BYTES = 8 * 1024 * 1024;
@@ -100,6 +101,7 @@ export function MeetingScheduleModal({
             <Button
               size="sm"
               variant="secondary"
+              rounded="full"
               disabled={busy}
               onClick={onClose}
             >
@@ -107,7 +109,8 @@ export function MeetingScheduleModal({
             </Button>
             <Button
               size="sm"
-              icon={<FiCalendar />}
+              rounded="full"
+              icon={<TbCalendarDot className="w-4 h-4" />}
               disabled={!form.meetingDate}
               isLoading={busy}
               loadingText="Scheduling..."

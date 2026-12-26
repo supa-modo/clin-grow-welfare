@@ -26,18 +26,21 @@ export function Panel({
     >
       {title || action ? (
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-4 sm:px-5">
-          <div className="min-w-0">
+          <div className="min-w-0 flex items-center gap-3">
             {title ? (
-              <h3 className="text-sm font-bold text-ink-900">{title}</h3>
+              <h3 className="text-sm font-bold text-amber-800">{title}</h3>
             ) : null}
+            <div className="w-px h-4 bg-gray-300" />
             {description ? (
-              <p className="mt-0.5 text-xs text-ink-500">{description}</p>
+              <p className="text-[0.8rem] text-gray-600">{description}</p>
             ) : null}
           </div>
           {action ? <div className="shrink-0">{action}</div> : null}
         </div>
       ) : null}
-      <div className={clsx(bodyClassName ?? "px-4 py-4 sm:px-5")}>{children}</div>
+      <div className={clsx(bodyClassName ?? "px-4 py-4 sm:px-5")}>
+        {children}
+      </div>
     </section>
   );
 }
@@ -105,25 +108,26 @@ export function FigureStrip({
     <dl
       className={clsx(
         "grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-ink-200/80 bg-ink-200/70",
-        figures.length === 3 && "lg:grid-cols-3 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1",
+        figures.length === 3 &&
+          "lg:grid-cols-3 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1",
         figures.length === 4 && "lg:grid-cols-4",
         className,
       )}
     >
       {figures.map((figure) => (
-        <div key={figure.label} className="min-w-0 bg-white px-4 py-3.5">
+        <div key={figure.label} className="min-w-0 bg-white px-4 py-3">
           <dt className="text-xs text-ink-500">{figure.label}</dt>
           <dd
             className={clsx(
-              "mt-1 break-words text-base font-bold tabular-nums sm:text-lg",
+              "mt-1 wrap-break-word text-base font-extrabold font-googleflex tracking-[0.02rem] md:text-lg",
               figureTone[figure.tone ?? "default"],
             )}
           >
             {figure.value}
           </dd>
-          {figure.note ? (
+          {/* {figure.note ? (
             <dd className="mt-0.5 text-xs text-ink-500">{figure.note}</dd>
-          ) : null}
+          ) : null} */}
         </div>
       ))}
     </dl>
@@ -183,7 +187,8 @@ export function Initials({
 }) {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const letters =
-    (words[0]?.[0] ?? "") + (words.length > 1 ? (words[words.length - 1]?.[0] ?? "") : "");
+    (words[0]?.[0] ?? "") +
+    (words.length > 1 ? (words[words.length - 1]?.[0] ?? "") : "");
   return (
     <span
       aria-hidden

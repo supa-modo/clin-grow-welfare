@@ -28,8 +28,14 @@ export function Sidebar({ items, brandTitle, roleLabel }: SidebarProps) {
   const isMobile = useMediaQuery("(max-width: 1023px)");
 
   const visibleItems = useMemo(() => {
-    const filtered = filterNavItems(items, user?.permissions ?? [], user?.roles ?? []);
-    return filtered.filter((item) => !item.ledgerNavOnly || canViewLedgerNav(user));
+    const filtered = filterNavItems(
+      items,
+      user?.permissions ?? [],
+      user?.roles ?? [],
+    );
+    return filtered.filter(
+      (item) => !item.ledgerNavOnly || canViewLedgerNav(user),
+    );
   }, [items, user]);
 
   const mainItems = useMemo(
@@ -124,10 +130,10 @@ export function Sidebar({ items, brandTitle, roleLabel }: SidebarProps) {
         }}
         className={clsx(
           "z-50 flex h-full shrink-0 flex-col overflow-hidden border-r border-primary-600 transition-all duration-300 ease-in-out",
-          collapsed && !isMobile ? "w-[80px]" : "w-[270px]",
+          collapsed && !isMobile ? "w-20" : "w-67.5",
           isMobile &&
             clsx(
-              "fixed inset-y-0 left-0 w-[270px] max-w-[min(270px,100vw)]",
+              "fixed inset-y-0 left-0 w-67.5 max-w-[min(270px,100vw)]",
               mobileDrawerOpen ? "translate-x-0" : "-translate-x-full",
             ),
           !isMobile && "relative translate-x-0",
@@ -139,7 +145,6 @@ export function Sidebar({ items, brandTitle, roleLabel }: SidebarProps) {
             backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='7' cy='7' r='1.2'/%3E%3Ccircle cx='27' cy='7' r='1.2'/%3E%3Ccircle cx='47' cy='7' r='1.2'/%3E%3Ccircle cx='7' cy='27' r='1.2'/%3E%3Ccircle cx='27' cy='27' r='1.2'/%3E%3Ccircle cx='47' cy='27' r='1.2'/%3E%3Ccircle cx='7' cy='47' r='1.2'/%3E%3Ccircle cx='27' cy='47' r='1.2'/%3E%3Ccircle cx='47' cy='47' r='1.2'/%3E%3C/g%3E%3C/svg%3E")`,
           }}
         />
-        
 
         <div
           className={clsx(
@@ -151,17 +156,11 @@ export function Sidebar({ items, brandTitle, roleLabel }: SidebarProps) {
         >
           {(!collapsed || isMobile) && (
             <div className="flex min-w-0 items-center gap-2.5">
-              <img
-                src="/logo.webp"
-                alt=""
-                className="h-16 w-16 shrink-0"
-              />
+              <img src="/logo.webp" alt="" className="h-16 w-16 shrink-0" />
               <div className="min-w-0 flex-col">
                 <span className="font-google text-lg font-extrabold leading-tight tracking-wide text-primary-300">
                   {brandTitle}
                 </span>
-               
-                
               </div>
             </div>
           )}
@@ -190,9 +189,12 @@ export function Sidebar({ items, brandTitle, roleLabel }: SidebarProps) {
             <Fragment key={item.path}>
               {item.group && item.group !== mainItems[index - 1]?.group ? (
                 collapsed && !isMobile ? (
-                  <div aria-hidden className="mx-2 !my-2 border-t border-white/20" />
+                  <div
+                    aria-hidden
+                    className="mx-2 my-2! border-t border-white/20"
+                  />
                 ) : (
-                  <p className="px-3 pb-1 pt-3 text-[0.75rem] font-semibold text-primary-200">
+                  <p className="px-3 pb-1 pt-3 text-[0.75rem] font-semibold text-amber-400">
                     {item.group}
                   </p>
                 )
