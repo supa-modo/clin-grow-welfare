@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap");
 @import "tailwindcss";
 
 /* CSS reset and base layout (aligned with inns_system/client) */
@@ -177,7 +177,9 @@ body {
   --color-ink-900: #121826;
 
   /* Font families */
+  /* font-google is the default; add font-googleflex where Google Sans Flex is wanted. */
   --font-google: "Google Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-googleflex: "Google Sans Flex", "Google Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-google);
 }
 
@@ -313,11 +315,6 @@ select:focus {
   transition-property: all;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
-}
-
-/* Typography utilities */
-.font-google {
-  font-family: var(--font-google);
 }
 
 /* Toast animations */
