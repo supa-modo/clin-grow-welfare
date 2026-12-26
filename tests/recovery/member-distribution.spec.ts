@@ -137,7 +137,7 @@ test('dashboard and distribution details use mobile space without page overflow'
 
 test('settings visibility saves independently and reflects the confirmed server value', async ({ page }) => {
   const state = await setup(page, true); state.visible = false;
-  await page.goto('/dashboard/settings');
+  await page.goto('/dashboard/settings?section=communications');
   const toggle = page.getByRole('button', { name: 'Show member distribution estimates', exact: true });
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await toggle.click();
@@ -153,7 +153,7 @@ test('settings visibility saves independently and reflects the confirmed server 
 test('the visibility control remains usable when ordinary financial settings are frozen', async ({ page }) => {
   const state = await setup(page, true); state.visible = false;
   await page.route('**/api/ledger/system-settings', route => route.fulfill({ status: 404, json: { error: 'No open financial year found' } }));
-  await page.goto('/dashboard/settings');
+  await page.goto('/dashboard/settings?section=communications');
   const toggle = page.getByRole('button', { name: 'Show member distribution estimates', exact: true });
   await expect(toggle).toBeEnabled();
   await toggle.click();

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { Fragment, useEffect, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import clsx from "clsx";
 import { FiChevronLeft, FiChevronRight, FiX } from "react-icons/fi";
@@ -31,6 +31,15 @@ export function Sidebar({ items, brandTitle, roleLabel }: SidebarProps) {
     const filtered = filterNavItems(items, user?.permissions ?? [], user?.roles ?? []);
     return filtered.filter((item) => !item.ledgerNavOnly || canViewLedgerNav(user));
   }, [items, user]);
+
+  const mainItems = useMemo(
+    () => visibleItems.filter((item) => !item.pinToBottom),
+    [visibleItems],
+  );
+  const bottomItems = useMemo(
+    () => visibleItems.filter((item) => item.pinToBottom),
+    [visibleItems],
+  );
 
   const matchesPath = (item: NavItemDef) => {
     const currentPath = normalizePath(location.pathname);
@@ -84,7 +93,7 @@ export function Sidebar({ items, brandTitle, roleLabel }: SidebarProps) {
         {(!collapsed || isMobile) && (
           <span
             className={clsx(
-              "whitespace-nowrap font-google text-[0.8rem] transition-colors",
+              "whitespace-nowrap font-google text-[0.875rem] transition-colors",
               active
                 ? "text-white"
                 : "text-slate-200 group-hover:text-slate-100",
@@ -177,31 +186,51 @@ export function Sidebar({ items, brandTitle, roleLabel }: SidebarProps) {
         </div>
 
         <nav className="relative min-h-0 flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-2.5 py-3 scrollbar-hide">
-          {visibleItems.map((item) => (
-            <NavItem key={item.path} item={item} />
+          {mainItems.map((item, index) => (
+            <Fragment key={item.path}>
+              {item.group && item.group !== mainItems[index - 1]?.group ? (
+                collapsed && !isMobile ? (
+                  <div aria-hidden className="mx-2 !my-2 border-t border-white/20" />
+                ) : (
+                  <p className="px-3 pb-1 pt-3 text-[0.75rem] font-semibold text-primary-200">
+                    {item.group}
+                  </p>
+                )
+              ) : null}
+              <NavItem item={item} />
+            </Fragment>
           ))}
         </nav>
 
-        {!isMobile ? (
+        {bottomItems.length > 0 || !isMobile ? (
           <div className="relative shrink-0 border-t border-white/30 p-2.5">
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              className={clsx(
-                "flex w-full items-center rounded-xl bg-white/5 px-3 py-2 text-slate-300 transition-all duration-200 hover:bg-white/15 hover:text-slate-200",
-                collapsed ? "justify-center" : "justify-between",
-              )}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              {!collapsed && (
-                <span className="text-[0.9rem] font-medium">Collapse</span>
-              )}
-              {collapsed ? (
-                <FiChevronRight className="h-4 w-4 text-slate-200" />
-              ) : (
-                <FiChevronLeft className="h-4 w-4" />
-              )}
-            </button>
+            {bottomItems.length > 0 ? (
+              <div className="mb-1.5 space-y-0.5">
+                {bottomItems.map((item) => (
+                  <NavItem key={item.path} item={item} />
+                ))}
+              </div>
+            ) : null}
+            {!isMobile ? (
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                className={clsx(
+                  "flex w-full items-center rounded-xl bg-white/5 px-3 py-2 text-slate-300 transition-all duration-200 hover:bg-white/15 hover:text-slate-200",
+                  collapsed ? "justify-center" : "justify-between",
+                )}
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              >
+                {!collapsed && (
+                  <span className="text-[0.95rem] font-medium">Collapse</span>
+                )}
+                {collapsed ? (
+                  <FiChevronRight className="h-4 w-4 text-slate-200" />
+                ) : (
+                  <FiChevronLeft className="h-4 w-4" />
+                )}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </aside>
