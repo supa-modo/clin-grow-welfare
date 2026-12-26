@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { CentreModal } from "@/components/ui/CentreModal";
 import Input from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
 import { money } from "@/pages/admin/shared/adminFormatters";
 import type { LendingMember, ReserveLoanInput, TurnOverrideType } from "@/types/lending";
 
@@ -90,20 +90,23 @@ export function GiveLoanModal({
   ];
 
   return (
-    <Modal
+    <CentreModal
       open
+      size="md"
       title="Give a loan"
       subtitle={`${member.name} (${member.membershipNumber})`}
-      onClose={onClose}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
       footer={
-        <div className="flex justify-end gap-2 px-5 py-3">
-          <Button size="sm" variant="secondary" onClick={onClose}>
+        <>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={onClose}>
             Cancel
           </Button>
           <Button size="sm" disabled={busy || !ready} isLoading={busy} loadingText="Reserving..." onClick={() => void submit()}>
             Reserve loan
           </Button>
-        </div>
+        </>
       }
     >
       <div className="space-y-5">
@@ -156,6 +159,6 @@ export function GiveLoanModal({
         ) : null}
         <Input label="Purpose (optional)" value={purpose} onChange={(e) => setPurpose(e.target.value)} />
       </div>
-    </Modal>
+    </CentreModal>
   );
 }
