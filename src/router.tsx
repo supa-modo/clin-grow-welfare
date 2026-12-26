@@ -238,14 +238,6 @@ export const router = createBrowserRouter([
                       </PermissionGate>
                     ),
                   },
-                  {
-                    path: "settings",
-                    element: (
-                      <PermissionGate permission="welfareSettings.view">
-                        <SystemSettingsPage />
-                      </PermissionGate>
-                    ),
-                  },
                   { path: "notifications", element: <NotificationsPage /> },
                 ],
               },
@@ -381,6 +373,14 @@ export const router = createBrowserRouter([
                     element: (
                       <PermissionGate permission="officialsPortal.reports.view">
                         <ReportsPage />
+                      </PermissionGate>
+                    ),
+                  },
+                  {
+                    path: "settings",
+                    element: (
+                      <PermissionGate permission="welfareSettings.view">
+                        <SystemSettingsPage />
                       </PermissionGate>
                     ),
                   },

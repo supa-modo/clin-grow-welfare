@@ -184,10 +184,10 @@ export function MemberTopBar() {
               }}
             />
             <div className="min-w-0">
-              <p className="my-0.5 text-[0.85rem] font-extrabold leading-tight text-primary-700 lg:text-base">
+              <p className="my-0.5 text-[0.875rem] font-extrabold leading-tight text-primary-700 lg:text-base">
                 Clin-Grow Welfare
               </p>
-              <p className="text-[0.65rem] font-semibold text-gray-500 lg:text-[0.7rem]">
+              <p className="text-[0.75rem] font-semibold text-gray-500 lg:text-[0.75rem]">
                 Member portal
               </p>
             </div>
@@ -210,7 +210,7 @@ export function MemberTopBar() {
                     to={item.href}
                     aria-current={active ? "page" : undefined}
                     className={clsx(
-                      "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[0.85rem] font-bold transition active:scale-[0.98]",
+                      "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[0.875rem] font-bold transition active:scale-[0.98]",
                       active
                         ? "bg-secondary-600 text-white shadow-sm"
                         : "text-gray-700 hover:bg-secondary-100",
@@ -263,7 +263,7 @@ export function MemberTopBar() {
                 aria-expanded={profileOpen}
               >
                 <MemberAvatar user={user} className="h-8 w-8 bg-primary-50" />
-                <span className="max-w-28 truncate text-[0.82rem] font-bold text-primary-800">
+                <span className="max-w-28 truncate text-[0.875rem] font-bold text-primary-800">
                   {user?.name?.split(" ")[0] ?? "Member"}
                 </span>
                 <FiChevronDown className="h-4 w-4 text-gray-500" />
@@ -340,7 +340,7 @@ export function MemberTopBar() {
                     to={item.href}
                     aria-current={active ? "page" : undefined}
                     className={clsx(
-                      "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[0.65rem] font-bold transition",
+                      "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[0.75rem] font-bold transition",
                       active
                         ? "bg-primary-100/70 text-primary-700"
                         : "text-slate-500 hover:text-primary-700",

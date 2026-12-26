@@ -4,6 +4,9 @@ import { FiPlus, FiSettings, FiLock } from "react-icons/fi";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
+import { CenteredDialog } from "@/components/ui/CenteredDialog";
+import DateInput from "@/components/ui/DateInput";
+import Input from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { StatCard } from "@/components/ui/Card";
 import { Spinner, EmptyState } from "@/components/ui/Feedback";
@@ -22,11 +25,11 @@ function money(n: number) {
 }
 
 function defaultFinancialYearForm(years: FinancialYear[] = []) {
-  const latestStartYear = years.reduce((latest, financialYear) => {
-    const year = new Date(financialYear.startDate).getFullYear();
+  const latestEndYear = years.reduce((latest, financialYear) => {
+    const year = new Date(financialYear.endDate).getFullYear();
     return Number.isFinite(year) ? Math.max(latest, year) : latest;
   }, 0);
-  const year = latestStartYear ? latestStartYear + 1 : new Date().getFullYear();
+  const year = latestEndYear ? latestEndYear + 1 : new Date().getFullYear();
 
   return {
     name: `FY-${year}`,
@@ -53,7 +56,6 @@ export function FinancialYearsPage() {
   const [settingsForm, setSettingsForm] = useState<Partial<WelfareSetting>>({});
   const [confirm, setConfirm] = useState<
     | null
-    | { kind: "create" }
     | { kind: "saveSettings" }
     | { kind: "close"; fy: FinancialYear }
     | { kind: "activate"; fy: FinancialYear }
@@ -303,68 +305,62 @@ export function FinancialYearsPage() {
         />
       )}
 
-      {/* New FY Modal */}
-      <Modal
+      <CenteredDialog
         open={showNew}
-        title={editingYear?`Edit calendar — ${editingYear.name}`:'New Financial Year'}
-        onClose={() => setShowNew(false)}
-        footer={
-          <div className="flex justify-end gap-2 px-5 py-3">
-            <Button variant="secondary" onClick={() => setShowNew(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => setConfirm({ kind: "create" })}
-              isLoading={saving}
-              loadingText="Creating..."
-              disabled={editingYear?!canEditYear:!canCreateYear}
-            >
-              {editingYear?'Save dates':'Plan year'}
-            </Button>
-          </div>
+        title={editingYear ? `Edit ${editingYear.name} dates` : "New Financial Year"}
+        description={
+          editingYear
+            ? "Existing records must remain within the selected period."
+            : "The year is saved as planned. It can be activated once the previous year has closed and its start date arrives."
         }
+        confirmLabel={editingYear ? "Save dates" : "Plan year"}
+        loading={saving}
+        loadingText="Saving..."
+        confirmDisabled={
+          (editingYear ? !canEditYear : !canCreateYear) ||
+          !form.name.trim() ||
+          !form.startDate ||
+          !form.endDate ||
+          form.endDate <= form.startDate
+        }
+        onConfirm={() => void submitNew()}
+        onClose={() => setShowNew(false)}
       >
-        <div className="space-y-4 p-5">
-          <div>
-            <label className="block text-sm font-semibold text-ink-700 mb-1">
-              Year Name
-            </label>
-            <input
-              className="w-full rounded-lg border border-ink-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-              placeholder="e.g. FY-2027"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-semibold text-ink-700 mb-1">
-                Start Date
-              </label>
-              <input
-                type="date"
-                className="w-full rounded-lg border border-ink-300 px-3 py-2 text-sm"
-                value={form.startDate}
-                onChange={(e) =>
-                  setForm({ ...form, startDate: e.target.value })
-                }
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-ink-700 mb-1">
-                End Date
-              </label>
-              <input
-                type="date"
-                className="w-full rounded-lg border border-ink-300 px-3 py-2 text-sm"
-                value={form.endDate}
-                onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">{(['agmDate','savingsStopDate'] as const).map(field=><label key={field} className="text-sm font-semibold">{field==='agmDate'?'AGM date':'Savings cutoff date'}<input type="date" className="mt-1 w-full rounded-lg border p-2" value={form[field]} onChange={e=>setForm({...form,[field]:e.target.value})}/></label>)}</div>
+        <Input
+          label="Year name"
+          aria-label="Year name"
+          placeholder="e.g. FY-2027"
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+        />
+        <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
+          <DateInput
+            label="Start date"
+            value={form.startDate}
+            onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+          />
+          <DateInput
+            label="End date"
+            value={form.endDate}
+            error={
+              form.startDate && form.endDate && form.endDate <= form.startDate
+                ? "Must be after the start date."
+                : undefined
+            }
+            onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+          />
+          <DateInput
+            label="AGM date"
+            value={form.agmDate}
+            onChange={(e) => setForm({ ...form, agmDate: e.target.value })}
+          />
+          <DateInput
+            label="Savings cutoff date"
+            value={form.savingsStopDate}
+            onChange={(e) => setForm({ ...form, savingsStopDate: e.target.value })}
+          />
         </div>
-      </Modal>
+      </CenteredDialog>
 
       {/* Settings Modal */}
       {showSettings && (
@@ -462,30 +458,23 @@ export function FinancialYearsPage() {
         isOpen={Boolean(confirm)}
         onClose={() => setConfirm(null)}
         title={
-          confirm?.kind === 'activate' ? 'Activate planned year?' : confirm?.kind === "create"
-            ? (editingYear?'Update financial year dates?':'Plan financial year?')
-            : confirm?.kind === "saveSettings"
+          confirm?.kind === 'activate' ? 'Activate planned year?' : confirm?.kind === "saveSettings"
               ? "Save financial year settings?"
               : "Close financial year?"
         }
         message={
-          confirm?.kind === 'activate' ? 'Open this year for contributions, meetings and loans. The previous year must be closed and all payouts complete.' : confirm?.kind === "create"
-            ? (editingYear?'Update this year’s start, end, AGM and savings cutoff dates. Existing records must remain within the selected period.':'Save the year as planned with the selected dates. It opens after the previous year closes and its start date arrives.')
-            : confirm?.kind === "saveSettings"
+          confirm?.kind === 'activate' ? 'Open this year for contributions, meetings and loans. The previous year must be closed and all payouts complete.' : confirm?.kind === "saveSettings"
               ? "These settings are used by contribution validation, meeting workflows, fines, and loan calculations."
               : `This will close ${confirm?.kind === "close" ? confirm.fy.name : "the financial year"} and block new postings.`
         }
         confirmText={
-          confirm?.kind === 'activate' ? 'Activate year' : confirm?.kind === "create"
-            ? (editingYear?'Save dates':'Plan year')
-            : confirm?.kind === "saveSettings"
+          confirm?.kind === 'activate' ? 'Activate year' : confirm?.kind === "saveSettings"
               ? "Save Settings"
               : "Close Year"
         }
         type={confirm?.kind === "close" ? "delete" : "confirm"}
         onConfirm={() => {
           if(confirm?.kind==='activate'){setSaving(true);void ledgerApi.activateFinancialYear(confirm.fy.id).then(()=>{setConfirm(null);toastSuccess('Financial year activated');load();}).catch(e=>toastError(e.response?.data?.error??'Unable to activate year')).finally(()=>setSaving(false));}
-          if (confirm?.kind === "create") void submitNew();
           if (confirm?.kind === "saveSettings") void saveSettings();
           if (confirm?.kind === "close") void closeFY(confirm.fy);
         }}

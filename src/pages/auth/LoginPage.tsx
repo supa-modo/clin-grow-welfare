@@ -259,7 +259,7 @@ export function LoginPage() {
 
       {apiError ? <AuthErrorBanner message={apiError} /> : null}
       {returnTo && (
-        <p className="mt-3 rounded-xl border border-primary-100 bg-primary-50 p-3 text-center text-[0.8rem] lg:text-[0.85rem] text-primary-800">
+        <p className="mt-3 rounded-xl border border-primary-100 bg-primary-50 p-3 text-center text-[0.875rem] lg:text-[0.875rem] text-primary-800">
           Sign in to continue to your constitution suggestions.
         </p>
       )}
@@ -329,7 +329,7 @@ export function LoginPage() {
             />
             <Link
               to="/forgot-password"
-              className="text-[0.68rem] lg:text-[0.8rem] font-semibold text-brand-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors"
+              className="text-[0.75rem] lg:text-[0.875rem] font-semibold text-brand-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors"
             >
               Forgot password?
             </Link>
@@ -346,7 +346,7 @@ export function LoginPage() {
           loadingText="Signing in…"
           data-testid="login-submit"
         >
-          <div className="flex items-center font-google text-[0.7rem] md:text-[0.78rem] lg:text-[0.82rem] justify-center gap-2">
+          <div className="flex items-center font-google text-[0.75rem] md:text-[0.8125rem] lg:text-[0.875rem] justify-center gap-2">
             {isSubmitting ? (
               <PiSignInDuotone className="w-[1.1rem] h-[1.1rem] lg:w-5 lg:h-5" />
             ) : (
@@ -367,7 +367,7 @@ export function LoginPage() {
               aria-label="or"
             >
               <span className="h-px flex-1 bg-gray-200" />
-              <span className="text-[0.7rem] lg:text-[0.78rem] font-medium text-gray-500">
+              <span className="text-[0.75rem] lg:text-[0.8125rem] font-medium text-gray-500">
                 or
               </span>
               <span className="h-px flex-1 bg-gray-200" />
@@ -378,7 +378,7 @@ export function LoginPage() {
               disabled={googleBusy || isSubmitting}
               aria-busy={googleBusy}
               data-testid="login-google"
-              className="flex w-full items-center justify-center gap-2.5 rounded-full border border-gray-300 bg-white py-[0.6rem] md:py-2.5 lg:py-3 font-google text-[0.7rem] md:text-[0.78rem] lg:text-[0.82rem] font-medium text-gray-800 shadow-xs transition-colors hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-70"
+              className="flex w-full items-center justify-center gap-2.5 rounded-full border border-gray-300 bg-white py-[0.6rem] md:py-2.5 lg:py-3 font-google text-[0.75rem] md:text-[0.8125rem] lg:text-[0.875rem] font-medium text-gray-800 shadow-xs transition-colors hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-70"
             >
               {googleBusy ? (
                 <span
@@ -398,7 +398,7 @@ export function LoginPage() {
           </>
         ) : null}
 
-        <p className="text-center text-xs md:text-[0.8rem] lg:text-[0.85rem] text-ink-500 pt-3 lg:pt-4">
+        <p className="text-center text-xs md:text-[0.875rem] lg:text-[0.875rem] text-ink-500 pt-3 lg:pt-4">
           Are you a New member?{" "}
           <Link
             to="/register"
@@ -408,7 +408,7 @@ export function LoginPage() {
           </Link>
         </p>
       </form>
-      {/* <p className="mt-4 text-center text-[0.8rem] lg:text-[0.85rem]">
+      {/* <p className="mt-4 text-center text-[0.875rem] lg:text-[0.875rem]">
         <Link
           to="/constitution-suggestions"
           className="font-semibold text-brand-700 underline underline-offset-4"

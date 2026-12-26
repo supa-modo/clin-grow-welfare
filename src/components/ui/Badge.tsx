@@ -15,10 +15,10 @@ export function Badge({
     <span
       className={clsx(
         "inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 font-semibold border",
-        size === "xs" && "text-[0.6rem] md:text-[0.65rem] lg:text-[0.7rem]",
-        size === "sm" && "text-[0.65rem] md:text-xs lg:text-[0.75rem]",
-        size === "md" && "text-[0.7rem] md:text-xs lg:text-[0.85rem]",
-        size === "lg" && "text-xs md:text-sm lg:text-[0.95rem]",
+        size === "xs" && "text-[0.75rem] md:text-[0.75rem] lg:text-[0.75rem]",
+        size === "sm" && "text-[0.75rem] md:text-xs lg:text-[0.8125rem]",
+        size === "md" && "text-[0.75rem] md:text-xs lg:text-[0.875rem]",
+        size === "lg" && "text-xs md:text-sm lg:text-[1rem]",
         tone === "neutral" && "bg-gray-100 text-gray-700 border-gray-300",
         tone === "gray2" && "bg-gray-200 text-gray-700 border-gray-300",
         tone === "success" && "bg-green-100 text-green-600 border-green-600/60",

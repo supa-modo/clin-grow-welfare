@@ -19,7 +19,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, values, onCha
   return (
     <div className="grid gap-1.5">
       {label ? (
-        <span className="pl-2 text-[0.65rem] font-medium text-ink-500 lg:text-[0.8rem]">
+        <span className="pl-2 text-[0.75rem] font-medium text-ink-500 lg:text-[0.875rem]">
           {label}
         </span>
       ) : null}

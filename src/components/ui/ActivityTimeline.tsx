@@ -111,7 +111,7 @@ function TimelineMetadata({ meta }: { meta: Record<string, unknown> }) {
       <summary className="cursor-pointer text-xs text-slate-400 hover:text-slate-600">
         Details
       </summary>
-      <pre className="mt-1 max-h-24 overflow-auto rounded bg-slate-50 p-2 text-[0.65rem] lg:text-[0.7rem] leading-relaxed text-slate-600">
+      <pre className="mt-1 max-h-24 overflow-auto rounded bg-slate-50 p-2 text-[0.75rem] lg:text-[0.75rem] leading-relaxed text-slate-600">
         {serialized}
       </pre>
     </details>
@@ -142,7 +142,7 @@ function TimelineRow({ item, last }: { item: TimelineItem; last: boolean }) {
         )}
       >
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          <p className="text-[0.8rem] md:text-[0.85rem] lg:text-sm font-semibold text-primary-600">
+          <p className="text-[0.875rem] md:text-[0.875rem] lg:text-sm font-semibold text-primary-600">
             {item.title}
           </p>
           <div className="flex items-center gap-1.5">
@@ -156,35 +156,35 @@ function TimelineRow({ item, last }: { item: TimelineItem; last: boolean }) {
               </span>
             ) : null}
             {when ? (
-              <span className="text-[0.65rem] md:text-[0.7rem] lg:text-xs text-slate-400 hidden lg:block">
+              <span className="text-[0.75rem] md:text-[0.75rem] lg:text-xs text-slate-400 hidden lg:block">
                 {when}
               </span>
             ) : null}{" "}
           </div>
         </div>
         {item.description ? (
-          <p className="lg:mt-1 mt-0.5 text-[0.75rem] md:text-[0.8rem] lg:text-sm leading-relaxed text-slate-600">
+          <p className="lg:mt-1 mt-0.5 text-[0.8125rem] md:text-[0.875rem] lg:text-sm leading-relaxed text-slate-600">
             {item.description}
           </p>
         ) : null}
 
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <p className="flex items-center gap-1.5 text-[0.65rem] lg:text-[0.7rem] text-slate-500">
+          <p className="flex items-center gap-1.5 text-[0.75rem] lg:text-[0.75rem] text-slate-500">
             <PiUserDuotone className="h-3 lg:h-3.5 w-3 lg:w-3.5 shrink-0" />
             {item.actor?.name || "N/A"}
           </p>
           {when ? (
-            <span className="text-[0.65rem] md:text-[0.7rem] lg:text-xs text-slate-400 lg:hidden">
+            <span className="text-[0.75rem] md:text-[0.75rem] lg:text-xs text-slate-400 lg:hidden">
               {when}
             </span>
           ) : null}
           {eventLabelRaw ? (
-            <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[0.65rem] md:text-[0.7rem] lg:text-xs text-slate-500">
+            <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[0.75rem] md:text-[0.75rem] lg:text-xs text-slate-500">
               {eventLabel}
             </span>
           ) : null}
           {item.meta ? (
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[0.65rem] md:text-[0.7rem] lg:text-xs text-slate-500">
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[0.75rem] md:text-[0.75rem] lg:text-xs text-slate-500">
               {friendly(item.meta)}
             </span>
           ) : null}
@@ -241,7 +241,7 @@ export function ActivityTimeline({
     >
       {title ? (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <h3 className="text-[0.75rem] md:text-[0.8rem] lg:text-sm font-semibold text-primary-600">
+          <h3 className="text-[0.8125rem] md:text-[0.875rem] lg:text-sm font-semibold text-primary-600">
             {title}
           </h3>
           {showCount ? (

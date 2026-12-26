@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { FiPlay, FiRefreshCw, FiXCircle } from "react-icons/fi";
+import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { FiCornerDownRight, FiInbox, FiLock, FiPlay, FiRefreshCw, FiUsers } from "react-icons/fi";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { CentreModal } from "@/components/ui/CentreModal";
+import { CenteredDialog } from "@/components/ui/CenteredDialog";
+import Checkbox from "@/components/ui/Checkbox";
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { Spinner } from "@/components/ui/Feedback";
 import { hasPermission } from "@/components/ProtectedRoute";
 import { GiveLoanModal } from "@/components/lending/GiveLoanModal";
@@ -11,7 +14,7 @@ import { lendingApi } from "@/services/lendingApi";
 import { useAuthStore } from "@/store/auth";
 import { useUiStore } from "@/store/uiStore";
 import type { LendingBoard, LendingMember, ReserveLoanInput } from "@/types/lending";
-import { isCollectionsFinalized } from "../../utils";
+import { isCollectionsFinalized, isMeetingClosed } from "../../utils";
 import type { LoanPool, LoanReservation, MeetingRecord, MeetingRoster } from "../../types";
 import { LoanInProgressCard } from "../LoanInProgressCard";
 
@@ -33,7 +36,45 @@ type Props = {
   onLoanAction: (loan: NonNullable<LoanReservation["loan"]>, label: string, runner: () => Promise<unknown>) => void;
 };
 
-function Notice({ children }: { children: React.ReactNode }) {
+type View = "register" | "loans";
+
+function HeroButton({
+  icon,
+  loading,
+  disabled,
+  onClick,
+  children,
+}: {
+  icon: ReactNode;
+  loading?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled || loading}
+      onClick={onClick}
+      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-4 text-[0.875rem] font-bold text-ink-900 transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {loading ? <Spinner /> : icon}
+      {children}
+    </button>
+  );
+}
+
+function LoansList({ children }: { children: ReactNode }) {
+  return Children.count(children) ? (
+    <ul className="grid gap-3 xl:grid-cols-2">{children}</ul>
+  ) : (
+    <p className="rounded-2xl border border-dashed border-ink-200 bg-white px-4 py-10 text-center text-sm text-ink-600">
+      No loans have been given in this meeting.
+    </p>
+  );
+}
+
+function Notice({ children }: { children: ReactNode }) {
   return <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{children}</p>;
 }
 
@@ -62,16 +103,17 @@ export function LoanWindowStep({
   const [selected, setSelected] = useState<string | null>(null);
   const [showClose, setShowClose] = useState(false);
   const [carryOver, setCarryOver] = useState(false);
+  const [view, setView] = useState<View>("register");
   const request = useRef(0);
 
-  const blocked = Boolean(busy) || meeting.status === "CLOSED";
+  const closed = isMeetingClosed(meeting);
+  const blocked = Boolean(busy) || closed;
   const lendingClosed = Boolean(roster?.lendingClosed || roster?.collectionsPaused || pool?.lendingClosed);
   const windowOpen = activeLoanWindow?.status === "OPEN";
   const windowClosed = activeLoanWindow?.status === "CLOSED";
   const collectionsFinalized = isCollectionsFinalized(meeting);
   const reservations = activeLoanWindow?.reservations ?? [];
   const live = reservations.filter((row) => row.status !== "RELEASED");
-  const released = reservations.length - live.length;
   const available = Math.max(0, pool?.remainingAmount ?? 0);
 
   const loadBoard = useCallback(async () => {
@@ -89,156 +131,216 @@ export function LoanWindowStep({
   // Limits and turns change whenever a loan or the pool does.
   const changes = `${reservations.map((row) => `${row.id}:${row.status}:${row.amount}:${row.loan?.status}`).join("|")}#${pool?.remainingAmount}#${activeLoanWindow?.status}`;
   useEffect(() => {
-    void loadBoard();
-  }, [loadBoard, changes]);
+    // The register shows today's turns, which say nothing about a closed meeting.
+    if (!closed) void loadBoard();
+  }, [closed, loadBoard, changes]);
 
   const byMember = new Map((board?.members ?? []).map((member) => [member.memberId, member]));
   const next = board?.rotation ? board.members.find((member) => member.inTurn && member.eligible && !member.reserved && member.status === "WAITING") : undefined;
-  const canGive = windowOpen && !lendingClosed && meeting.status !== "CLOSED" && available > 0;
+  const canGive = windowOpen && !lendingClosed && !closed && available > 0;
   const giveLoan = (member: LendingMember) => setSelected(member.memberId);
 
-  const stats = [
-    { label: windowClosed ? "Left over" : "Available to lend", value: available, strong: true },
-    { label: "In progress", value: pool?.reservedAmount ?? 0 },
-    { label: "Paid out", value: pool?.committedAmount ?? 0 },
-    { label: "Total pool", value: pool?.totalLoanablePool ?? 0 },
+  const paidOut = pool?.committedAmount ?? 0;
+  const inProgress = pool?.reservedAmount ?? 0;
+  const total = pool?.totalLoanablePool ?? 0;
+  const share = (value: number) => (total > 0 ? `${Math.min(100, (value / total) * 100)}%` : "0%");
+  const sources = [
+    { label: "From this meeting", value: pool?.collectionsPosted ?? 0, icon: <FiUsers /> },
+    { label: "From the previous meeting", value: pool?.carriedForwardAmount ?? 0, icon: <FiCornerDownRight /> },
+    { label: "From outside meetings", value: pool?.outsideMeetingAmount ?? 0, icon: <FiInbox /> },
   ];
-  const extras = [
-    (pool?.carriedForwardAmount ?? 0) > 0 ? `${money(pool?.carriedForwardAmount)} from the previous meeting` : null,
-    (pool?.outsideMeetingAmount ?? 0) > 0 ? `${money(pool?.outsideMeetingAmount)} recorded outside meetings` : null,
-  ].filter(Boolean);
+
+  const loans = (
+    <LoansList>
+      {[...live, ...reservations.filter((row) => row.status === "RELEASED")].map((reservation) => (
+        <LoanInProgressCard
+          key={reservation.id}
+          reservation={reservation}
+          limits={byMember.get(reservation.memberId)}
+          available={available}
+          busy={blocked}
+          readOnly={closed}
+          lendingClosed={lendingClosed}
+          onChangeAmount={onChangeAmount}
+          onRelease={onReleaseReservation}
+          onLoanAction={onLoanAction}
+        />
+      ))}
+    </LoansList>
+  );
 
   return (
-    <div className="space-y-5">
-      <section className="rounded-xl border border-ink-100 bg-white p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-4">
+      <section
+        className={`rounded-3xl p-5 text-white shadow-sm lg:p-6 ${
+          windowOpen
+            ? "bg-[linear-gradient(135deg,#1261F3,#0A4BD0)]"
+            : "bg-[linear-gradient(135deg,#566279,#38435A)]"
+        }`}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h3 className="font-bold text-ink-900">
-              {windowOpen ? "Loan window open" : windowClosed ? "Loan window closed" : "Loan window not open"}
-            </h3>
-            <p className="text-sm text-ink-600">
-              Share capital, savings, repayments and fines from this meeting. Welfare kitty is not included.
-              {extras.length ? ` Includes ${extras.join(" and ")}.` : ""}
-            </p>
+            <div className="flex items-center gap-2.5">
+              <h3 className="text-sm font-semibold text-white/90">
+                {windowClosed || closed ? "Left in the pool" : "Available to lend"}
+              </h3>
+              <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold">
+                {windowOpen ? "Open" : windowClosed ? "Closed" : closed ? "Not opened" : "Not open yet"}
+              </span>
+            </div>
+            <p className="mt-1.5 font-google text-4xl font-extrabold tracking-tight tabular-nums">{money(available)}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              icon={<FiRefreshCw />}
-              disabled={Boolean(busy)}
-              onClick={() => {
-                onRefreshPool();
-                void loadBoard();
-              }}
-            >
-              Refresh
-            </Button>
-            {!windowOpen && !windowClosed ? (
-              <Button
-                size="sm"
-                icon={<FiPlay />}
-                disabled={blocked || lendingClosed || !collectionsFinalized}
-                isLoading={busy === "loan-window/open"}
-                loadingText="Opening..."
-                onClick={onOpenWindow}
-              >
-                Open loan window
-              </Button>
-            ) : null}
-            {windowClosed && onReopenWindow && hasPermission(user, "officialsPortal.meetings.adminOverride") ? (
-              <Button size="sm" variant="secondary" icon={<FiPlay />} disabled={blocked || lendingClosed} onClick={() => onReopenWindow(activeLoanWindow!.id)}>
-                Reopen
-              </Button>
-            ) : null}
-            {windowOpen ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={<FiXCircle />}
+          {closed ? null : (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                aria-label="Refresh"
+                title="Refresh"
                 disabled={Boolean(busy)}
                 onClick={() => {
-                  setCarryOver(!lendingClosed && available > 0);
-                  setShowClose(true);
+                  onRefreshPool();
+                  void loadBoard();
                 }}
+                className="grid h-8 w-8 place-items-center rounded-full bg-white/15 transition hover:bg-white/25 disabled:opacity-60"
               >
-                Close window
-              </Button>
-            ) : null}
-          </div>
+                <FiRefreshCw className="h-3.5 w-3.5" />
+              </button>
+              {!windowOpen && !windowClosed ? (
+                <HeroButton
+                  icon={<FiPlay />}
+                  disabled={blocked || lendingClosed || !collectionsFinalized}
+                  loading={busy === "loan-window/open"}
+                  onClick={onOpenWindow}
+                >
+                  Open loan window
+                </HeroButton>
+              ) : null}
+              {windowClosed && onReopenWindow && hasPermission(user, "officialsPortal.meetings.adminOverride") ? (
+                <HeroButton icon={<FiPlay />} disabled={blocked || lendingClosed} onClick={() => onReopenWindow(activeLoanWindow!.id)}>
+                  Reopen window
+                </HeroButton>
+              ) : null}
+              {windowOpen ? (
+                <HeroButton
+                  icon={<FiLock />}
+                  disabled={Boolean(busy)}
+                  onClick={() => {
+                    setCarryOver(!lendingClosed && available > 0);
+                    setShowClose(true);
+                  }}
+                >
+                  Close window
+                </HeroButton>
+              ) : null}
+            </div>
+          )}
         </div>
-        <dl className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {stats.map((stat) => (
-            <div key={stat.label} className={`rounded-lg p-3 ${stat.strong ? "bg-ink-900 text-white" : "bg-ink-50 text-ink-900"}`}>
-              <dt className={`text-xs ${stat.strong ? "text-white/70" : "text-ink-500"}`}>{stat.label}</dt>
-              <dd className="mt-0.5 font-bold">{money(stat.value)}</dd>
+
+        <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-white/20" aria-hidden>
+          <div className="bg-white transition-[width] duration-500" style={{ width: share(paidOut) }} />
+          <div className="bg-white/55 transition-[width] duration-500" style={{ width: share(inProgress) }} />
+        </div>
+        <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+          {[
+            { label: "Paid out", value: paidOut, dot: "bg-white" },
+            { label: "In progress", value: inProgress, dot: "bg-white/55" },
+            { label: "Total pool", value: total, dot: "" },
+          ].map((item) => (
+            <div key={item.label} className="flex items-center gap-2">
+              {item.dot ? <span className={`h-2.5 w-2.5 rounded-full ${item.dot}`} aria-hidden /> : null}
+              <dt className="text-white/85">{item.label}</dt>
+              <dd className="font-bold tabular-nums">{money(item.value)}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      {!collectionsFinalized ? <Notice>Finalize collections before opening the loan window.</Notice> : null}
-      {unclaimedCarryover > 0.01 && !windowOpen && !lendingClosed ? (
-        <Notice>{money(unclaimedCarryover)} from the previous meeting joins the pool when the loan window opens.</Notice>
-      ) : null}
-      {unclaimedOutside > 0.01 && !windowOpen && !lendingClosed ? (
-        <Notice>
-          {money(unclaimedOutside)} recorded outside meetings joins the pool {windowClosed ? "at the next meeting" : "when the loan window opens"}.
-        </Notice>
-      ) : null}
-      {windowOpen && !lendingClosed && available <= 0 ? <Notice>All the money in the pool has been lent or reserved.</Notice> : null}
-
-      {next && canGive ? (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-600/30 bg-green-50 p-4">
-          <div>
-            <p className="text-xs font-semibold text-green-700">Next on the register</p>
-            <p className="font-bold text-ink-900">{next.name}</p>
-            <p className="text-sm text-ink-600">
-              {available < next.minimum
-                ? `Minimum ${money(next.minimum)}, but only ${money(available)} is available. The Group may approve a lower amount.`
-                : `Can borrow ${money(next.minimum)} to ${money(Math.min(next.maximum, available))}.`}
-            </p>
-          </div>
-          <Button size="sm" disabled={blocked} onClick={() => giveLoan(next)}>
-            Give loan
-          </Button>
-        </section>
-      ) : null}
-
-      {live.length || released ? (
-        <section className="space-y-3">
-          <h3 className="font-bold text-ink-900">Loans in this meeting</h3>
-          <ul className="space-y-3">
-            {[...live, ...reservations.filter((row) => row.status === "RELEASED")].map((reservation) => (
-              <LoanInProgressCard
-                key={reservation.id}
-                reservation={reservation}
-                limits={byMember.get(reservation.memberId)}
-                available={available}
-                busy={blocked}
-                lendingClosed={lendingClosed}
-                onChangeAmount={onChangeAmount}
-                onRelease={onReleaseReservation}
-                onLoanAction={onLoanAction}
-              />
+      <div className={`grid gap-4 ${next && canGive ? "lg:grid-cols-2" : ""}`}>
+        {next && canGive ? (
+          <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-ink-200 bg-white p-4">
+            <Avatar name={next.name} />
+            <div className="min-w-0 flex-1 basis-48">
+              <p className="text-xs font-semibold text-green-700">Next on the register</p>
+              <p className="font-bold text-ink-900">{next.name}</p>
+              <p className="text-xs text-ink-600">
+                {available < next.minimum
+                  ? `Minimum ${money(next.minimum)}, but only ${money(available)} is available. The Group may approve a lower amount.`
+                  : `Can borrow ${money(next.minimum)} to ${money(Math.min(next.maximum, available))}.`}
+              </p>
+            </div>
+            <Button size="sm" rounded="full" disabled={blocked} onClick={() => giveLoan(next)}>
+              Give loan
+            </Button>
+          </section>
+        ) : null}
+        <section className="rounded-2xl border border-ink-200 bg-white p-4" aria-label="Where the money came from">
+          <dl className="grid gap-3 sm:grid-cols-3">
+            {sources.map((source) => (
+              <div key={source.label} className="flex items-center gap-2.5">
+                <span className="text-lg text-secondary-600" aria-hidden>
+                  {source.icon}
+                </span>
+                <div>
+                  <dt className="text-xs text-ink-500">{source.label}</dt>
+                  <dd className="font-bold tabular-nums text-ink-900">{money(source.value)}</dd>
+                </div>
+              </div>
             ))}
-          </ul>
+          </dl>
+          <p className="mt-2.5 text-xs text-ink-500">Share capital, savings, repayments and fines. Welfare kitty is not included.</p>
         </section>
-      ) : null}
+      </div>
 
-      {board ? (
-        <RotationRegister board={board} onBoard={setBoard} meetingId={meeting.id} disabled={blocked} onGiveLoan={canGive ? giveLoan : undefined} />
-      ) : boardError ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          <p>The rotation register could not be loaded. {boardError}</p>
-          <Button size="sm" variant="secondary" onClick={() => void loadBoard()}>
-            Try again
-          </Button>
-        </div>
+      {closed ? null : (
+        <>
+          {!collectionsFinalized ? <Notice>Finalize collections before opening the loan window.</Notice> : null}
+          {unclaimedCarryover > 0.01 && !windowOpen && !lendingClosed ? (
+            <Notice>{money(unclaimedCarryover)} from the previous meeting joins the pool when the loan window opens.</Notice>
+          ) : null}
+          {unclaimedOutside > 0.01 && !windowOpen && !lendingClosed ? (
+            <Notice>
+              {money(unclaimedOutside)} recorded outside meetings joins the pool {windowClosed ? "at the next meeting" : "when the loan window opens"}.
+            </Notice>
+          ) : null}
+          {windowOpen && !lendingClosed && available <= 0 ? <Notice>All the money in the pool has been lent or reserved.</Notice> : null}
+        </>
+      )}
+
+      {closed ? (
+        <section className="space-y-3">
+          <h3 className="font-bold text-ink-900">Loans in this meeting ({live.length})</h3>
+          {loans}
+        </section>
       ) : (
-        <div className="flex justify-center py-10">
-          <Spinner />
-        </div>
+        <>
+          <SegmentedTabs<View>
+            tabs={[
+              { value: "register", label: "Rotation register" },
+              { value: "loans", label: "Loans in this meeting", count: live.length },
+            ]}
+            value={view}
+            onChange={setView}
+            variant="line"
+            compact
+            aria-label="Loan window"
+          />
+          {view === "loans" ? (
+            loans
+          ) : board ? (
+            <RotationRegister board={board} onBoard={setBoard} meetingId={meeting.id} disabled={blocked} onGiveLoan={canGive ? giveLoan : undefined} />
+          ) : boardError ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+              <p>The rotation register could not be loaded. {boardError}</p>
+              <Button size="sm" rounded="full" variant="secondary" onClick={() => void loadBoard()}>
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <div className="flex justify-center py-10">
+              <Spinner />
+            </div>
+          )}
+        </>
       )}
 
       <GiveLoanModal
@@ -256,46 +358,34 @@ export function LoanWindowStep({
             return false;
           }
         }}
-        onReserve={onReserve}
+        onReserve={async (input) => {
+          const saved = await onReserve(input);
+          // The loan now needs verifying, approving and paying out.
+          if (saved) setView("loans");
+          return saved;
+        }}
       />
 
-      <CentreModal
+      <CenteredDialog
         open={showClose}
         title="Close loan window?"
-        subtitle="No more loans can be given after closing."
-        size="md"
+        description="No more loans can be given after closing."
+        confirmLabel="Close window"
+        confirmDisabled={Boolean(busy)}
+        onConfirm={() => {
+          setShowClose(false);
+          onCloseWindow(activeLoanWindow!.id, { carryOverRemaining: carryOver, skipConfirm: true });
+        }}
         onClose={() => setShowClose(false)}
-        footer={
-          <>
-            <Button size="sm" variant="secondary" onClick={() => setShowClose(false)}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary2"
-              disabled={Boolean(busy)}
-              onClick={() => {
-                setShowClose(false);
-                onCloseWindow(activeLoanWindow!.id, { carryOverRemaining: carryOver, skipConfirm: true });
-              }}
-            >
-              Close window
-            </Button>
-          </>
-        }
       >
-        <div className="space-y-4">
-          <p className="text-sm text-ink-600">
-            Left in the pool: <span className="font-bold text-ink-900">{money(available)}</span>
-          </p>
-          {!lendingClosed && available > 0 ? (
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-ink-100 bg-ink-50 p-3 text-sm">
-              <input type="checkbox" className="mt-0.5" checked={carryOver} onChange={(e) => setCarryOver(e.target.checked)} />
-              <span className="font-semibold text-ink-900">Carry {money(available)} to the next meeting</span>
-            </label>
-          ) : null}
+        <div className="flex items-center justify-between rounded-2xl bg-ink-50 px-4 py-3 text-sm">
+          <span className="text-ink-600">Left in the pool</span>
+          <span className="font-bold tabular-nums text-ink-900">{money(available)}</span>
         </div>
-      </CentreModal>
+        {!lendingClosed && available > 0 ? (
+          <Checkbox checked={carryOver} onChange={setCarryOver} label={`Carry ${money(available)} to the next meeting`} />
+        ) : null}
+      </CenteredDialog>
     </div>
   );
 }

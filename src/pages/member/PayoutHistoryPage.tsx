@@ -88,7 +88,7 @@ function PayoutCards({
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <p className="text-[11px] font-medium text-ink-500">Received</p>
+              <p className="text-[0.75rem] font-medium text-ink-500">Received</p>
               <p className="font-google text-base font-extrabold tabular-nums text-ink-900">
                 {memberMoney(row.amountReceived)}
               </p>
@@ -104,7 +104,7 @@ function PayoutCards({
               ] as const
             ).map(([label, value]) => (
               <div key={label} className="rounded-xl bg-slate-50 px-3 py-2">
-                <dt className="text-[11px] text-ink-500">{label}</dt>
+                <dt className="text-[0.75rem] text-ink-500">{label}</dt>
                 <dd className="mt-0.5 font-google text-sm font-semibold tabular-nums text-ink-900">
                   {memberMoney(value)}
                 </dd>
@@ -247,7 +247,7 @@ export function MemberPayoutHistoryPage() {
             <TbArrowLeft className="h-4 w-4 text-gray-600" />
             <Link
               to={`/member/distribution`}
-              className="text-[0.8rem] lg:text-sm font-semibold text-gray-600 underline-offset-2 hover:underline"
+              className="text-[0.875rem] lg:text-sm font-semibold text-gray-600 underline-offset-2 hover:underline"
             >
               Back to share-out
             </Link>

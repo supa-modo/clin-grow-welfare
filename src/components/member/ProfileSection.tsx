@@ -66,7 +66,7 @@ export function ProfileDetailTile({
           </span>
         ) : null}
         <div className="min-w-0 flex-1">
-          <p className="text-[0.68rem] font-bold uppercase tracking-wide text-slate-500">
+          <p className="text-[0.75rem] font-bold uppercase tracking-wide text-slate-500">
             {label}
           </p>
           <div className="mt-0.5 wrap-break-word text-base font-semibold text-slate-900">

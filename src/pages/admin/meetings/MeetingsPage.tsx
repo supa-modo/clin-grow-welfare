@@ -234,7 +234,7 @@ export function MeetingsPage() {
           className="text-left font-semibold text-slate-900 hover:text-brand-700"
         >
           <span className="block">{m.meetingNumber}</span>
-          <span className="mt-0.5 block text-[0.7rem] font-normal text-slate-500">
+          <span className="mt-0.5 block text-[0.75rem] font-normal text-slate-500">
             {humanize(m.meetingType)}
           </span>
         </button>
@@ -249,7 +249,7 @@ export function MeetingsPage() {
           <span className="block text-slate-800">
             {dateFormat(m.meetingDate)}
           </span>
-          <span className="text-[0.7rem] text-slate-500">
+          <span className="text-[0.75rem] text-slate-500">
             {dateFormat(m.meetingDate, true)}
           </span>
         </>
@@ -366,7 +366,7 @@ export function MeetingsPage() {
             Welfare Meetings Management
           </h1>
           <div className="hidden lg:block w-px h-4 bg-gray-300" />
-          <p className="mt-0.5 text-xs lg:text-[0.8rem] text-slate-500">
+          <p className="mt-0.5 text-xs lg:text-[0.875rem] text-slate-500">
             Schedule welfare meetings and open a meeting to manage its workflow.
           </p>
         </div>

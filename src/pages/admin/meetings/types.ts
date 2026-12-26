@@ -37,6 +37,8 @@ export type MeetingRecord = {
     status: string;
     memberId?: string | null;
     postedAt?: string | null;
+    createdAt?: string | null;
+    paymentMethod?: string | null;
     contributionId?: string | null;
     loanRepaymentId?: string | null;
     member?: { name?: string; membershipNumber?: string } | null;
@@ -145,6 +147,19 @@ export type MeetingRoster = {
   };
   members: RosterMember[];
 };
+
+/** What an official has typed for a payment that is not yet posted, by member and payment type. */
+export type CollectionDraft = Record<
+  string,
+  {
+    type: string;
+    amount: string;
+    paymentMethod?: string;
+    loanId?: string;
+    fineId?: string;
+    periodDate?: string;
+  }
+>;
 
 export type LoanPool = {
   lendingClosed?: boolean;

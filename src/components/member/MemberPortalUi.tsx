@@ -47,7 +47,7 @@ export function MemberWelcomeHeader({
         <h1 className="font-google text-[1rem] font-extrabold tracking-tight text-ink-950 md:text-2xl lg:text-[1.3rem]">
           {name}
         </h1>
-        <p className="mt-1 text-xs text-gray-600 md:text-[0.8rem] lg:text-sm">
+        <p className="mt-1 text-xs text-gray-600 md:text-[0.875rem] lg:text-sm">
           {membershipNumber} · {statusLabel}
         </p>
       </div>

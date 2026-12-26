@@ -124,12 +124,12 @@ export function SlideOver({
               <div className="min-w-0 flex-1">
                 <h2
                   id={resolvedTitleId}
-                  className="truncate text-[0.9rem] lg:text-base font-extrabold text-primary-700"
+                  className="truncate text-[0.95rem] lg:text-base font-extrabold text-primary-700"
                 >
                   {title}
                 </h2>
                 {subtitle ? (
-                  <div className="mt-0.5 lg:mt-1 line-clamp-2 text-[0.7rem] lg:text-sm leading-relaxed text-slate-500">
+                  <div className="mt-0.5 lg:mt-1 line-clamp-2 text-[0.75rem] lg:text-sm leading-relaxed text-slate-500">
                     {subtitle}
                   </div>
                 ) : null}

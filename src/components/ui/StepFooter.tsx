@@ -47,7 +47,7 @@ export function StepFooter({
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="text-[0.8rem] font-bold text-gray-500">
+          <div className="text-[0.875rem] font-bold text-gray-500">
             Step {Math.min(stepIndex + 1, stepCount)} of {stepCount}
           </div>
           {isLast ? (

@@ -21,7 +21,7 @@ export function FieldLabel({
   return (
     <div className="grid gap-1.5 text-sm font-medium text-ink-700">
       {label ? (
-        <span className="pl-0.5 text-[0.65rem] font-medium text-ink-500 lg:text-[0.8rem]">
+        <span className="pl-0.5 text-[0.75rem] font-medium text-ink-500 lg:text-[0.875rem]">
           {label}
         </span>
       ) : null}

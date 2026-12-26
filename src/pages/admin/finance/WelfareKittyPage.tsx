@@ -7,6 +7,7 @@ import { AdminPageLayout, AdminPageStatsGrid } from "@/layouts/AdminPageLayout";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import DateInput from "@/components/ui/DateInput";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Modal } from "@/components/ui/Modal";
 import { RefreshIconButton } from "@/components/ui/RefreshIconButton";
@@ -564,10 +565,8 @@ export function WelfareKittyPage() {
             </div>
             <div>
               <label className="mb-1 block text-sm font-semibold text-ink-700" htmlFor="kitty-date">Date received</label>
-              <input
+              <DateInput
                 id="kitty-date"
-                type="date"
-                className="w-full rounded-lg border border-ink-300 px-3 py-2 text-sm"
                 min={recordWindow?.from}
                 max={recordWindow?.to}
                 value={periodDate}

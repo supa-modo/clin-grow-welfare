@@ -218,7 +218,7 @@ export function MultiFileUpload({
             </p>
             <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-3">
               <div className="min-w-0 flex-[1_1_12rem]">
-                <p className="mt-2 text-[0.8rem] leading-snug text-neutral-600">
+                <p className="mt-2 text-[0.875rem] leading-snug text-neutral-600">
                   {acceptedTypesLabel}
                 </p>
               </div>
@@ -280,7 +280,7 @@ export function MultiFileUpload({
         >
           <button
             type="button"
-            className="flex min-h-10 w-full items-center gap-2 text-left text-[0.8rem] text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-default disabled:text-neutral-500"
+            className="flex min-h-10 w-full items-center gap-2 text-left text-[0.875rem] text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-default disabled:text-neutral-500"
             aria-expanded={expanded}
             aria-controls={fileListId}
             disabled={!itemCount}
@@ -366,7 +366,7 @@ function FileRow({
     <li className="grid grid-cols-[1rem_minmax(0,1fr)_2rem] items-center gap-x-3 gap-y-4 border-b border-neutral-300 py-3.5 md:py-4">
       <FaFile className="mx-auto h-3.5 w-3.5 text-neutral-900" aria-hidden />
       <div className="flex min-w-0 items-center justify-between gap-2">
-        <div className="flex min-w-0 items-baseline gap-x-1 text-[0.8rem] text-neutral-900">
+        <div className="flex min-w-0 items-baseline gap-x-1 text-[0.875rem] text-neutral-900">
           <span className="min-w-0 truncate" title={item.name}>
             {item.name}
           </span>

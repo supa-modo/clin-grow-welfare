@@ -62,7 +62,7 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
 
   return (
     <div className={clsx('w-full', wrapperClassName)} ref={containerRef}>
-      {label ? <label className="block text-[0.65rem] lg:text-[0.8rem] font-medium text-ink-500 mb-1 pl-0.5">{label}</label> : null}
+      {label ? <label className="block text-[0.75rem] lg:text-[0.875rem] font-medium text-ink-500 mb-1 pl-0.5">{label}</label> : null}
 
       <div className="relative">
         <button

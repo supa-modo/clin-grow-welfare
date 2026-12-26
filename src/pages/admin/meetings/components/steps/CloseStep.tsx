@@ -3,11 +3,9 @@ import { api } from '@/services/api';
 import { FiCheckCircle, FiDownload, FiFileText, FiRefreshCw, FiSend, FiUpload } from 'react-icons/fi';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Modal } from '@/components/ui/Modal';
 import { downloadReport, money } from '@/pages/admin/shared/adminFormatters';
-import { useAuthStore } from '@/store/auth';
-import { isSystemAdmin } from '@/lib/workspaces';
 import type { MeetingRecord } from '../../types';
+import { isMeetingClosed } from '../../utils';
 
 type MeetingReportSummary = {
   meetingNumber?: string;
@@ -35,13 +33,6 @@ type MeetingReportSummary = {
   }>;
 };
 
-type AdminReopenInput = {
-  targetStatus: 'ATTENDANCE_RECORDING' | 'COLLECTIONS_OPEN' | 'LOAN_WINDOW_OPEN' | 'CLOSING_REVIEW';
-  unfinalizeAttendance?: boolean;
-  unfinalizeCollections?: boolean;
-  reason: string;
-};
-
 type Props = {
   meeting: MeetingRecord;
   busy: string;
@@ -53,7 +44,8 @@ type Props = {
   onPublish: () => void;
   onUploadMinutes: (file: File) => void;
   onSendSummary: () => void;
-  onAdminReopen?: (input: AdminReopenInput) => void;
+  /** Opens the reopen form. Left out when the official may not reopen a meeting. */
+  onReopen?: () => void;
   canClose: boolean;
 };
 
@@ -73,19 +65,10 @@ export function CloseStep({
   onPublish,
   onUploadMinutes,
   onSendSummary,
-  onAdminReopen,
+  onReopen,
   canClose,
 }: Props) {
-  const user = useAuthStore((s) => s.user);
-  const permissions = user?.permissions ?? [];
-  const canAdminOverride =
-    isSystemAdmin(user) || permissions.includes('officialsPortal.meetings.adminOverride');
   const fileRef = useRef<HTMLInputElement>(null);
-  const [showReopenModal, setShowReopenModal] = useState(false);
-  const [adminTarget, setAdminTarget] = useState<AdminReopenInput['targetStatus']>('ATTENDANCE_RECORDING');
-  const [unfinalizeAttendance, setUnfinalizeAttendance] = useState(true);
-  const [unfinalizeCollections, setUnfinalizeCollections] = useState(true);
-  const [adminReason, setAdminReason] = useState('');
   const [readiness, setReadiness] = useState<{
     ready: boolean;
     quorumMet?: boolean;
@@ -93,33 +76,23 @@ export function CloseStep({
   } | null>(null);
 
   useEffect(() => {
+    if (isMeetingClosed(meeting)) return;
     void api.get(`/meetings/${meeting.id}/close-readiness`)
       .then((res) => setReadiness(res.data.readiness ?? null))
       .catch(() => setReadiness(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meeting.id, meeting.status]);
 
   const serverReady = readiness?.ready ?? canClose;
-  const blocked = !!busy || meeting.status === 'CLOSED' || !serverReady;
+  const blocked = !!busy || !serverReady;
   const summary = asSummary(meetingReport);
   const quorumWarning = readiness && readiness.quorumMet === false;
-  const isClosed = meeting.status === 'CLOSED';
-
-  const submitReopen = () => {
-    if (!onAdminReopen || adminReason.trim().length < 5) return;
-    onAdminReopen({
-      targetStatus: adminTarget,
-      unfinalizeAttendance,
-      unfinalizeCollections,
-      reason: adminReason.trim(),
-    });
-    setShowReopenModal(false);
-    setAdminReason('');
-  };
+  const isClosed = isMeetingClosed(meeting);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
       <div className="space-y-4">
-        <Card className="p-4">
+        {isClosed ? null : <Card className="p-4">
           <p className="font-bold text-ink-900">Close checklist</p>
           {quorumWarning ? (
             <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
@@ -134,7 +107,7 @@ export function CloseStep({
               </div>
             ))}
           </div>
-        </Card>
+        </Card>}
         {summary ? (
           <Card className="p-4">
             <p className="font-bold text-ink-900">Meeting summary</p>
@@ -197,7 +170,7 @@ export function CloseStep({
             e.target.value = '';
           }} />
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" icon={<FiUpload />} disabled={!!busy} onClick={() => fileRef.current?.click()}>Upload document</Button>
+            <Button size="sm" rounded="full" variant="secondary" icon={<FiUpload />} disabled={!!busy} onClick={() => fileRef.current?.click()}>Upload document</Button>
             {meeting.minutesFileName ? <span className="self-center text-xs text-ink-500">On file: {meeting.minutesFileName}</span> : null}
           </div>
           <textarea
@@ -207,8 +180,8 @@ export function CloseStep({
             placeholder="Optional secretary notes (not required for close)"
           />
           <div className="mt-3 flex flex-wrap justify-end gap-2">
-            <Button size="sm" variant="secondary" icon={<FiFileText />} disabled={!!busy} onClick={onSaveMinutes}>Save notes</Button>
-            <Button size="sm" variant="secondary2" icon={<FiSend />} disabled={!!busy || !isClosed} onClick={onPublish}>Publish minutes</Button>
+            <Button size="sm" rounded="full" variant="secondary" icon={<FiFileText />} disabled={!!busy} onClick={onSaveMinutes}>Save notes</Button>
+            <Button size="sm" rounded="full" variant="secondary2" icon={<FiSend />} disabled={!!busy || !isClosed} onClick={onPublish}>Publish minutes</Button>
           </div>
         </Card>
       </div>
@@ -216,26 +189,23 @@ export function CloseStep({
         <p className="font-bold text-ink-900">Reports</p>
         <p className="mt-1 text-sm text-ink-600">Closing generates the official meeting minutes with attendance, collections, repayments, and loan applications.</p>
         <div className="mt-3 grid gap-2">
-          {isClosed && canAdminOverride && onAdminReopen ? (
-            <Button
-              variant="secondary2"
-              icon={<FiRefreshCw />}
-              disabled={!!busy}
-              onClick={() => setShowReopenModal(true)}
-            >
-              Reopen for corrections
-            </Button>
-          ) : null}
-          {isClosed && !canAdminOverride ? (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
-              Reopen requires Chair or Secretary role.
-            </p>
-          ) : null}
-          <Button icon={<FiCheckCircle />} disabled={blocked} onClick={onCloseMeeting}>Close meeting</Button>
-          <Button variant="secondary" icon={<FiDownload />} onClick={() => void downloadReport('meeting-summary', 'pdf', { meetingId: meeting.id })}>Meeting minutes PDF</Button>
-          <Button variant="secondary" icon={<FiDownload />} onClick={() => void downloadReport('meeting-collections', 'pdf', { meetingId: meeting.id })}>Collections PDF</Button>
           {isClosed ? (
-            <Button variant="secondary2" icon={<FiSend />} disabled={!!busy} onClick={onSendSummary}>
+            onReopen ? (
+              <Button variant="secondary2" rounded="full" icon={<FiRefreshCw />} disabled={!!busy} onClick={onReopen}>
+                Reopen for corrections
+              </Button>
+            ) : (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+                Only the Chairperson or Secretary can reopen this meeting.
+              </p>
+            )
+          ) : (
+            <Button rounded="full" icon={<FiCheckCircle />} disabled={blocked} onClick={onCloseMeeting}>Close meeting</Button>
+          )}
+          <Button variant="secondary" rounded="full" icon={<FiDownload />} onClick={() => void downloadReport('meeting-summary', 'pdf', { meetingId: meeting.id })}>Meeting minutes PDF</Button>
+          <Button variant="secondary" rounded="full" icon={<FiDownload />} onClick={() => void downloadReport('meeting-collections', 'pdf', { meetingId: meeting.id })}>Collections PDF</Button>
+          {isClosed ? (
+            <Button variant="secondary2" rounded="full" icon={<FiSend />} disabled={!!busy} onClick={onSendSummary}>
               {meeting.summaryEmailedAt ? 'Resend to members' : 'Send to members'}
             </Button>
           ) : null}
@@ -244,61 +214,6 @@ export function CloseStep({
           ) : null}
         </div>
       </Card>
-
-      <Modal
-        open={showReopenModal}
-        title="Reopen meeting for corrections"
-        subtitle="Unlock attendance through loans to fix seeded data, rollovers, or deferred fines. Re-close when done to regenerate the summary."
-        onClose={() => setShowReopenModal(false)}
-        footer={(
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setShowReopenModal(false)}>Cancel</Button>
-            <Button
-              variant="secondary2"
-              disabled={!!busy || adminReason.trim().length < 5}
-              onClick={submitReopen}
-            >
-              Reopen meeting
-            </Button>
-          </div>
-        )}
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-ink-600">
-            Correct earlier meetings before later ones so rollovers, deferred fines, and pool balances stay consistent.
-          </p>
-          <label className="text-xs font-semibold text-ink-600">
-            Reopen to step
-            <select
-              className="mt-1 w-full rounded-lg border border-ink-200 px-3 py-2 text-sm"
-              value={adminTarget}
-              onChange={(e) => setAdminTarget(e.target.value as AdminReopenInput['targetStatus'])}
-            >
-              <option value="ATTENDANCE_RECORDING">Attendance</option>
-              <option value="COLLECTIONS_OPEN">Collections</option>
-              <option value="LOAN_WINDOW_OPEN">Loan window</option>
-              <option value="CLOSING_REVIEW">Close review</option>
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-sm font-semibold text-ink-700">
-            <input type="checkbox" checked={unfinalizeAttendance} onChange={(e) => setUnfinalizeAttendance(e.target.checked)} />
-            Unfinalize attendance (allows attendance and fine edits)
-          </label>
-          <label className="flex items-center gap-2 text-sm font-semibold text-ink-700">
-            <input type="checkbox" checked={unfinalizeCollections} onChange={(e) => setUnfinalizeCollections(e.target.checked)} />
-            Unfinalize collections (allows collection and repayment edits)
-          </label>
-          <label className="text-xs font-semibold text-ink-600">
-            Reason (required)
-            <textarea
-              className="mt-1 min-h-[88px] w-full rounded-lg border border-ink-200 px-3 py-2 text-sm"
-              value={adminReason}
-              onChange={(e) => setAdminReason(e.target.value)}
-              placeholder="e.g. Correct workbook import totals for share capital"
-            />
-          </label>
-        </div>
-      </Modal>
     </div>
   );
 }

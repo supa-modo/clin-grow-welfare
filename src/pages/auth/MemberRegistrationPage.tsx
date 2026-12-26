@@ -93,7 +93,7 @@ export function MemberRegistrationPage() {
               Application received
             </h2>
           </div>
-          <p className="mx-auto mb-3 max-w-sm text-xs leading-6 text-gray-500 md:text-[0.8rem] lg:text-[0.85rem]">
+          <p className="mx-auto mb-3 max-w-sm text-xs leading-6 text-gray-500 md:text-[0.875rem] lg:text-[0.875rem]">
             Thank you, <span className="font-semibold">{submitted?.name}</span>.
             Your provisional member number is{" "}
             <span className="font-google font-bold text-brand-800">
@@ -101,7 +101,7 @@ export function MemberRegistrationPage() {
             </span>
             .
           </p>
-          <p className="mx-auto mb-6 max-w-sm text-xs leading-6 text-gray-500 md:text-[0.8rem] lg:text-[0.85rem]">
+          <p className="mx-auto mb-6 max-w-sm text-xs leading-6 text-gray-500 md:text-[0.875rem] lg:text-[0.875rem]">
             You will be notified once an official approves your membership.
           </p>
           <Link
@@ -128,7 +128,7 @@ export function MemberRegistrationPage() {
         <h2 className="mb-1 font-google text-base font-extrabold text-brand-700 md:text-[1.1rem]">
           New Member registration
         </h2>
-        <p className="text-xs text-slate-500 md:text-[0.8rem] lg:text-[0.85rem]">
+        <p className="text-xs text-slate-500 md:text-[0.875rem] lg:text-[0.875rem]">
           Complete the form below to apply for welfare membership.
         </p>
       </div>
@@ -242,13 +242,13 @@ export function MemberRegistrationPage() {
           className="w-full bg-brand-700 py-[0.6rem] hover:bg-brand-600 md:py-2.5 lg:py-3"
           loadingText="Submitting..."
         >
-          <div className="font-google flex items-center justify-center gap-2 text-[0.7rem] md:text-[0.78rem] lg:text-[0.82rem]">
+          <div className="font-google flex items-center justify-center gap-2 text-[0.75rem] md:text-[0.8125rem] lg:text-[0.875rem]">
             <PiUserPlusDuotone className="h-[1.1rem] w-[1.1rem] lg:h-5 lg:w-5" />
             <span>Submit application</span>
           </div>
         </Button>
 
-        <p className="pt-3 text-center text-xs text-ink-500 md:text-[0.8rem] lg:pt-4 lg:text-[0.85rem]">
+        <p className="pt-3 text-center text-xs text-ink-500 md:text-[0.875rem] lg:pt-4 lg:text-[0.875rem]">
           Already a registered member?{" "}
           <Link
             to="/login"

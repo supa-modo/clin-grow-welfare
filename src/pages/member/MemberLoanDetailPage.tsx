@@ -197,7 +197,7 @@ function Section({
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 rounded-xl bg-white/80 px-3 py-2.5 ring-1 ring-black/5">
-      <p className="text-[0.65rem] font-bold uppercase tracking-wide text-ink-500">{label}</p>
+      <p className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">{label}</p>
       <p className="mt-0.5 text-sm font-extrabold tabular-nums text-ink-900">{value}</p>
     </div>
   );
@@ -577,7 +577,7 @@ export function MemberLoanDetailPage() {
       <section className={clsx("rounded-2xl border p-4 shadow-sm sm:p-5", look.shell)}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <p className="text-[0.68rem] font-bold uppercase tracking-[0.14em] text-ink-500">
+            <p className="text-[0.75rem] font-bold uppercase tracking-[0.14em] text-ink-500">
               Outstanding
             </p>
             <p className="mt-1 font-google text-3xl font-extrabold tracking-tight text-ink-950 sm:text-4xl">
@@ -599,7 +599,7 @@ export function MemberLoanDetailPage() {
               <LuCalendarDays className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-[0.65rem] font-bold uppercase tracking-wide text-ink-500">
+              <p className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">
                 {due.label}
               </p>
               <p
@@ -657,7 +657,7 @@ export function MemberLoanDetailPage() {
         <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {schedule.map((item) => (
             <div key={item.label} className="min-w-0">
-              <dt className="text-[0.65rem] font-bold uppercase tracking-wide text-ink-500">
+              <dt className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">
                 {item.label}
               </dt>
               <dd className="mt-1 text-sm font-semibold text-ink-900">{item.value}</dd>
@@ -764,7 +764,7 @@ function PeriodDetail({ row }: { row: InterestPeriodRow }) {
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100">
-        <p className="text-[0.65rem] font-bold uppercase tracking-wide text-ink-500">
+        <p className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">
           Interest charge
         </p>
         {row.charges.length ? (
@@ -794,7 +794,7 @@ function PeriodDetail({ row }: { row: InterestPeriodRow }) {
         )}
       </div>
       <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100">
-        <p className="text-[0.65rem] font-bold uppercase tracking-wide text-ink-500">Rollover</p>
+        <p className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">Rollover</p>
         {row.rollovers.length ? (
           row.rollovers.map((rollover) => (
             <div key={rollover.id} className="mt-2 space-y-1 text-sm text-ink-800">

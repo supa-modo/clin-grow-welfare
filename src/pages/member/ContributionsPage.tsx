@@ -61,9 +61,6 @@ const STATUS_PILL: Record<PostingStatus, string> = {
 const CONTRIBUTION_TYPES = Object.keys(TYPE_LABELS) as ContributionType[];
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
-const fieldClass =
-  "mt-1 w-full rounded-[0.6rem] border border-slate-300 bg-white px-3 py-2 text-xs text-ink-800 outline-none transition focus:border-primary-600 focus:ring-1 focus:ring-primary-600 lg:text-sm";
-
 function isoDate(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -113,7 +110,7 @@ function StatusPill({ status }: { status: PostingStatus }) {
   return (
     <span
       className={clsx(
-        "inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ring-1 ring-inset",
+        "inline-flex rounded-full px-2 py-0.5 text-[0.75rem] font-semibold capitalize ring-1 ring-inset",
         STATUS_PILL[status],
       )}
     >
@@ -295,7 +292,7 @@ export function MemberContributionsPage() {
           <div className="py-1">
             <p
               className={clsx(
-                "whitespace-nowrap font-google text-[0.95rem] font-bold ",
+                "whitespace-nowrap font-google text-[1rem] font-bold ",
                 row.status === "REVERSED"
                   ? "text-slate-400 line-through"
                   : "text-slate-950",
@@ -448,15 +445,12 @@ export function MemberContributionsPage() {
               })),
             ]}
           />
-          <label className="block text-[0.75rem] font-medium text-ink-500 lg:text-[0.8rem]">
-            Month
-            <input
-              type="month"
-              value={month}
-              onChange={(event) => applyMonth(event.target.value)}
-              className={fieldClass}
-            />
-          </label>
+          <DateInput
+            label="Month"
+            mode="month"
+            value={month}
+            onChange={(event) => applyMonth(event.target.value)}
+          />
           <DateInput
             label="From"
             value={from}

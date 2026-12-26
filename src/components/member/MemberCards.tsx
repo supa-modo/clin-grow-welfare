@@ -226,7 +226,7 @@ export function ActiveLoanProgress({
               style={{ width: `${progress}%` }}
             />
           </div>
-          <div className="mt-2 flex justify-between text-[0.7rem] text-slate-500">
+          <div className="mt-2 flex justify-between text-[0.75rem] text-slate-500">
             <span>Repaid: {money(repaid)}</span>
             <span>Total due: {money(totalDue)}</span>
           </div>
@@ -251,7 +251,7 @@ export function InfoPill({
 }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
-      <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-slate-500">
+      <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-slate-500">
         {label}
       </p>
       <p className="mt-1 truncate text-sm font-bold text-slate-800">{value}</p>
@@ -284,8 +284,8 @@ export function SetupState({
         {loading ? (
           <div className="mx-auto mb-4 h-6 w-6 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
         ) : null}
-        <h2 className="text-[0.85rem] lg:text-sm font-semibold text-slate-900">{title}</h2>
-        <p className="mt-2 text-[0.75rem] lg:text-sm leading-relaxed text-slate-600">{message}</p>
+        <h2 className="text-[0.875rem] lg:text-sm font-semibold text-slate-900">{title}</h2>
+        <p className="mt-2 text-[0.8125rem] lg:text-sm leading-relaxed text-slate-600">{message}</p>
       </div>
     </div>
   );

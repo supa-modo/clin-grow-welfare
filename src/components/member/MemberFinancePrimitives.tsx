@@ -39,7 +39,7 @@ export function FinanceMetric({
           <span className="mt-0.5 shrink-0 text-brand-600">{icon}</span>
         ) : null}
         <div className="min-w-0 flex-1">
-          <p className="text-[0.68rem] font-bold uppercase tracking-wide text-ink-500">
+          <p className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">
             {label}
           </p>
           <p className="mt-1 font-google text-2xl font-extrabold tracking-tight text-ink-950">

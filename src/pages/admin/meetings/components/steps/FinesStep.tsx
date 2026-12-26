@@ -9,6 +9,7 @@ import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import { money } from "@/pages/admin/shared/adminFormatters";
 import type { MeetingRecord, MeetingRoster } from "../../types";
+import { isMeetingClosed } from "../../utils";
 
 type FineRow = {
   id: string;
@@ -76,6 +77,7 @@ export function FinesStep({
   const [manualFineType, setManualFineType] = useState("");
   const blocked =
     !!busy || ["CLOSED", "COMPLETED", "CANCELLED"].includes(meeting.status);
+  const closed = isMeetingClosed(meeting);
   const finesLocked = Boolean(meeting.finesGeneratedAt);
 
   const memberOptions = useMemo(
@@ -179,84 +181,93 @@ export function FinesStep({
         return <Badge tone="neutral">{r.status}</Badge>;
       },
     },
-    {
-      key: "actions",
-      header: "",
-      render: (r) => {
-        if (!["PENDING", "DEFERRED"].includes(r.status))
-          return <span className="text-xs text-ink-500">—</span>;
-        const paying = busy === `collect-fine-${r.id}`;
-        return (
-          <div className="flex items-center justify-end gap-2">
-            {isPayableFine(r) ? (
-              <Button
-                size="xs"
-                rounded="full"
-                icon={<FiCheck className="w-3.5 h-3.5" />}
-                disabled={blocked && !paying}
-                isLoading={paying}
-                onClick={() =>
-                  onCollectFine(r.memberId, { id: r.id, amount: r.amount })
-                }
-              >
-                Mark paid
-              </Button>
-            ) : null}
-            <RowActionsMenu
-              ariaLabel={`Fine actions for ${r.memberName}`}
-              items={[
-                {
-                  key: "notify",
-                  label: "Email all pending fines",
-                  icon: <FiMail size={14} />,
-                  disabled: blocked,
-                  onClick: () => onNotify(r.id),
-                },
-                {
-                  key: "defer",
-                  label: "Defer to next meeting",
-                  icon: <FiClock size={14} />,
-                  disabled: blocked || r.deferredThisMeeting,
-                  onClick: () => onDefer(r.id),
-                },
-                {
-                  key: "waive",
-                  label: "Waive fine",
-                  icon: <FiXCircle size={14} />,
-                  disabled: blocked,
-                  onClick: () => {
-                    setWaiverFine(r);
-                    setWaiverReason("");
-                  },
-                },
-              ]}
-            />
-          </div>
-        );
-      },
-    },
+    ...(closed
+      ? []
+      : [
+          {
+            key: "actions",
+            header: "",
+            render: (r: FineRow) => {
+              if (!["PENDING", "DEFERRED"].includes(r.status))
+                return <span className="text-xs text-ink-500">—</span>;
+              const paying = busy === `collect-fine-${r.id}`;
+              return (
+                <div className="flex items-center justify-end gap-2">
+                  {isPayableFine(r) ? (
+                    <Button
+                      size="xs"
+                      rounded="full"
+                      icon={<FiCheck className="w-3.5 h-3.5" />}
+                      disabled={blocked && !paying}
+                      isLoading={paying}
+                      onClick={() =>
+                        onCollectFine(r.memberId, {
+                          id: r.id,
+                          amount: r.amount,
+                        })
+                      }
+                    >
+                      Mark paid
+                    </Button>
+                  ) : null}
+                  <RowActionsMenu
+                    ariaLabel={`Fine actions for ${r.memberName}`}
+                    items={[
+                      {
+                        key: "notify",
+                        label: "Email all pending fines",
+                        icon: <FiMail size={14} />,
+                        disabled: blocked,
+                        onClick: () => onNotify(r.id),
+                      },
+                      {
+                        key: "defer",
+                        label: "Defer to next meeting",
+                        icon: <FiClock size={14} />,
+                        disabled: blocked || r.deferredThisMeeting,
+                        onClick: () => onDefer(r.id),
+                      },
+                      {
+                        key: "waive",
+                        label: "Waive fine",
+                        icon: <FiXCircle size={14} />,
+                        disabled: blocked,
+                        onClick: () => {
+                          setWaiverFine(r);
+                          setWaiverReason("");
+                        },
+                      },
+                    ]}
+                  />
+                </div>
+              );
+            },
+          },
+        ]),
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-100 bg-white p-4">
-        <div>
-          <p className="font-bold text-ink-900">Review and collect fines</p>
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 py-4 px-4">
+        <div className="flex items-center gap-3">
+          <p className="text-base font-bold font-c text-gray-800">
+            {closed ? "Fines" : "Review and collect fines"}
+          </p>
+          <div className="w-px h-4 bg-gray-400" />
           <p className="text-sm text-ink-600">
             Attendance fines: late {money(roster?.settings?.lateFine ?? 100)},
             apology {money(roster?.settings?.absentWithApologyFine ?? 150)},
             absent {money(roster?.settings?.absentWithoutApologyFine ?? 200)}.
-            Fines still unpaid when the meeting closes move to the next meeting.
           </p>
-          {finesLocked ? (
+          {/* {finesLocked ? (
             <p className="mt-1 text-xs font-semibold text-brand-700">
               Attendance fines generated{" "}
               {new Date(meeting.finesGeneratedAt!).toLocaleString()}
             </p>
-          ) : null}
+          ) : null} */}
         </div>
         <div className="flex flex-wrap gap-2">
-          {onCreateManualFine ? (
+          {onCreateManualFine && !closed ? (
             <Button
               variant="secondary2"
               rounded="full"
@@ -271,7 +282,7 @@ export function FinesStep({
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3 px-3">
         <SegmentedTabs
           variant="line"
           aria-label="Fine lists"
@@ -369,27 +380,36 @@ export function FinesStep({
 
       <div className="rounded-xl border border-ink-200 bg-white p-4 shadow-sm">
         <h3 className="text-sm font-semibold text-ink-900">Matters arising</h3>
-        <p className="mt-1 text-sm text-ink-600">
-          Record any matters arising before proceeding to collections.
-        </p>
-        <textarea
-          className="mt-3 min-h-30 w-full rounded-lg border border-ink-200 px-3 py-2 text-sm text-ink-800"
-          value={mattersArisingDraft}
-          onChange={(e) => onMattersArisingChange(e.target.value)}
-          placeholder="Type matters arising from this sitting..."
-          disabled={blocked}
-        />
-        <div className="mt-3 flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary2"
-            disabled={blocked || !!busy}
-            isLoading={busy === "matters-arising"}
-            onClick={onSaveMattersArising}
-          >
-            Save matters arising
-          </Button>
-        </div>
+        {closed ? (
+          <p className="mt-2 whitespace-pre-wrap text-sm text-ink-700">
+            {meeting.mattersArising?.trim() || "Nothing recorded."}
+          </p>
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-ink-600">
+              Record any matters arising before proceeding to collections.
+            </p>
+            <textarea
+              className="mt-3 min-h-30 w-full rounded-lg border border-ink-200 px-3 py-2 text-sm text-ink-800"
+              value={mattersArisingDraft}
+              onChange={(e) => onMattersArisingChange(e.target.value)}
+              placeholder="Type matters arising from this sitting..."
+              disabled={blocked}
+            />
+            <div className="mt-3 flex justify-end">
+              <Button
+                size="sm"
+                rounded="full"
+                variant="secondary2"
+                disabled={blocked}
+                isLoading={busy === "matters-arising"}
+                onClick={onSaveMattersArising}
+              >
+                Save matters arising
+              </Button>
+            </div>
+          </>
+        )}
       </div>
 
       <Modal

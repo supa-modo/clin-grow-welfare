@@ -1,46 +1,36 @@
 import { useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { Button } from "@/components/ui/Button";
+import clsx from "clsx";
+import { FiCheck } from "react-icons/fi";
 import { Badge } from "@/components/ui/Badge";
-import ToggleSwitch from "@/components/ui/ToggleSwitch";
-import { Modal } from "@/components/ui/Modal";
-import SearchableDropdown from "@/components/ui/SearchableDropdown";
+import { Button } from "@/components/ui/Button";
+import { CenteredDialog } from "@/components/ui/CenteredDialog";
+import DateInput from "@/components/ui/DateInput";
 import { DataTable, type Column } from "@/components/ui/DataTable";
+import { Modal } from "@/components/ui/Modal";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
+import SearchableDropdown from "@/components/ui/SearchableDropdown";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
+import ToggleSwitch from "@/components/ui/ToggleSwitch";
 import { money } from "@/pages/admin/shared/adminFormatters";
-import type { MeetingRecord, MeetingRoster } from "../../types";
+import type { CollectionDraft, MeetingRecord, MeetingRoster, RosterMember } from "../../types";
 import {
+  collectionDraftKey,
+  collectionTotalsFromMeeting,
   isCorrectionMode,
+  isMeetingClosed,
   localDateIso,
   monthStartIso,
   unpaidSavingsFine,
-  weekStartIso,
+  weekKey,
 } from "../../utils";
+import { AmountInput, PaymentModeSelect, PersonCell } from "../PaymentFields";
 import { PostedItemsCorrectionPanel } from "../PostedItemsCorrectionPanel";
-import Select from "@/components/ui/Select";
-import Input from "@/components/ui/Input";
+import { PostedItemsTable } from "../PostedItemsTable";
 
-type CollectionDraft = Record<
-  string,
-  {
-    type: string;
-    amount: string;
-    reference: string;
-    paymentMethod?: string;
-    loanId?: string;
-    fineId?: string;
-    periodDate?: string;
-  }
->;
-
-type CollectionTab = "weekly" | "share" | "welfare";
-
-type MemberRow = {
-  memberId: string;
-  membershipNumber: string;
-  name: string;
-};
+type CollectionTab = "weekly" | "share" | "welfare" | "registration";
+type Filter = "all" | "due";
 
 type Readiness = {
   ready: boolean;
@@ -92,22 +82,90 @@ type Props = {
   onAdjustItem?: (itemId: string, amount: number, reason: string) => void;
 };
 
-const PAYMENT_METHODS = ["CASH", "BANK", "MPESA", "TRANSFER", "OTHER"] as const;
-
-const TAB_CONFIG: Record<
-  CollectionTab,
-  {
-    label: string;
-    type: "WEEKLY_SAVINGS" | "SHARE_CAPITAL" | "WELFARE_KITTY";
-    kind: "week" | "share" | "welfare";
-  }
-> = {
-  weekly: { label: "Weekly savings", type: "WEEKLY_SAVINGS", kind: "week" },
-  share: { label: "Share capital", type: "SHARE_CAPITAL", kind: "share" },
-  welfare: { label: "Welfare kitty", type: "WELFARE_KITTY", kind: "welfare" },
+const TAB_TYPE: Record<CollectionTab, string> = {
+  weekly: "WEEKLY_SAVINGS",
+  share: "SHARE_CAPITAL",
+  welfare: "WELFARE_KITTY",
+  registration: "REGISTRATION",
 };
 
-export function CollectionsStep({
+const CONTRIBUTION_TYPES = [
+  "REGISTRATION",
+  "SHARE_CAPITAL",
+  "WEEKLY_SAVINGS",
+  "WELFARE_KITTY",
+  "EMERGENCY_CONTRIBUTION",
+  "OTHER",
+] as const;
+
+const CORRECTION_TYPES = [...CONTRIBUTION_TYPES, "FINE_PAYMENT"];
+
+const dayText = (iso: string) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" });
+const monthText = (iso: string) =>
+  new Date(`${iso.slice(0, 7)}-01T00:00:00`).toLocaleDateString("en-KE", { month: "long", year: "numeric" });
+
+/** What the payment on this row would cover, worked out from the period chosen. */
+type PaymentState = {
+  suggested: number;
+  periodDate?: string;
+  /** Shown under the week or month. */
+  note?: { text: string; tone: "muted" | "warning" };
+  /** Nothing more can be paid for this period. */
+  full: boolean;
+  /** More than the period allows. */
+  over: boolean;
+};
+
+const NOTE_TONES = {
+  muted: "text-ink-500",
+  warning: "font-semibold text-red-600",
+};
+
+function PeriodNote({ note }: { note: PaymentState["note"] }) {
+  if (!note) return null;
+  return (
+    <p className={clsx("mt-1 max-w-44 text-xs leading-4", NOTE_TONES[note.tone])} role={note.tone === "warning" ? "alert" : undefined}>
+      {note.text}
+    </p>
+  );
+}
+
+export function CollectionsStep(props: Props) {
+  if (isMeetingClosed(props.meeting)) {
+    const totals = collectionTotalsFromMeeting(props.meeting);
+    return (
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-ink-200 bg-white p-4">
+          <h3 className="font-bold text-ink-900">Collections</h3>
+          <Totals totals={totals} />
+        </div>
+        <PostedItemsTable meeting={props.meeting} types={CONTRIBUTION_TYPES} emptyTitle="No collections recorded" />
+      </div>
+    );
+  }
+  return <OpenCollections {...props} />;
+}
+
+function Totals({ totals }: { totals: Record<string, number> }) {
+  return (
+    <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+      {[
+        ["Weekly savings", totals.WEEKLY_SAVINGS],
+        ["Share capital", totals.SHARE_CAPITAL],
+        ["Welfare kitty", totals.WELFARE_KITTY],
+        ...(totals.REGISTRATION ? [["Registration", totals.REGISTRATION]] : []),
+      ].map(([label, value]) => (
+        <div key={label}>
+          <dt className="text-xs text-ink-500">{label}</dt>
+          <dd className="font-bold tabular-nums text-ink-900">{money(value)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function OpenCollections({
   meeting,
   roster,
   busy,
@@ -131,640 +189,415 @@ export function CollectionsStep({
   onAdjustItem,
 }: Props) {
   const [search, setSearch] = useState("");
-  const [registrationMember, setRegistrationMember] = useState("");
-  const registrationKey = `${meeting.id}-${registrationMember}-REGISTRATION`;
-  const registrationDraft = collectionDraft[registrationKey] ?? {
-    type: "REGISTRATION",
-    amount: String(roster?.settings.registrationFeeAmount ?? 1000),
-    reference: "",
-    paymentMethod: "CASH",
-  };
-  const [collectionTab, setCollectionTab] = useState<CollectionTab>("weekly");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [selectedTab, setSelectedTab] = useState<CollectionTab>("weekly");
   const [showWaivers, setShowWaivers] = useState(false);
   const [showReopen, setShowReopen] = useState(false);
   const [reopenReason, setReopenReason] = useState("");
   const [selectedWaiverMemberId, setSelectedWaiverMemberId] = useState("");
-  const location = useLocation();
+
+  const correcting = isCorrectionMode(meeting);
   const finalized = Boolean(meeting.collectionsFinalizedAt);
-  const collectionsPaused = Boolean(
-    roster?.collectionsPaused || readiness?.collectionsPaused,
-  );
-  const blocked =
-    !!busy ||
-    meeting.status === "CLOSED" ||
-    (finalized && !isCorrectionMode(meeting));
-  const weeklyPaused = collectionsPaused && !isCorrectionMode(meeting);
-  const canFinalize =
-    !finalized &&
-    meeting.status !== "CLOSED" &&
-    Boolean(readiness?.ready || constitutionalOverride || collectionsPaused);
-  const monthly = roster?.settings?.monthlyWelfareContribution ?? 250;
+  const collectionsPaused = Boolean(roster?.collectionsPaused || readiness?.collectionsPaused);
+  const savingsPaused = collectionsPaused && !correcting;
+  const locked = finalized && !correcting;
+  const meetingReady =
+    !["CANCELLED", "SCHEDULED", "NOTICE_SENT", "OPEN"].includes(meeting.status) && Boolean(meeting.attendanceFinalizedAt);
+  const cleared = Boolean(readiness?.ready || constitutionalOverride || collectionsPaused);
+  const monthlyDue = roster?.settings?.monthlyWelfareContribution ?? 250;
+  const registrationFee = roster?.settings.registrationFeeAmount ?? 1000;
   // The saving belongs to the week of the meeting, even when it is recorded later.
-  const defaultWeekDate = localDateIso(new Date(meeting.meetingDate));
+  const meetingDay = localDateIso(new Date(meeting.meetingDate));
+  const meetingWeek = weekKey(meetingDay);
+  const meetingMonth = monthStartIso(new Date(meeting.meetingDate));
   const fineAmount = roster?.settings.unpaidWeeklySavingsFine ?? 250;
   // The mark can change until the loan window first opens, or while corrections are on.
   const canMarkUnpaid =
-    !collectionsPaused &&
-    Boolean(meeting.attendanceFinalizedAt) &&
-    meeting.status !== "CLOSED" &&
-    (!meeting.loanStageReachedAt || isCorrectionMode(meeting));
-  const unpaidMemberIds = (readiness?.rows ?? [])
-    .filter((row) => !row.weeklyOk)
-    .map((row) => row.memberId);
-  const defaultWelfareMonthDate = monthStartIso(new Date(meeting.meetingDate));
-  const contributionsDeskPath = location.pathname.startsWith("/dashboard")
-    ? "/dashboard/contributions"
-    : "/officials/contributions";
-  const waiverRows = readiness?.rows ?? [];
-  const dueWaiverRows = waiverRows.filter(
+    !collectionsPaused && Boolean(meeting.attendanceFinalizedAt) && (!meeting.loanStageReachedAt || correcting);
+
+  const readinessRows = readiness?.rows ?? [];
+  const readinessByMember = new Map(readinessRows.map((row) => [row.memberId, row]));
+  const unpaidMemberIds = readinessRows.filter((row) => !row.weeklyOk).map((row) => row.memberId);
+  const waiting = readinessRows.filter((row) => !row.ready).length;
+  const dueWaiverRows = readinessRows.filter(
     (row) => !row.ready || row.weeklyWaived || row.weeklyNotPaying || row.welfareWaived,
   );
   const selectedWaiverRow =
-    waiverRows.find((row) => row.memberId === selectedWaiverMemberId) ??
-    dueWaiverRows[0];
-  const waiverOptions = (dueWaiverRows.length ? dueWaiverRows : waiverRows).map(
-    (row) => ({
-      value: row.memberId,
-      label: `${row.membershipNumber} - ${row.name}`,
-    }),
-  );
-  const allWeeklyWaived =
-    waiverRows.length > 0 && waiverRows.every((row) => row.weeklyWaived);
+    readinessRows.find((row) => row.memberId === selectedWaiverMemberId) ?? dueWaiverRows[0];
+  const waiverOptions = (dueWaiverRows.length ? dueWaiverRows : readinessRows).map((row) => ({
+    value: row.memberId,
+    label: `${row.name} (${row.membershipNumber})`,
+  }));
+  const allWeeklyWaived = readinessRows.length > 0 && readinessRows.every((row) => row.weeklyWaived);
 
-  const memberRows = useMemo<MemberRow[]>(() => {
-    return (roster?.members ?? []).filter((row) => !row.joinedLater).map((row) => ({
-      memberId: row.member.id,
-      membershipNumber: row.member.membershipNumber,
-      name: row.member.name,
-    }));
-  }, [roster]);
+  const members = useMemo(() => (roster?.members ?? []).filter((row) => !row.joinedLater), [roster]);
+  const waitingMembers = finalized ? [] : (roster?.members ?? []).filter((row) => row.canJoinCollections);
+  const registrationMembers = collectionsPaused ? [] : (roster?.registrationMembers ?? []);
+  const tab: CollectionTab = selectedTab === "registration" && !registrationMembers.length ? "weekly" : selectedTab;
 
-  const tabCounts = useMemo(() => {
-    const members = (roster?.members ?? []).filter((row) => !row.joinedLater);
+  const isDue = (row: RosterMember, kind: CollectionTab) => {
+    const { weeklySavings, shareCapital, welfareKitty } = row.expectations;
+    const state = readinessByMember.get(row.member.id);
+    if (kind === "weekly") {
+      return weeklySavings.paidThisWeek < weeklySavings.min && !state?.weeklyWaived && !unpaidSavingsFine(row);
+    }
+    if (kind === "share") return shareCapital.remaining > 0 && shareCapital.windowOpen !== false;
+    return (welfareKitty.remainingThisMonth ?? welfareKitty.dueThisMonth) > 0 && !state?.welfareWaived;
+  };
+  const dueCount = (kind: CollectionTab) => members.filter((row) => isDue(row, kind)).length;
+
+  const query = search.trim().toLowerCase();
+  const matches = (member: { name: string; membershipNumber: string }) =>
+    !query || `${member.name} ${member.membershipNumber}`.toLowerCase().includes(query);
+  const rows = members.filter((row) => matches(row.member) && (filter === "all" || isDue(row, tab)));
+
+  const paymentState = (row: RosterMember): PaymentState => {
+    const { weeklySavings, shareCapital, welfareKitty } = row.expectations;
+    const draft = collectionDraft[collectionDraftKey(meeting.id, row.member.id, TAB_TYPE[tab])];
+
+    if (tab === "weekly") {
+      const periodDate = draft?.periodDate || meetingDay;
+      const week = weekKey(periodDate);
+      const paid = Number(weeklySavings.paymentsByWeek?.[week] ?? 0);
+      const remaining = Math.max(0, weeklySavings.max - paid);
+      const over = Number(draft?.amount || 0) > remaining + 0.01;
+      const more = remaining > 0 ? ` Up to ${money(remaining)} more can be added.` : "";
+      const note: PaymentState["note"] =
+        week === meetingWeek
+          ? over && remaining > 0
+            ? { text: `Only ${money(remaining)} can be added for this week.`, tone: "warning" }
+            : paid > 0
+            ? { text: remaining > 0 ? `${money(remaining)} more can be added.` : "Paid in full.", tone: "muted" }
+            : undefined
+          : paid > 0
+            ? { text: `Already paid ${money(paid)} for the week of ${dayText(week)}.${more}`, tone: "warning" }
+            : { text: `Not yet paid for the week of ${dayText(week)}.`, tone: "muted" };
+      return { suggested: remaining, periodDate, note, full: remaining <= 0, over };
+    }
+
+    if (tab === "welfare") {
+      const periodDate = draft?.periodDate || meetingMonth;
+      const paid = Number(welfareKitty.paymentsByMonth?.[periodDate.slice(0, 7)] ?? 0);
+      const remaining = Math.max(0, (welfareKitty.monthlyDue ?? monthlyDue) - paid);
+      const ownMonth = periodDate.slice(0, 7) === meetingMonth.slice(0, 7);
+      const over = Number(draft?.amount || 0) > remaining + 0.01;
+      const note: PaymentState["note"] =
+        over && remaining > 0
+          ? { text: `Only ${money(remaining)} is due for ${monthText(periodDate)}.`, tone: "warning" }
+          : ownMonth
+            ? undefined
+            : paid > 0
+              ? {
+                  text: `Already paid ${money(paid)} for ${monthText(periodDate)}.${remaining > 0 ? ` ${money(remaining)} is left.` : ""}`,
+                  tone: "warning",
+                }
+              : { text: `Not yet paid for ${monthText(periodDate)}.`, tone: "muted" };
+      return { suggested: remaining, periodDate, note, full: remaining <= 0, over };
+    }
+
+    const windowClosed = shareCapital.windowOpen === false;
     return {
-      weekly: members.filter(
-        (row) => row.expectations.weeklySavings.remainingToMax > 0,
-      ).length,
-      share: members.filter(
-        (row) =>
-          row.expectations.shareCapital.remaining > 0 &&
-          row.expectations.shareCapital.windowOpen !== false,
-      ).length,
-      welfare:
-        readiness?.rows.filter((row) => !row.welfareOk && !row.welfareWaived)
-          .length ?? 0,
+      suggested: shareCapital.remaining,
+      full: shareCapital.remaining <= 0 || windowClosed,
+      over: Number(draft?.amount || 0) > shareCapital.remaining + 0.01,
     };
-  }, [roster, readiness]);
+  };
 
-  const filteredMembers = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return memberRows;
-    return memberRows.filter((m) =>
-      [m.name, m.membershipNumber].some((v) => v.toLowerCase().includes(q)),
-    );
-  }, [memberRows, search]);
-
-  const setDraft = (
-    key: string,
-    type: string,
-    patch: Partial<CollectionDraft[string]>,
-    fallbackAmount: string,
-  ) => {
+  const setDraft = (memberId: string, type: string, patch: Partial<CollectionDraft[string]>, amount: number) => {
+    const key = collectionDraftKey(meeting.id, memberId, type);
     setCollectionDraft((state) => ({
       ...state,
-      [key]: {
-        ...(state[key] ?? {
-          type,
-          reference: "",
-          amount: fallbackAmount,
-          paymentMethod: "CASH",
-        }),
-        ...patch,
-      },
+      [key]: { ...(state[key] ?? { type, amount: String(amount), paymentMethod: "CASH" }), ...patch },
     }));
   };
 
-  const renderContributionCell = (
-    row: MemberRow,
-    type: "WEEKLY_SAVINGS" | "SHARE_CAPITAL" | "WELFARE_KITTY",
-    kind: "week" | "share" | "welfare",
-  ) => {
-    const rosterRow = roster?.members.find((m) => m.member.id === row.memberId);
-    if (!rosterRow) return null;
-    const weekly = rosterRow.expectations.weeklySavings;
-    const share = rosterRow.expectations.shareCapital;
-    const welfare = rosterRow.expectations.welfareKitty;
-    const welfareRemaining =
-      welfare.remainingThisMonth ?? welfare.dueThisMonth ?? monthly;
-    const suggested =
-      kind === "week"
-        ? weekly.remainingToMax
-        : kind === "share"
-          ? share.remaining
-          : welfareRemaining;
+  /** Choosing another week or month starts again from what is left to pay for it. */
+  const setPeriod = (row: RosterMember, periodDate: string) => {
+    const { weeklySavings, welfareKitty } = row.expectations;
+    const left =
+      tab === "weekly"
+        ? weeklySavings.max - Number(weeklySavings.paymentsByWeek?.[weekKey(periodDate)] ?? 0)
+        : (welfareKitty.monthlyDue ?? monthlyDue) - Number(welfareKitty.paymentsByMonth?.[periodDate.slice(0, 7)] ?? 0);
+    const amount = Math.max(0, left);
+    setDraft(row.member.id, TAB_TYPE[tab], { periodDate, amount: String(amount) }, amount);
+  };
 
-    const draftKey = `${meeting.id}-${row.memberId}-${type}`;
-    const draft = collectionDraft[draftKey] ?? {
-      type,
-      amount: String(suggested),
-      reference: "",
-      paymentMethod: "CASH",
-      periodDate: "",
-    };
-    const shareWindowClosed = kind === "share" && share.windowOpen === false;
-    const shareDisabled =
-      kind === "share" && (share.remaining <= 0 || shareWindowClosed);
-    const periodDate =
-      kind === "week"
-        ? draft.periodDate || defaultWeekDate
-        : kind === "welfare"
-          ? draft.periodDate || defaultWelfareMonthDate
-          : draft.periodDate;
-    const selectedWeekKey =
-      kind === "week" ? weekStartIso(new Date(`${periodDate}T00:00:00`)) : "";
-    const selectedWeekPaid =
-      kind === "week"
-        ? Number(weekly.paymentsByWeek?.[selectedWeekKey] ?? 0)
-        : 0;
-    const selectedWeekRemaining =
-      kind === "week" ? Math.max(0, weekly.max - selectedWeekPaid) : suggested;
-    const selectedMonthKey = kind === "welfare" ? periodDate.slice(0, 7) : "";
-    const selectedMonthPaid =
-      kind === "welfare"
-        ? Number(welfare.paymentsByMonth?.[selectedMonthKey] ?? 0)
-        : 0;
-    const selectedMonthRemaining =
-      kind === "welfare"
-        ? Math.max(0, (welfare.monthlyDue ?? monthly) - selectedMonthPaid)
-        : suggested;
-    const welfareAmount = Number(draft.amount || 0);
-    const welfareOverpay =
-      kind === "welfare" && welfareAmount > selectedMonthRemaining + 0.01;
-    const welfareFullyPaid = kind === "welfare" && selectedMonthRemaining <= 0;
-    const welfareBlocked =
-      kind === "welfare" && (welfareOverpay || welfareFullyPaid);
-    const weeklyBlocked = kind === "week" && selectedWeekRemaining <= 0;
-    const recoveryKitty = kind === "welfare" && collectionsPaused;
-    const savingsFine = kind === "week" ? unpaidSavingsFine(rosterRow) : undefined;
-    const weeklyWaived = Boolean(
-      readiness?.rows.find((item) => item.memberId === row.memberId)?.weeklyWaived,
-    );
-    const paidMeetingWeek = weekly.paidThisWeek >= weekly.min;
-    // A fined member can still pay after collections are finalized, until the loan window opens.
-    const latePayment =
-      Boolean(savingsFine && ["PENDING", "DEFERRED"].includes(savingsFine.status)) &&
-      !meeting.loanStageReachedAt;
-    const postingBlocked =
-      !!busy ||
-      ["CLOSED", "CANCELLED", "SCHEDULED", "NOTICE_SENT", "OPEN"].includes(
-        meeting.status,
-      ) ||
-      !meeting.attendanceFinalizedAt ||
-      (finalized && !isCorrectionMode(meeting) && !recoveryKitty && !latePayment);
-
-    return (
-      <div className="min-w-0">
-        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-500">
-          {kind === "week" ? (
-            <span>
-              {money(selectedWeekPaid)} / {money(weekly.max)} · week
-            </span>
-          ) : null}
-          {kind === "share" ? (
-            <span>
-              {money(share.paidToDate)} / {money(share.max)} share
-            </span>
-          ) : null}
-          {kind === "welfare" ? (
-            <span>
-              {money(selectedMonthPaid)} /{" "}
-              {money(welfare.monthlyDue ?? monthly)} · month
-            </span>
-          ) : null}
-          {shareWindowClosed && share.windowClosesAt ? (
-            <span className="font-semibold text-amber-700">
-              Window closed{" "}
-              {new Date(share.windowClosesAt).toLocaleDateString("en-KE")}
-            </span>
-          ) : null}
-          {welfareOverpay ? (
-            <span className="font-semibold text-red-700">
-              Exceeds remaining welfare due
-            </span>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            className="w-24 rounded-lg border border-ink-200 px-2.5 py-2 text-sm disabled:bg-ink-50"
-            value={draft.amount}
-            disabled={shareDisabled || weeklyBlocked}
-            placeholder="Amount"
-            onChange={(e) =>
-              setDraft(
-                draftKey,
-                type,
-                { amount: e.target.value },
-                String(selectedWeekRemaining),
-              )
-            }
-          />
-          {kind === "week" ? (
-            <input
-              className="w-36 rounded-lg border border-ink-200 px-2.5 py-2 text-xs"
-              type="date"
-              title="Target saving week"
-              value={periodDate}
-              onChange={(e) => {
-                const nextWeekKey = weekStartIso(
-                  new Date(`${e.target.value}T00:00:00`),
-                );
-                const nextPaid = Number(
-                  weekly.paymentsByWeek?.[nextWeekKey] ?? 0,
-                );
-                const nextRemaining = Math.max(0, weekly.max - nextPaid);
-                setDraft(
-                  draftKey,
-                  type,
-                  { periodDate: e.target.value, amount: String(nextRemaining) },
-                  String(nextRemaining),
-                );
-              }}
-            />
-          ) : null}
-          {kind === "welfare" ? (
-            <input
-              className="w-36 rounded-lg border border-ink-200 px-2.5 py-2 text-xs"
-              type="month"
-              title="Target welfare month"
-              value={periodDate.slice(0, 7)}
-              onChange={(e) => {
-                const nextMonthKey = e.target.value;
-                const nextPaid = Number(
-                  welfare.paymentsByMonth?.[nextMonthKey] ?? 0,
-                );
-                const nextRemaining = Math.max(
-                  0,
-                  (welfare.monthlyDue ?? monthly) - nextPaid,
-                );
-                setDraft(
-                  draftKey,
-                  type,
-                  {
-                    periodDate: `${nextMonthKey}-01`,
-                    amount: String(nextRemaining),
-                  },
-                  String(nextRemaining),
-                );
-              }}
-            />
-          ) : null}
-          <select
-            className="rounded-lg border border-ink-200 px-2 py-2 text-xs"
-            value={draft.paymentMethod ?? "CASH"}
-            title="Payment mode"
-            onChange={(e) =>
-              setDraft(
-                draftKey,
-                type,
-                { paymentMethod: e.target.value },
-                draft.amount,
-              )
-            }
-          >
-            {PAYMENT_METHODS.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-          <input
-            className="min-w-24 flex-1 rounded-lg border border-ink-200 px-2.5 py-2 text-xs"
-            placeholder="Receipt ref"
-            value={draft.reference}
-            onChange={(e) =>
-              setDraft(
-                draftKey,
-                type,
-                { reference: e.target.value },
-                draft.amount,
-              )
-            }
-          />
-          <Button
-            size="sm"
-            disabled={
-              postingBlocked ||
-              (collectionsPaused &&
-                kind !== "welfare" &&
-                !isCorrectionMode(meeting)) ||
-              shareDisabled ||
-              weeklyBlocked ||
-              welfareBlocked ||
-              (kind === "week" && weeklyPaused) ||
-              !Number.isFinite(Number(draft.amount)) ||
-              Number(draft.amount) <= 0
-            }
-            onClick={() =>
-              onPost(row.memberId, type, Number(draft.amount), periodDate)
-            }
-          >
-            Post
-          </Button>
-        </div>
-        {kind === "week" && weeklyPaused ? (
-          <p className="mt-2 text-xs font-semibold text-amber-700">
-            Weekly savings paused for AGM / loan recovery.
+  const paidColumn: Column<RosterMember> = {
+    key: "paid",
+    header: tab === "weekly" ? "Paid this week" : tab === "welfare" ? "Paid this month" : "Paid to date",
+    render: (row) => {
+      const { weeklySavings, shareCapital, welfareKitty } = row.expectations;
+      const state = readinessByMember.get(row.member.id);
+      const [paid, target, enough] =
+        tab === "weekly"
+          ? [weeklySavings.paidThisWeek, weeklySavings.max, weeklySavings.paidThisWeek >= weeklySavings.min]
+          : tab === "welfare"
+            ? [
+                welfareKitty.paidThisMonth,
+                welfareKitty.monthlyDue ?? monthlyDue,
+                (welfareKitty.remainingThisMonth ?? welfareKitty.dueThisMonth) <= 0,
+              ]
+            : [shareCapital.paidToDate, shareCapital.max, shareCapital.remaining <= 0];
+      const fine = tab === "weekly" ? unpaidSavingsFine(row) : undefined;
+      const waived = tab === "weekly" ? state?.weeklyWaived : tab === "welfare" ? state?.welfareWaived : false;
+      return (
+        <div className="min-w-28">
+          <p className="flex items-center gap-1.5 whitespace-nowrap">
+            {enough ? <FiCheck className="h-4 w-4 shrink-0 text-green-600" aria-label="Paid" /> : null}
+            <span className={clsx("font-semibold tabular-nums", paid > 0 ? "text-ink-900" : "text-ink-500")}>{money(paid)}</span>
           </p>
-        ) : null}
-        {kind === "week" ? (
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-            {!weeklyPaused ? (
-              <p
-                className={`text-xs ${weeklyBlocked ? "font-semibold text-emerald-700" : "text-ink-500"}`}
-              >
-                {weeklyBlocked
-                  ? "Week complete."
-                  : `${money(selectedWeekRemaining)} remaining for selected week.`}
-              </p>
-            ) : null}
-            {!weeklyPaused && savingsFine ? (
-              <>
-                <Badge tone={savingsFine.status === "WAIVED" ? "neutral" : "danger"}>
-                  {savingsFine.status === "WAIVED"
-                    ? "Not paying, fine waived"
-                    : `Not paying, ${money(savingsFine.amount)} fine${savingsFine.status === "PAID" ? " paid" : ""}`}
-                </Badge>
-                {canMarkUnpaid && savingsFine.status !== "PAID" ? (
-                  <Button
-                    size="xs"
-                    variant="secondary"
-                    disabled={!!busy}
-                    onClick={() => onClearNotPaying(row.memberId)}
-                  >
-                    Undo
-                  </Button>
-                ) : null}
-                {latePayment ? (
-                  <span className="text-ink-500">
-                    Paying before the loan window opens removes the fine.
-                  </span>
-                ) : null}
-              </>
-            ) : null}
-            {canMarkUnpaid &&
-            fineAmount > 0 &&
-            !savingsFine &&
-            !weeklyWaived &&
-            !paidMeetingWeek ? (
+          <p className="text-xs text-ink-500">of {money(target)}</p>
+          {waived ? <p className="text-xs font-semibold text-ink-600">Waived</p> : null}
+          {fine && !savingsPaused ? (
+            <p className="text-xs font-semibold text-red-600">
+              {fine.status === "WAIVED"
+                ? "Not paying, fine waived"
+                : `Not paying, ${money(fine.amount)} fine${fine.status === "PAID" ? " paid" : ""}`}
+            </p>
+          ) : null}
+        </div>
+      );
+    },
+  };
+
+  const columns: Column<RosterMember>[] = [
+    {
+      key: "member",
+      header: "Member",
+      render: (row) => <PersonCell name={row.member.name} detail={row.member.membershipNumber} />,
+    },
+    paidColumn,
+    ...(tab === "weekly" || tab === "welfare"
+      ? [
+          {
+            key: "period",
+            header: tab === "weekly" ? "Payment for week of" : "Payment for month",
+            render: (row: RosterMember) => {
+              const state = paymentState(row);
+              return (
+                <div>
+                  <DateInput
+                    key={tab}
+                    dense
+                    required
+                    wrapperClassName="!w-36"
+                    mode={tab === "weekly" ? "date" : "month"}
+                    aria-label={`${tab === "weekly" ? "Week" : "Month"} paid for by ${row.member.name}`}
+                    className={state.note?.tone === "warning" ? "border-red-500" : undefined}
+                    disabled={tab === "weekly" && savingsPaused}
+                    value={tab === "weekly" ? state.periodDate : state.periodDate?.slice(0, 7)}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (value) setPeriod(row, tab === "weekly" ? value : `${value}-01`);
+                      else setDraft(row.member.id, TAB_TYPE[tab], { periodDate: "" }, state.suggested);
+                    }}
+                  />
+                  <PeriodNote note={state.note} />
+                </div>
+              );
+            },
+          },
+        ]
+      : []),
+    {
+      key: "amount",
+      header: "Amount",
+      render: (row) => {
+        const state = paymentState(row);
+        const draft = collectionDraft[collectionDraftKey(meeting.id, row.member.id, TAB_TYPE[tab])];
+        return (
+          <AmountInput
+            name={row.member.name}
+            value={draft?.amount ?? String(state.suggested)}
+            invalid={state.over && !state.full}
+            disabled={state.full || (savingsPaused && tab !== "welfare")}
+            onChange={(amount) => setDraft(row.member.id, TAB_TYPE[tab], { amount }, state.suggested)}
+          />
+        );
+      },
+    },
+    {
+      key: "mode",
+      header: "Mode",
+      render: (row) => {
+        const state = paymentState(row);
+        return (
+          <PaymentModeSelect
+            name={row.member.name}
+            value={collectionDraft[collectionDraftKey(meeting.id, row.member.id, TAB_TYPE[tab])]?.paymentMethod}
+            disabled={state.full || (savingsPaused && tab !== "welfare")}
+            onChange={(paymentMethod) => setDraft(row.member.id, TAB_TYPE[tab], { paymentMethod }, state.suggested)}
+          />
+        );
+      },
+    },
+    {
+      key: "actions",
+      header: "",
+      render: (row) => {
+        const state = paymentState(row);
+        const draft = collectionDraft[collectionDraftKey(meeting.id, row.member.id, TAB_TYPE[tab])];
+        const amount = Number(draft?.amount ?? state.suggested);
+        const { weeklySavings } = row.expectations;
+        const fine = tab === "weekly" ? unpaidSavingsFine(row) : undefined;
+        // A fined member can still pay after collections are finalized, until the loan window opens.
+        const latePayment = Boolean(fine && ["PENDING", "DEFERRED"].includes(fine.status)) && !meeting.loanStageReachedAt;
+        const canPost =
+          !busy &&
+          meetingReady &&
+          (!locked || latePayment || (tab === "welfare" && collectionsPaused)) &&
+          (tab === "welfare" || !savingsPaused) &&
+          !state.full &&
+          !state.over &&
+          Number.isFinite(amount) &&
+          amount > 0;
+        const canMark =
+          tab === "weekly" &&
+          canMarkUnpaid &&
+          fineAmount > 0 &&
+          !fine &&
+          !readinessByMember.get(row.member.id)?.weeklyWaived &&
+          weeklySavings.paidThisWeek < weeklySavings.min;
+        return (
+          <div className="flex items-center justify-end gap-2">
+            {canMark ? (
               <Button
                 size="xs"
+                rounded="full"
                 variant="secondary"
                 disabled={!!busy}
                 title={`Adds a ${money(fineAmount)} fine`}
-                onClick={() => onNotPaying(row.memberId)}
+                onClick={() => onNotPaying(row.member.id)}
               >
                 Not paying
               </Button>
             ) : null}
+            {fine && fine.status !== "PAID" && canMarkUnpaid ? (
+              <Button
+                size="xs"
+                rounded="full"
+                variant="secondary"
+                disabled={!!busy}
+                title="Removes the mark and the fine"
+                onClick={() => onClearNotPaying(row.member.id)}
+              >
+                Undo
+              </Button>
+            ) : null}
+            <Button
+              size="xs"
+              rounded="full"
+              disabled={!canPost}
+              title={latePayment ? "Paying before the loan window opens removes the fine" : undefined}
+              onClick={() => onPost(row.member.id, TAB_TYPE[tab], amount, state.periodDate)}
+            >
+              Post
+            </Button>
           </div>
-        ) : null}
-        {kind === "welfare" ? (
-          <p
-            className={`mt-2 text-xs ${welfareBlocked ? "font-semibold text-red-700" : "text-ink-500"}`}
-          >
-            {welfareFullyPaid
-              ? "Selected month complete."
-              : welfareOverpay
-                ? `Max ${money(selectedMonthRemaining)} remaining for selected month.`
-                : `${money(selectedMonthRemaining)} remaining for selected month.`}
-          </p>
-        ) : null}
-      </div>
-    );
-  };
+        );
+      },
+    },
+  ];
 
-  const activeConfig = TAB_CONFIG[collectionTab];
-  const columns: Column<MemberRow>[] = [
+  const registrationColumns: Column<(typeof registrationMembers)[number]>[] = [
+    { key: "member", header: "Member", render: (row) => <PersonCell name={row.name} detail={row.membershipNumber} /> },
     {
-      key: "member",
-      header: "Member",
+      key: "fee",
+      header: "Fee",
+      render: () => <span className="font-semibold tabular-nums text-ink-900">{money(registrationFee)}</span>,
+    },
+    {
+      key: "mode",
+      header: "Mode",
       render: (row) => (
-        <div>
-          <p className="font-semibold text-ink-900">{row.name}</p>
-          <p className="text-xs text-ink-500">{row.membershipNumber}</p>
-        </div>
+        <PaymentModeSelect
+          name={row.name}
+          value={collectionDraft[collectionDraftKey(meeting.id, row.id, "REGISTRATION")]?.paymentMethod}
+          onChange={(paymentMethod) => setDraft(row.id, "REGISTRATION", { paymentMethod }, registrationFee)}
+        />
       ),
     },
     {
-      key: "collection",
-      header: activeConfig.label,
-      render: (row) =>
-        renderContributionCell(row, activeConfig.type, activeConfig.kind),
+      key: "actions",
+      header: "",
+      render: (row) => (
+        <Button
+          size="xs"
+          rounded="full"
+          disabled={!!busy || locked}
+          onClick={() => onPost(row.id, "REGISTRATION", registrationFee, meeting.meetingDate.slice(0, 10))}
+        >
+          Collect fee
+        </Button>
+      ),
     },
   ];
 
-  const waitingMembers = finalized
-    ? []
-    : (roster?.members ?? []).filter((row) => row.canJoinCollections);
+  const status = finalized
+    ? { text: "Finalized", tone: "success" as const }
+    : collectionsPaused
+      ? { text: "Paused", tone: "warning" as const }
+      : cleared
+        ? { text: "Ready to finalize", tone: "success" as const }
+        : { text: "In progress", tone: "warning" as const };
+  const done = readinessRows.length - waiting;
+  const stopDate = roster?.savingsStopDate || readiness?.savingsStopDate;
+  const summary = finalized
+    ? `Finalized ${new Date(meeting.collectionsFinalizedAt!).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}.`
+    : collectionsPaused
+      ? `Weekly savings stopped${stopDate ? ` from ${new Date(stopDate).toLocaleDateString("en-KE")}` : ""} for AGM and loan recovery. Welfare kitty and fines can still be collected.`
+      : !readiness
+        ? "Checking who still needs to pay."
+        : waiting
+          ? `${done} of ${readinessRows.length} members cleared. The rest need to pay, be marked as not paying or be waived.`
+          : `All ${readinessRows.length} members cleared.`;
 
-  const contributionTypes = [
-    "REGISTRATION",
-    "SHARE_CAPITAL",
-    "WEEKLY_SAVINGS",
-    "WELFARE_KITTY",
-    "EMERGENCY_CONTRIBUTION",
-    "FINE_PAYMENT",
-    "OTHER",
-  ];
+  const tableProps = {
+    search: true,
+    searchValue: search,
+    onSearchChange: setSearch,
+    searchPlaceholder: "Search member",
+    showAutoNumber: true,
+    clientPagination: false,
+  };
 
   return (
     <div className="space-y-4">
-      {waitingMembers.length > 0 ? (
-        <section className="rounded-xl border border-ink-100 bg-white p-4">
-          <p className="font-bold text-ink-900">Newly approved members</p>
-          <p className="text-sm text-ink-600">
-            Approved after attendance was finalized. Members you add are recorded as present.
-          </p>
-          <ul className="mt-2 divide-y divide-ink-100">
-            {waitingMembers.map(({ member }) => (
-              <li key={member.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 text-sm font-semibold text-ink-900">
-                  {member.name}
-                  <span className="ml-2 text-xs font-normal text-ink-500">{member.membershipNumber}</span>
-                </span>
-                <Button size="xs" disabled={!!busy || meeting.status === "CLOSED"} onClick={() => onAddMember(member.id)}>
-                  Add
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      {(roster?.registrationMembers?.length ?? 0) > 0 && !collectionsPaused && (
-        <section className="rounded-2xl border border-gray-200 bg-white p-4 space-y-3">
-          <div className="flex items-center gap-3">
-            <h3 className="font-bold text-sm ">New member registration fees</h3>
-            <div className="bg-gray-300 h-4 w-px" />
-            <p className="text-sm text-ink-600">
-              Collect the one-time joining fee at this meeting. It becomes
-              distributable registration income. Pending members can pay before
-              activation.
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-            <Select
-              label="Member"
-              placeholder="Select member"
-              wrapperClassName="min-w-0 lg:flex-[1.4]"
-              value={registrationMember}
-              onChange={(e) => setRegistrationMember(e.target.value)}
-              options={roster?.registrationMembers?.map((m) => ({
-                value: m.id,
-                label: `${m.membershipNumber} · ${m.name}`,
-              }))}
-            />
-            <Input
-              label="Fee"
-              readOnly
-              wrapperClassName="lg:w-36"
-              value={money(roster?.settings.registrationFeeAmount ?? 1000)}
-            />
-            <Select
-              label="Payment method"
-              wrapperClassName="lg:w-44"
-              value={registrationDraft.paymentMethod ?? "CASH"}
-              onChange={(e) =>
-                setCollectionDraft((d) => ({
-                  ...d,
-                  [registrationKey]: {
-                    ...registrationDraft,
-                    paymentMethod: e.target.value,
-                  },
-                }))
-              }
-              options={PAYMENT_METHODS.map((method) => ({
-                value: method,
-                label: method,
-              }))}
-            />
-            <Input
-              label="Reference"
-              wrapperClassName="min-w-0 lg:w-48"
-              placeholder="Receipt reference"
-              value={registrationDraft.reference}
-              onChange={(e) =>
-                setCollectionDraft((d) => ({
-                  ...d,
-                  [registrationKey]: {
-                    ...registrationDraft,
-                    reference: e.target.value,
-                  },
-                }))
-              }
-            />
-            <Button
-              className="shrink-0"
-              size="sm"
-              variant="primary"
-              disabled={blocked || !registrationMember}
-              onClick={() =>
-                onPost(
-                  registrationMember,
-                  "REGISTRATION",
-                  roster?.settings.registrationFeeAmount ?? 1000,
-                  meeting.meetingDate.slice(0, 10),
-                )
-              }
-            >
-              Collect fee
-            </Button>
-          </div>
-        </section>
-      )}
-      {onReverseItem && onAdjustItem ? (
-        <PostedItemsCorrectionPanel
-          meeting={meeting}
-          busy={busy}
-          collectionTypes={contributionTypes}
-          onReverse={onReverseItem}
-          onAdjust={onAdjustItem}
-        />
-      ) : null}
-
-      {collectionsPaused && !finalized ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <p className="font-bold text-ink-900">
-            Collections paused for AGM / loan recovery
-          </p>
-          <p className="mt-1 text-sm text-ink-600">
-            Weekly savings stopped
-            {roster?.savingsStopDate || readiness?.savingsStopDate
-              ? ` from ${new Date(roster?.savingsStopDate || readiness?.savingsStopDate || "").toLocaleDateString("en-KE")}`
-              : ""}
-            . Skip savings collections to continue with loan repayments. Welfare
-            kitty and fines remain collectible until the meeting closes.
-          </p>
-          {onSkip ? (
-            <div className="mt-3">
-              <Button
-                size="sm"
-                variant="secondary2"
-                disabled={
-                  !!busy ||
-                  meeting.status === "CLOSED" ||
-                  !meeting.attendanceFinalizedAt
-                }
-                isLoading={busy === "collections-skip"}
-                loadingText="Skipping..."
-                onClick={onSkip}
-              >
-                Skip collections
-              </Button>
+      <section className="rounded-2xl border border-ink-200 bg-white">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 p-4">
+          <div className="min-w-0 flex-1 basis-80">
+            <div className="flex items-center gap-2.5">
+              <h3 className="font-bold text-ink-900">Collections</h3>
+              <Badge size="xs" tone={status.tone}>
+                {status.text}
+              </Badge>
             </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="rounded-xl border border-ink-100 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-bold text-ink-900">Collections readiness</p>
-            <p className="text-sm text-ink-600">
-              {collectionsPaused
-                ? "Weekly savings are not due. You can skip collections and continue to repayments."
-                : readiness?.ready || constitutionalOverride
-                  ? "Collections are cleared for the next stage."
-                  : `${dueWaiverRows.filter((row) => !row.ready).length} member(s) still need to pay, be marked as not paying or be waived.`}
-            </p>
+            <p className="mt-1 text-sm text-ink-600">{summary}</p>
+            {!finalized && !collectionsPaused && readinessRows.length ? (
+              <div
+                className="mt-3 h-2 max-w-md overflow-hidden rounded-full bg-ink-100"
+                role="progressbar"
+                aria-label="Members cleared"
+                aria-valuemin={0}
+                aria-valuemax={readinessRows.length}
+                aria-valuenow={done}
+              >
+                <div
+                  className="h-full rounded-full bg-primary-600 transition-[width] duration-300"
+                  style={{ width: `${(done / readinessRows.length) * 100}%` }}
+                />
+              </div>
+            ) : null}
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Badge
-              tone={
-                readiness?.ready || constitutionalOverride || collectionsPaused
-                  ? "success"
-                  : "warning"
-              }
-            >
-              {collectionsPaused
-                ? "Paused — skip allowed"
-                : readiness?.ready || constitutionalOverride
-                  ? "Ready to proceed"
-                  : "Action required"}
-            </Badge>
+          <div className="flex items-center gap-2">
             <RowActionsMenu
               ariaLabel="Collection readiness actions"
               items={[
-                {
-                  key: "refresh",
-                  label: "Refresh",
-                  disabled: !!busy,
-                  onClick: onRefreshReadiness,
-                },
+                { key: "refresh", label: "Refresh", disabled: !!busy, onClick: onRefreshReadiness },
                 {
                   key: "waivers",
                   label: "Manage waivers",
-                  disabled:
-                    !!busy || !waiverOptions.length || collectionsPaused,
+                  disabled: !!busy || !waiverOptions.length || collectionsPaused,
                   onClick: () => setShowWaivers(true),
                 },
                 ...(canMarkUnpaid && fineAmount > 0 && unpaidMemberIds.length
@@ -781,11 +614,8 @@ export function CollectionsStep({
                   ? [
                       {
                         key: "bulk-weekly",
-                        label: allWeeklyWaived
-                          ? "Restore weekly savings for all"
-                          : "Waive weekly savings for all",
-                        disabled:
-                          blocked || busy === "collection-waivers-bulk",
+                        label: allWeeklyWaived ? "Restore weekly savings for all" : "Waive weekly savings for all",
+                        disabled: !!busy || locked,
                         onClick: () => onBulkWaiveWeekly(!allWeeklyWaived),
                       },
                     ]
@@ -795,7 +625,7 @@ export function CollectionsStep({
                       {
                         key: "reopen",
                         label: "Reopen collections",
-                        disabled: !!busy || meeting.status === "CLOSED",
+                        disabled: !!busy,
                         onClick: () => {
                           setReopenReason("");
                           setShowReopen(true);
@@ -808,6 +638,7 @@ export function CollectionsStep({
             {!finalized && onSkip && collectionsPaused ? (
               <Button
                 size="sm"
+                rounded="full"
                 variant="secondary2"
                 disabled={!!busy || !meeting.attendanceFinalizedAt}
                 isLoading={busy === "collections-skip"}
@@ -820,9 +651,9 @@ export function CollectionsStep({
             {!finalized ? (
               <Button
                 size="sm"
-                variant="secondary2"
-                disabled={!!busy || !canFinalize}
-                isLoading={busy === "collections-finalize"}
+                rounded="full"
+                disabled={!!busy || !cleared}
+                isLoading={busy === "collections-finalize" || busy === "collections-check"}
                 loadingText="Finalizing..."
                 onClick={onFinalize}
               >
@@ -831,56 +662,104 @@ export function CollectionsStep({
             ) : null}
           </div>
         </div>
-        {finalized ? (
-          <p className="mt-3 text-xs font-semibold text-brand-700">
-            Collections finalized{" "}
-            {new Date(meeting.collectionsFinalizedAt!).toLocaleString()}.{" "}
-            {collectionsPaused
-              ? "Welfare kitty remains collectible; post repayments on the Repayments step."
-              : "Post repayments on the Repayments step."}
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-ink-100 px-4 pb-3">
+          <Totals totals={collectionTotalsFromMeeting(meeting)} />
+          {!finalized && !collectionsPaused ? (
+            <label className="mt-3 flex items-center gap-2 text-xs font-semibold text-ink-700">
+              <ToggleSwitch
+                checked={constitutionalOverride}
+                onChange={onOverrideChange}
+                variant="warning"
+                title="Official override"
+              />
+              Official override (documented exception)
+            </label>
+          ) : null}
+        </div>
+      </section>
+
+      {waitingMembers.length > 0 ? (
+        <section className="rounded-2xl border border-secondary-200 bg-secondary-50 px-4 py-3">
+          <p className="text-sm font-bold text-ink-900">Newly approved members</p>
+          <p className="text-xs text-ink-600">
+            Approved after attendance was finalized. Members you add are recorded as present.
           </p>
-        ) : null}
-        <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-ink-700">
-          <ToggleSwitch
-            checked={constitutionalOverride}
-            onChange={onOverrideChange}
-            variant="warning"
-            title="Official override"
-          />
-          Official override (documented exception)
-        </label>
-      </div>
+          <ul className="mt-2.5 flex flex-wrap gap-2">
+            {waitingMembers.map(({ member }) => (
+              <li
+                key={member.id}
+                className="flex items-center gap-3 rounded-full border border-secondary-200 bg-white py-1 pl-4 pr-1"
+              >
+                <span className="text-sm font-semibold text-ink-900">
+                  {member.name}
+                  <span className="ml-2 text-xs font-normal text-ink-500">{member.membershipNumber}</span>
+                </span>
+                <Button size="xs" rounded="full" disabled={!!busy} onClick={() => onAddMember(member.id)}>
+                  Add
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {onReverseItem && onAdjustItem ? (
+        <PostedItemsCorrectionPanel
+          meeting={meeting}
+          busy={busy}
+          collectionTypes={CORRECTION_TYPES}
+          onReverse={onReverseItem}
+          onAdjust={onAdjustItem}
+        />
+      ) : null}
 
       <SegmentedTabs<CollectionTab>
         tabs={[
-          { value: "weekly", label: "Weekly savings", count: tabCounts.weekly },
-          { value: "share", label: "Share capital", count: tabCounts.share },
-          {
-            value: "welfare",
-            label: "Welfare kitty",
-            count: tabCounts.welfare,
-          },
+          { value: "weekly", label: "Weekly savings", count: savingsPaused ? undefined : dueCount("weekly") },
+          { value: "share", label: "Share capital", count: savingsPaused ? undefined : dueCount("share") },
+          { value: "welfare", label: "Welfare kitty", count: dueCount("welfare") },
+          ...(registrationMembers.length
+            ? [{ value: "registration" as const, label: "Registration", count: registrationMembers.length }]
+            : []),
         ]}
-        value={collectionTab}
-        onChange={setCollectionTab}
+        value={tab}
+        onChange={setSelectedTab}
         variant="line"
         compact
         aria-label="Collection types"
       />
 
-      <DataTable
-        columns={columns}
-        rows={filteredMembers}
-        getRowKey={(r) => r.memberId}
-        search
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Search member"
-        emptyTitle="No members"
-        emptyMessage="Roster has no members for this meeting."
-        showAutoNumber
-        clientPagination={false}
-      />
+      {tab === "registration" ? (
+        <DataTable
+          {...tableProps}
+          key="registration"
+          columns={registrationColumns}
+          rows={registrationMembers.filter(matches)}
+          getRowKey={(row) => row.id}
+          emptyTitle="No matching members"
+        />
+      ) : (
+        <DataTable
+          {...tableProps}
+          key={tab}
+          columns={columns}
+          rows={rows}
+          getRowKey={(row) => row.member.id}
+          actionsButtons={
+            <Select
+              aria-label="Show members"
+              className="min-w-32"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value as Filter)}
+              options={[
+                { value: "all", label: "All members" },
+                { value: "due", label: "Still to pay" },
+              ]}
+            />
+          }
+          emptyTitle={filter === "due" && !query ? "Everyone has paid" : "No members found"}
+        />
+      )}
 
       <Modal
         open={showWaivers}
@@ -934,6 +813,7 @@ export function CollectionsStep({
               <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"
+                  rounded="full"
                   variant="secondary"
                   disabled={!!busy}
                   onClick={() =>
@@ -949,6 +829,7 @@ export function CollectionsStep({
                 {readiness?.lastMeetingOfMonth ? (
                   <Button
                     size="sm"
+                    rounded="full"
                     variant="secondary"
                     disabled={!!busy}
                     onClick={() =>
@@ -972,50 +853,27 @@ export function CollectionsStep({
         </div>
       </Modal>
 
-      <Modal
+      <CenteredDialog
         open={showReopen}
         title="Reopen collections"
-        subtitle="Corrects a finalized collections stage without closing the meeting."
+        description="The meeting enters correction mode so payments can be reversed and missed ones recorded. Finalize collections again afterwards."
+        confirmLabel="Reopen collections"
+        confirmDisabled={!!busy || reopenReason.trim().length < 5}
+        onConfirm={() => {
+          setShowReopen(false);
+          onReopen?.(reopenReason.trim());
+        }}
         onClose={() => setShowReopen(false)}
       >
-        <div className="space-y-4">
-          <p className="text-sm text-ink-600">
-            The meeting enters correction mode so posted items can be reversed
-            and missed payments captured. Finalize collections again afterwards
-            so the loan window uses the corrected pool.
-          </p>
-          <label className="block text-sm font-semibold text-ink-700">
-            Reason (recorded in the audit log)
-            <textarea
-              className="mt-1 w-full rounded-xl border border-ink-200 p-3 text-sm"
-              rows={3}
-              value={reopenReason}
-              onChange={(event) => setReopenReason(event.target.value)}
-              placeholder="e.g. Reverse contributions posted to the wrong member and capture a missed weekly payment"
-            />
-          </label>
-          <div className="flex justify-end gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setShowReopen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary2"
-              disabled={!!busy || reopenReason.trim().length < 5}
-              onClick={() => {
-                setShowReopen(false);
-                onReopen?.(reopenReason.trim());
-              }}
-            >
-              Reopen collections
-            </Button>
-          </div>
-        </div>
-      </Modal>
+        <Textarea
+          label="Reason"
+          aria-label="Reason"
+          required
+          rows={3}
+          value={reopenReason}
+          onChange={(event) => setReopenReason(event.target.value)}
+        />
+      </CenteredDialog>
     </div>
   );
 }

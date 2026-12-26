@@ -267,7 +267,7 @@ export function   MemberWelcomeCard({
 function SummaryTerm({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-ink-100 bg-white p-3">
-      <dt className="text-[0.7rem] font-bold uppercase tracking-wide text-ink-500">{label}</dt>
+      <dt className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">{label}</dt>
       <dd className="mt-1 truncate text-sm font-extrabold text-ink-900">{value}</dd>
     </div>
   );
@@ -315,7 +315,7 @@ export function MobileFinancialCard({
 function MiniBankStat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[0.68rem] font-bold uppercase tracking-wide text-white/45">{label}</p>
+      <p className="text-[0.75rem] font-bold uppercase tracking-wide text-white/45">{label}</p>
       <p className="mt-1 font-extrabold text-white">{value}</p>
     </div>
   );
@@ -354,7 +354,7 @@ export function FinancialSummaryCards({
               {card.icon}
             </div>
             {card.status ? (
-              <span className="rounded-full border border-ink-100 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-ink-500">
+              <span className="rounded-full border border-ink-100 px-2 py-0.5 text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">
                 {card.status}
               </span>
             ) : null}
@@ -953,7 +953,7 @@ function MetricPill({
         tone === "neutral" && "border-ink-100 bg-white",
       )}
     >
-      <p className="text-[0.68rem] font-bold uppercase tracking-wide text-ink-500">{label}</p>
+      <p className="text-[0.75rem] font-bold uppercase tracking-wide text-ink-500">{label}</p>
       <p className="mt-1 truncate text-sm font-extrabold text-ink-900">{value}</p>
     </div>
   );

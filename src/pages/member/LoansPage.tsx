@@ -198,7 +198,7 @@ export function MemberLoansPage() {
               {formatLoanDate(l.applicationDate)}
             </p>
             {dueDate ? (
-              <p className="mt-1 text-[0.72rem] font-semibold text-amber-700">
+              <p className="mt-1 text-[0.8125rem] font-semibold text-amber-700">
                 Due: {formatLoanDate(dueDate)}
               </p>
             ) : null}
@@ -365,7 +365,7 @@ export function MemberLoansPage() {
       ) : null}
 
       <div>
-        <h1 className="pl-2 mb-2 text-sm lg:text-[0.9rem] font-semibold text-secondary-700">
+        <h1 className="pl-2 mb-2 text-sm lg:text-[0.95rem] font-semibold text-secondary-700">
           Loan Applications History
         </h1>
         {loading ? (

@@ -35,7 +35,7 @@ export function MemberLayout() {
         <Outlet />
       </main>
       <footer className="border-t border-gray-200 bg-white px-4 py-2 pb-2 text-gray-600 lg:py-4 lg:pb-3.5">
-        <div className="mx-auto flex max-w-screen-2xl flex-col items-center justify-between gap-2 text-center text-[0.7rem] sm:flex-row sm:text-left md:text-xs lg:text-[0.8rem]">
+        <div className="mx-auto flex max-w-screen-2xl flex-col items-center justify-between gap-2 text-center text-[0.75rem] sm:flex-row sm:text-left md:text-xs lg:text-[0.875rem]">
           <p className="font-semibold text-primary-600">
             &copy; {new Date().getFullYear()} Clin-Grow Welfare Group
           </p>

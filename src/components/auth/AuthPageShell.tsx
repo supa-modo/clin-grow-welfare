@@ -15,7 +15,7 @@ type AuthPageShellProps = {
 
 export function AuthErrorBanner({ message }: { message: string }) {
   return (
-    <div className="mx-1 mt-1 flex items-center gap-2 rounded-lg lg:rounded-xl border border-red-200 bg-red-50 px-3 py-1 lg:py-2 text-[0.7rem] md:text-[0.75rem] lg:text-[0.8rem] text-red-600 lg:mx-3">
+    <div className="mx-1 mt-1 flex items-center gap-2 rounded-lg lg:rounded-xl border border-red-200 bg-red-50 px-3 py-1 lg:py-2 text-[0.75rem] md:text-[0.8125rem] lg:text-[0.875rem] text-red-600 lg:mx-3">
       <svg
         className="h-4 w-4 shrink-0"
         fill="currentColor"
@@ -85,8 +85,8 @@ export function AuthPageShell({
               <div className={`${AUTH_CARD_CLASS} ${cardClassName}`}>
                 {children}
               </div>
-              <LegalLinks className="mt-6 justify-center text-xs lg:text-[0.8rem]" />
-              <p className="mt-2 text-center text-[0.65rem] leading-relaxed text-gray-400 md:text-xs lg:text-[0.8rem]">
+              <LegalLinks className="mt-6 justify-center text-xs lg:text-[0.875rem]" />
+              <p className="mt-2 text-center text-[0.75rem] leading-relaxed text-gray-400 md:text-xs lg:text-[0.875rem]">
                 © {new Date().getFullYear()} Clin-Grow Welfare Group.
               </p>
             </div>

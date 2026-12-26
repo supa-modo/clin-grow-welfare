@@ -102,14 +102,14 @@ export function StatCard({
         {renderIcon()}
 
         <div className="min-w-0 flex-1">
-          <p className="mb-0.5 truncate text-[0.8rem] font-medium text-gray-700">
+          <p className="mb-0.5 truncate text-[0.875rem] font-medium text-gray-700">
             {title ?? label}
           </p>
           <p className="truncate font-google text-xl font-extrabold leading-tight tracking-tight text-slate-900">
             {value}
           </p>
           {effectiveSubtitle ? (
-            <p className={clsx("mt-0.5 truncate text-[0.75rem]", subtitleColor)}>
+            <p className={clsx("mt-0.5 truncate text-[0.8125rem]", subtitleColor)}>
               {effectiveSubtitle}
             </p>
           ) : null}
@@ -119,7 +119,7 @@ export function StatCard({
           <div className="shrink-0">
             <span
               className={clsx(
-                "inline-flex items-center gap-0.5 whitespace-nowrap rounded-lg px-2 py-1 text-[10.5px] font-bold",
+                "inline-flex items-center gap-0.5 whitespace-nowrap rounded-lg px-2 py-1 text-[0.75rem] font-bold",
                 badge.positive === false
                   ? "bg-red-50 text-red-600"
                   : badge.positive === true

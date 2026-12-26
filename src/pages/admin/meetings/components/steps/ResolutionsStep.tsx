@@ -5,6 +5,7 @@ import { api } from '@/services/api';
 import { useUiStore } from '@/store/uiStore';
 import { getApiError } from '@/pages/admin/shared/adminFormatters';
 import type { MeetingRecord } from '../../types';
+import { isMeetingClosed } from '../../utils';
 
 type Resolution = {
   id: string;
@@ -32,7 +33,8 @@ export function ResolutionsStep({ meeting, resolutions = [], busy, onRecorded }:
   const [votesFor, setVotesFor] = useState('');
   const [votesAgainst, setVotesAgainst] = useState('');
   const [votesAbstain, setVotesAbstain] = useState('');
-  const blocked = !!busy || meeting.status === 'CLOSED';
+  const closed = isMeetingClosed(meeting);
+  const blocked = !!busy || closed;
 
   const record = async () => {
     if (title.trim().length < 3) {
@@ -59,7 +61,7 @@ export function ResolutionsStep({ meeting, resolutions = [], busy, onRecorded }:
 
   return (
     <div className="space-y-4">
-      <Card className="p-4">
+      {closed ? null : <Card className="p-4">
         <p className="font-bold text-ink-900">Record resolution</p>
         <p className="mt-1 text-sm text-ink-600">Capture formal decisions from this sitting. Published minutes will include these for members.</p>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -95,16 +97,16 @@ export function ResolutionsStep({ meeting, resolutions = [], busy, onRecorded }:
           </div>
         </div>
         <div className="mt-4">
-          <Button disabled={blocked} onClick={() => void record()}>Save resolution</Button>
+          <Button size="sm" rounded="full" disabled={blocked} onClick={() => void record()}>Save resolution</Button>
         </div>
-      </Card>
+      </Card>}
       {resolutions.length ? (
         <Card className="p-4">
-          <p className="font-bold text-ink-900">Recorded ({resolutions.length})</p>
+          <p className="font-bold text-ink-900">Resolutions ({resolutions.length})</p>
           <ul className="mt-3 space-y-2 text-sm">
             {resolutions.map((row) => (
               <li key={row.id} className="rounded-lg bg-ink-50 px-3 py-2">
-                <p className="font-semibold text-ink-900">{row.resolutionNumber} — {row.title}</p>
+                <p className="font-semibold text-ink-900">{row.resolutionNumber}: {row.title}</p>
                 <p className="text-ink-600">{row.decision} · For {row.votesFor ?? 0} / Against {row.votesAgainst ?? 0} / Abstain {row.votesAbstain ?? 0}</p>
               </li>
             ))}

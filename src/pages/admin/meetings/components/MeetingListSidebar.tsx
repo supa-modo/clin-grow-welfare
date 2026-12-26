@@ -157,7 +157,7 @@ export function MeetingListSidebar({
               className="w-full hover:cursor-pointer p-3 text-left"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="font-extrabold text-[0.85rem] font-google text-gray-600">
+                <span className="font-extrabold text-[0.875rem] font-google text-gray-600">
                   {meeting.meetingNumber}
                 </span>
 
@@ -181,7 +181,7 @@ export function MeetingListSidebar({
               <p className="mt-1 text-sm font-semibold text-red-600">
                 {new Date(meeting.meetingDate).toLocaleString()}
               </p>
-              <p className="mt-2 line-clamp-2 text-[0.83rem] text-gray-600">
+              <p className="mt-2 line-clamp-2 text-[0.875rem] text-gray-600">
                 {meeting.agenda}
               </p>
             </button>

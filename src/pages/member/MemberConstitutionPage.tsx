@@ -184,7 +184,7 @@ export function MemberConstitutionPage() {
             <h1 className=" text-base font-extrabold text-primary-700 md:text-lg">
               Accept the Clin-Grow constitution and bylaws to continue
             </h1>
-            <p className="mt-2 text-[0.8rem] lg:text-sm leading-relaxed text-gray-500">
+            <p className="mt-2 text-[0.875rem] lg:text-sm leading-relaxed text-gray-500">
               Review the constitution below, then confirm that you have read,
               understood, and agree to follow the group constitution and bylaws.
             </p>
@@ -204,20 +204,20 @@ export function MemberConstitutionPage() {
       </section>
 
       {error ? (
-        <div className=" text-[0.8rem] lg:text-sm font-semibold text-red-700">
+        <div className=" text-[0.875rem] lg:text-sm font-semibold text-red-700">
           {error}
         </div>
       ) : null}
 
       <section className="overflow-hidden border border-gray-200 bg-white">
         <div className="border-b border-gray-100 px-4 py-3">
-          <div className="text-[0.8rem] lg:text-sm font-extrabold text-ink-900">
+          <div className="text-[0.875rem] lg:text-sm font-extrabold text-ink-900">
             {status?.documentName ?? "Clin-Grow constitution"}
           </div>
         </div>
         {loading ? (
           <div className="grid min-h-112 place-items-center">
-            <div className="flex items-center gap-3 text-[0.8rem] lg:text-sm text-gray-500">
+            <div className="flex items-center gap-3 text-[0.875rem] lg:text-sm text-gray-500">
               <Spinner /> Loading constitution...
             </div>
           </div>

@@ -423,7 +423,7 @@ export function DataTable<T>({
   return (
     <div
       className={clsx(
-        "overflow-hidden rounded-[0.8rem] border border-slate-200 bg-white",
+        "overflow-hidden rounded-2xl  border border-slate-200 bg-white",
         fillContainer && "flex h-full min-h-0 flex-col",
         containerClassName,
       )}
@@ -454,8 +454,8 @@ export function DataTable<T>({
           tableContainerClassName,
         )}
       >
-        <table className="w-full min-w-full border-collapse text-left text-[0.82rem] text-slate-700">
-          <thead className="sticky top-0 z-[1] border-b border-slate-200 bg-slate-50 text-left text-[0.7rem] font-bold uppercase tracking-wide text-slate-600">
+        <table className="w-full min-w-full border-collapse text-left text-[0.875rem] text-slate-700">
+          <thead className="sticky top-0 z-[1] border-b border-slate-200 bg-slate-50 text-left text-[0.75rem] font-bold uppercase tracking-wide text-slate-600">
             <tr>
               {resolvedShowCheckboxes ? (
                 <th
@@ -737,7 +737,7 @@ export function DataTable<T>({
 
       <div className="flex flex-col gap-3 border-t border-slate-200 px-3 py-3 sm:flex-row sm:items-center sm:justify-between lg:px-6">
         <span
-          className="text-[0.75rem] font-semibold tracking-tight text-gray-500 lg:text-[0.8rem]"
+          className="text-[0.8125rem] font-semibold tracking-tight text-gray-500 lg:text-[0.875rem]"
           role="status"
         >
           {resolvedTotalItems > 0
@@ -745,9 +745,9 @@ export function DataTable<T>({
             : "Showing 0 to 0 of 0"}
         </span>
         {serverPagination || paginateLocally ? (
-          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-[0.7rem] font-normal text-gray-600 lg:text-[0.8rem]">
+          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-[0.75rem] font-normal text-gray-600 lg:text-[0.875rem]">
             <label className="flex items-center gap-2 whitespace-nowrap">
-              <span className="text-[0.7rem] font-semibold lg:text-[0.8rem]">
+              <span className="text-[0.75rem] font-semibold lg:text-[0.875rem]">
                 Rows per page
               </span>
               <span className="relative">
@@ -767,7 +767,7 @@ export function DataTable<T>({
                       changePage(1);
                     }
                   }}
-                  className="h-6 min-w-[4.5rem] appearance-none rounded-lg border border-slate-300 bg-white pl-2.5 pr-8 text-[0.7rem] font-semibold outline-none transition focus:border-primary-600 disabled:opacity-50 lg:text-[0.8rem]"
+                  className="h-6 min-w-[4.5rem] appearance-none rounded-lg border border-slate-300 bg-white pl-2.5 pr-8 text-[0.75rem] font-semibold outline-none transition focus:border-primary-600 disabled:opacity-50 lg:text-[0.875rem]"
                 >
                   {options.map((option) => (
                     <option key={option} value={option}>
@@ -828,7 +828,7 @@ export function DataTable<T>({
                     event.currentTarget.blur();
                   }
                 }}
-                className="mx-1 h-6 w-12 rounded-lg border border-slate-300 bg-white px-2 text-center text-[0.7rem] font-semibold tabular-nums outline-none transition focus:border-primary-600 disabled:opacity-100 lg:text-[0.8rem]"
+                className="mx-1 h-6 w-12 rounded-lg border border-slate-300 bg-white px-2 text-center text-[0.75rem] font-semibold tabular-nums outline-none transition focus:border-primary-600 disabled:opacity-100 lg:text-[0.875rem]"
               />
               <span className="mr-1 whitespace-nowrap font-semibold tabular-nums">
                 of {effectiveTotalPages}

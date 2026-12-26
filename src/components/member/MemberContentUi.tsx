@@ -40,8 +40,8 @@ export function MemberSummaryMetric({ label, value, icon }: { label: string; val
 export function MeetingDateTile({ date }: { date: string }) {
   const value = new Date(date);
   return <div aria-hidden="true" className="flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-50 text-brand-800 sm:h-20 sm:w-16">
-    <span className="text-[10px] font-bold uppercase tracking-widest">{value.toLocaleDateString("en-KE", { month: "short" })}</span>
+    <span className="text-[0.75rem] font-bold uppercase tracking-widest">{value.toLocaleDateString("en-KE", { month: "short" })}</span>
     <span className="text-2xl font-bold leading-8">{value.getDate()}</span>
-    <span className="text-[10px] font-medium">{value.getFullYear()}</span>
+    <span className="text-[0.75rem] font-medium">{value.getFullYear()}</span>
   </div>;
 }

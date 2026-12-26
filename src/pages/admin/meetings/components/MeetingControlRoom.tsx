@@ -1,15 +1,18 @@
 import { useState, type ReactNode } from "react";
 import { MeetingRescheduleModal } from "./MeetingRescheduleModal";
+import { ReopenMeetingModal } from "./ReopenMeetingModal";
 import { hasPermission } from "@/components/ProtectedRoute";
+import { isSystemAdmin } from "@/lib/workspaces";
 import { useAuthStore } from "@/store/auth";
 import {
   FiAlertTriangle,
   FiCalendar,
+  FiCheck,
   FiCheckCircle,
   FiDollarSign,
   FiFileText,
   FiInfo,
-  FiMapPin,
+  FiLock,
   FiPlay,
   FiRefreshCw,
   FiSend,
@@ -33,8 +36,10 @@ import {
   canGoToStep,
   isCorrectionMode,
   isEarlyCeremonyLocked,
+  isMeetingClosed,
   isMeetingStarted,
-  nextStep,
+  skipsLoanStep,
+  stepIndex,
 } from "../utils";
 import { useMeetingCeremony } from "../hooks/useMeetingCeremony";
 import { AobSection } from "./AobSection";
@@ -188,10 +193,14 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
   const navigate = useNavigate();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
-  const canReschedule = hasPermission(
-    useAuthStore((s) => s.user),
-    "officialsPortal.meetings.create",
-  );
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const user = useAuthStore((s) => s.user);
+  const canReschedule = hasPermission(user, "officialsPortal.meetings.create");
+  const canReopen =
+    isSystemAdmin(user) ||
+    Boolean(
+      user?.permissions?.includes("officialsPortal.meetings.adminOverride"),
+    );
 
   if (!selectedMeeting) return null;
 
@@ -238,18 +247,23 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
   const lendingClosed = Boolean(
     collectionsPaused || roster?.lendingClosed || pool?.lendingClosed,
   );
+  const closed = isMeetingClosed(m);
+  const reached = workflowTabs.findIndex((tab) => tab.value === m.ceremonyStep);
   const guardedTabs = workflowTabs
-    .filter(
-      (tab) =>
-        tab.value !== "loans" ||
-        !lendingClosed ||
-        m.loanWindows?.some((window) => window.status === "OPEN"),
-    )
+    .filter((tab) => tab.value !== "loans" || !skipsLoanStep(m, roster, pool))
     .map((tab) => ({
       ...tab,
+      // Steps already completed at an open meeting are ticked.
+      icon:
+        !closed && !isCorrectionMode(m) && stepIndex(tab.value) < reached ? (
+          <FiCheck className="text-primary-600" aria-label="Done" />
+        ) : (
+          tab.icon
+        ),
       label:
         tab.value === "collections" &&
         collectionsPaused &&
+        !closed &&
         !m.collectionsFinalizedAt
           ? "Collections (paused)"
           : tab.label,
@@ -261,10 +275,6 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
   };
   const canClose = canCloseMeeting(m, roster, pool);
   const meetingStarted = isMeetingStarted(m);
-  const continueStep =
-    (m.ceremonyStep as MeetingStep | undefined) ??
-    nextStep("attendance") ??
-    "fines";
   const stageLocked =
     isEarlyCeremonyLocked(m) &&
     ["attendance", "fines", "collections", "repayments", "summary"].includes(
@@ -314,7 +324,29 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="shrink-0">
         <section className="overflow-hidden rounded-[0.8rem] border border-slate-200 bg-white shadow-sm">
-          {lendingClosed ? (
+          {closed ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-700">
+              <p className="flex items-center gap-2">
+                <FiLock className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden />
+                <span>
+                  <strong>This meeting is closed.</strong> View only.
+                </span>
+              </p>
+              {canReopen ? (
+                <Button
+                  size="xs"
+                  rounded="full"
+                  variant="secondary2"
+                  icon={<FiRefreshCw />}
+                  disabled={Boolean(busy)}
+                  onClick={() => setReopenOpen(true)}
+                >
+                  Reopen
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+          {lendingClosed && !closed ? (
             <SittingNotice>
               <strong>Lending closed for AGM recovery.</strong> Collect fines
               and loan repayments, record AOB, and close the meeting. Receipts
@@ -381,6 +413,7 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
               !["CLOSED", "COMPLETED", "CANCELLED"].includes(m.status) ? (
                 <Button
                   size="sm"
+                  rounded="full"
                   variant="primary"
                   icon={<FiPlay />}
                   disabled={busy === "start"}
@@ -389,7 +422,6 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
                   Start meeting
                 </Button>
               ) : null}
-             
             </div>
           </div>
           <SegmentedTabs<MeetingStep>
@@ -582,15 +614,17 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
         ) : null}
         {step === "close" ? (
           <div className="space-y-4">
-            <AobSection
-              meeting={m}
-              busy={busy}
-              value={aobDraft[m.id] ?? m.anyOtherBusiness ?? ""}
-              onChange={(value) =>
-                setAobDraft((prev) => ({ ...prev, [m.id]: value }))
-              }
-              onSave={() => void saveAob(m)}
-            />
+            {closed ? null : (
+              <AobSection
+                meeting={m}
+                busy={busy}
+                value={aobDraft[m.id] ?? m.anyOtherBusiness ?? ""}
+                onChange={(value) =>
+                  setAobDraft((prev) => ({ ...prev, [m.id]: value }))
+                }
+                onSave={() => void saveAob(m)}
+              />
+            )}
             <CloseStep
               meeting={m}
               busy={busy}
@@ -602,7 +636,7 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
               onPublish={() => void publishMinutes(m.id)}
               onUploadMinutes={(file) => void uploadMinutesDocument(m.id, file)}
               onSendSummary={() => void sendSummaryToMembers(m.id)}
-              onAdminReopen={(input) => void adminReopenMeeting(m.id, input)}
+              onReopen={canReopen ? () => setReopenOpen(true) : undefined}
               canClose={canClose}
             />
           </div>
@@ -653,6 +687,12 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
         roster={roster}
         report={meetingReport}
         onClose={() => setDetailsOpen(false)}
+      />
+      <ReopenMeetingModal
+        open={reopenOpen}
+        busy={Boolean(busy)}
+        onClose={() => setReopenOpen(false)}
+        onReopen={(input) => void adminReopenMeeting(m.id, input)}
       />
       <MeetingRescheduleModal
         open={rescheduleOpen}

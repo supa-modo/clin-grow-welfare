@@ -115,12 +115,12 @@ export const Radio: React.FC<RadioProps> = ({
       {label || description ? (
         <span className="flex flex-col leading-tight">
           {label ? (
-            <span className="text-[0.7rem] md:text-xs lg:text-sm font-medium text-ink-700">
+            <span className="text-[0.75rem] md:text-xs lg:text-sm font-medium text-ink-700">
               {label}
             </span>
           ) : null}
           {description ? (
-            <span className="mt-0.5 text-[0.65rem] lg:text-xs font-medium text-ink-500">
+            <span className="mt-0.5 text-[0.75rem] lg:text-xs font-medium text-ink-500">
               {description}
             </span>
           ) : null}
@@ -170,7 +170,7 @@ export function RadioGroup<T extends string = string>({
       {label ? (
         <p
           className={clsx(
-            "pl-1 block text-[0.78rem] md:text-sm font-semibold text-ink-700 mb-2",
+            "pl-1 block text-[0.8125rem] md:text-sm font-semibold text-ink-700 mb-2",
             labelClassName,
           )}
         >
@@ -203,13 +203,13 @@ export function RadioGroup<T extends string = string>({
         ))}
       </div>
       {helperText && !error ? (
-        <p className="mt-1.5 pl-1 text-[0.65rem] lg:text-xs text-ink-500">
+        <p className="mt-1.5 pl-1 text-[0.75rem] lg:text-xs text-ink-500">
           {helperText}
         </p>
       ) : null}
       {error ? (
         <p
-          className="mt-1.5 pl-1 text-[0.65rem] lg:text-xs font-semibold text-red-600"
+          className="mt-1.5 pl-1 text-[0.75rem] lg:text-xs font-semibold text-red-600"
           role="alert"
         >
           {error}

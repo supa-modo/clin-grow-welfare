@@ -84,7 +84,7 @@ function DetailLine({
         <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
       </span>
       <div className="min-w-0 flex flex-row lg:flex-col gap-1">
-        <p className="text-[0.8rem] lg:text-[0.85rem] text-slate-500">
+        <p className="text-[0.875rem] lg:text-[0.875rem] text-slate-500">
           {label}
         </p>
         <div className="wrap-break-word text-sm font-semibold text-slate-950">
@@ -110,13 +110,13 @@ function SectionBand({
     <section className="border-t border-slate-200 py-5 first:border-t-0 first:pt-0">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex items-center gap-3">
-          <h2 className="text-[0.85rem] lg:text-[0.9rem] font-extrabold text-gray-700">
+          <h2 className="text-[0.875rem] lg:text-[0.95rem] font-extrabold text-gray-700">
             {title}
           </h2>
           {description ? (
             <div className="flex items-center gap-3">
               <div className="h-4 w-px bg-slate-400" />
-              <p className="lg:mt-1 max-w-2xl text-[0.8rem] lg:text-sm text-slate-500">
+              <p className="lg:mt-1 max-w-2xl text-[0.875rem] lg:text-sm text-slate-500">
                 {description}
               </p>
             </div>
@@ -453,7 +453,7 @@ export function MemberProfilePage() {
             <Button
               variant="red"
               size="sm"
-              className="w-full lg:w-auto text-[0.8rem] lg:text-sm"
+              className="w-full lg:w-auto text-[0.875rem] lg:text-sm"
               onClick={() => {
                 logout();
                 window.location.href = "/login";

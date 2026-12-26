@@ -107,10 +107,10 @@ export function MemberVerificationQueue({ canReview, onOpenMember }: Props) {
 
   return (
     <Card className="border-amber-200 bg-amber-50/80 p-4">
-      <p className="font-bold text-[0.8rem] lg:text-[0.9rem] text-amber-950">
+      <p className="font-bold text-[0.875rem] lg:text-[0.95rem] text-amber-950">
         Pending member verifications
       </p>
-      <p className="mt-1 text-[0.75rem] lg:text-[0.85rem] text-amber-900">
+      <p className="mt-1 text-[0.8125rem] lg:text-[0.875rem] text-amber-900">
         {`${dependants.length} dependant${dependants.length > 1 ? "s" : ""} and ${beneficiaryRequests.length} beneficiary change${beneficiaryRequests.length > 1 ? "s" : ""} awaiting review.`}
       </p>
       <div className="mt-4 space-y-3">
@@ -166,7 +166,7 @@ export function MemberVerificationQueue({ canReview, onOpenMember }: Props) {
             className="flex flex-wrap items-end gap-2 border-b border-amber-600/50 bg-white px-3 py-2"
           >
             <div>
-              <p className="font-semibold text-ink-900 text-[0.75rem] lg:text-[0.85rem]">{dep.fullName}</p>
+              <p className="font-semibold text-ink-900 text-[0.8125rem] lg:text-[0.875rem]">{dep.fullName}</p>
               <p className="text-xs text-ink-500">
                 {dep.member.membershipNumber} | {dep.member.name} ·{" "}
                 {dep.documents?.length

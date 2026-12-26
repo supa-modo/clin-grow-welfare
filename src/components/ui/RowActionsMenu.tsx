@@ -129,7 +129,7 @@ export function RowActionsMenu({
                   }
                 }}
                 className={clsx(
-                  "w-full rounded-[0.6rem] flex items-center gap-2.5 px-4 py-2.5 text-xs md:text-[0.8rem] lg:text-[0.85rem] text-left transition-colors disabled:opacity-50 disabled:pointer-events-none",
+                  "w-full rounded-[0.6rem] flex items-center gap-2.5 px-4 py-2.5 text-xs md:text-[0.875rem] lg:text-[0.875rem] text-left transition-colors disabled:opacity-50 disabled:pointer-events-none",
                   item.variant === "danger"
                     ? "text-red-600 hover:bg-red-100"
                     : "text-gray-700 hover:bg-gray-200/80 hover:text-gray-900",

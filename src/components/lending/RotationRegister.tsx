@@ -205,6 +205,7 @@ export function RotationRegister({
             {onGiveLoan && member.eligible && !member.reserved ? (
               <Button
                 size="xs"
+                rounded="full"
                 variant={member.inTurn ? "primary" : "secondary"}
                 disabled={locked}
                 onClick={() => onGiveLoan(member)}
@@ -231,16 +232,16 @@ export function RotationRegister({
         </div>
         {rotation ? (
           <div className="flex flex-wrap gap-2">
-            <Button size="xs" variant="secondary" onClick={() => setShowHistory(true)}>
+            <Button size="xs" rounded="full" variant="secondary" onClick={() => setShowHistory(true)}>
               History
             </Button>
             {rotation.canRearrange ? (
-              <Button size="xs" variant="secondary" disabled={locked} onClick={() => setShowSetup(true)}>
+              <Button size="xs" rounded="full" variant="secondary" disabled={locked} onClick={() => setShowSetup(true)}>
                 Change order
               </Button>
             ) : null}
             {rotation.canStartNextRound ? (
-              <Button size="xs" variant="secondary" disabled={locked} onClick={() => setConfirmRound(true)}>
+              <Button size="xs" rounded="full" variant="secondary" disabled={locked} onClick={() => setConfirmRound(true)}>
                 Start round {rotation.roundNumber + 1}
               </Button>
             ) : null}
@@ -253,7 +254,7 @@ export function RotationRegister({
           <p className="text-sm text-amber-900">
             Set up the register so loans follow the order approved by the General Meeting. Until then, any eligible member can be chosen.
           </p>
-          <Button size="sm" disabled={locked} onClick={() => setShowSetup(true)}>
+          <Button size="sm" rounded="full" disabled={locked} onClick={() => setShowSetup(true)}>
             Set up register
           </Button>
         </div>
@@ -305,11 +306,12 @@ export function RotationRegister({
         }}
         footer={
           <>
-            <Button size="sm" variant="secondary" onClick={() => setExchangeFor(null)}>
+            <Button size="sm" rounded="full" variant="secondary" onClick={() => setExchangeFor(null)}>
               Cancel
             </Button>
             <Button
               size="sm"
+              rounded="full"
               disabled={saving || !exchangeWith}
               isLoading={saving}
               loadingText="Saving..."
@@ -349,11 +351,12 @@ export function RotationRegister({
         }}
         footer={
           <>
-            <Button size="sm" variant="secondary" onClick={() => setPassing(null)}>
+            <Button size="sm" rounded="full" variant="secondary" onClick={() => setPassing(null)}>
               Cancel
             </Button>
             <Button
               size="sm"
+              rounded="full"
               disabled={saving}
               isLoading={saving}
               loadingText="Saving..."

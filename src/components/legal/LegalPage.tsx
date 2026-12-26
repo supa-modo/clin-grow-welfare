@@ -38,7 +38,7 @@ function RichText({ text }: { text: string }) {
 function LegalTable({ caption, headings, rows }: Extract<LegalBlock, { type: "table" }>) {
   return (
     <div className="overflow-hidden rounded-xl border border-ink-200">
-      <table role="table" className="block w-full text-left text-[13px] leading-5 sm:table">
+      <table role="table" className="block w-full text-left text-[0.875rem] leading-5 sm:table">
         <caption className="sr-only">{caption}</caption>
         <thead role="rowgroup" className="sr-only bg-ink-50 text-ink-800 sm:not-sr-only sm:table-header-group">
           <tr role="row">
@@ -175,7 +175,7 @@ export function LegalPage({ page }: { page: LegalPageName }) {
           </Link>
           <Link
             to="/login"
-            className="shrink-0 rounded-full bg-primary-700 px-4 py-1.5 text-[13px] font-semibold text-white hover:bg-primary-600 print:hidden"
+            className="shrink-0 rounded-full bg-primary-700 px-4 py-1.5 text-[0.875rem] font-semibold text-white hover:bg-primary-600 print:hidden"
           >
             Sign in
           </Link>
@@ -195,11 +195,11 @@ export function LegalPage({ page }: { page: LegalPageName }) {
             {title}
           </h1>
           {effective ? (
-            <p className="mt-1.5 text-[13px] text-ink-600">{effective}</p>
+            <p className="mt-1.5 text-[0.875rem] text-ink-600">{effective}</p>
           ) : (
             <p
               role="note"
-              className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-[13px] leading-5 text-amber-900"
+              className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-[0.875rem] leading-5 text-amber-900"
             >
               {draftNotice}
             </p>
@@ -235,7 +235,7 @@ export function LegalPage({ page }: { page: LegalPageName }) {
       </div>
 
       <footer className="border-t border-ink-200">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 text-[13px] text-ink-600 sm:px-6">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 text-[0.875rem] text-ink-600 sm:px-6">
           <p>© {new Date().getFullYear()} Clin-Grow Welfare Group</p>
           <Link to={`/${other}`} className="font-semibold text-primary-700 underline underline-offset-4">
             {legalDocuments[other].title}
@@ -248,7 +248,7 @@ export function LegalPage({ page }: { page: LegalPageName }) {
 
 function Contents({ sections }: { sections: LegalDocument["sections"] }) {
   return (
-    <ol className="text-[13px] leading-5 sm:max-lg:columns-2 sm:max-lg:gap-6">
+    <ol className="text-[0.875rem] leading-5 sm:max-lg:columns-2 sm:max-lg:gap-6">
       {sections.map((section, index) => (
         <li key={section.id} className="break-inside-avoid">
           <Link
