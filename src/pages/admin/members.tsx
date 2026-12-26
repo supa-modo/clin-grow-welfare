@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FiCheck, FiCopy, FiDownload, FiUserPlus } from "react-icons/fi";
+import { useSearchParams } from "react-router-dom";
+import { FiCheck, FiCopy, FiDownload } from "react-icons/fi";
 import {
   TbCircleDashed,
   TbEdit,
@@ -9,9 +10,9 @@ import {
   TbUserCheck,
 } from "react-icons/tb";
 
-import { MemberDetailSlideOver } from "@/components/members/MemberDetailSlideOver";
-import { MemberVerificationQueue } from "@/components/members/MemberVerificationQueue";
-import { MemberFormSlideOver } from "@/components/members/MemberFormSlideOver";
+import { MemberDetailModal } from "@/components/members/MemberDetailModal";
+import { MemberReviewQueue } from "@/components/members/MemberReviewQueue";
+import { MemberFormModal } from "@/components/members/MemberFormModal";
 import { formatDate, statusLabel } from "@/components/members/memberUi";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
@@ -212,6 +213,7 @@ export function MembersPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
+  const [reviewKey, setReviewKey] = useState(0);
 
   const canCreate = has(
     "officialsPortal.members.create",
@@ -317,6 +319,15 @@ export function MembersPage() {
     setFormOpen(true);
   };
 
+  // The dashboard's Add member shortcut opens this page with ?new=1.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const wantsNewMember = searchParams.get("new") === "1";
+  useEffect(() => {
+    if (!wantsNewMember) return;
+    if (canCreate) openCreate();
+    setSearchParams({}, { replace: true });
+  }, [canCreate, setSearchParams, wantsNewMember]);
+
   const openEdit = (member: Member) => {
     setEditingMember(member);
     setFormError("");
@@ -336,6 +347,7 @@ export function MembersPage() {
         toastSuccess("Member created", `${member.name} is pending approval.`);
       }
       setFormOpen(false);
+      setReviewKey((key) => key + 1);
       await load({ ...filters, page: 1 });
     } catch (err) {
       setFormError(getApiError(err));
@@ -403,12 +415,14 @@ export function MembersPage() {
           action.reason ?? `Status changed to ${action.status}`,
         );
       }
-      setSelectedMember(member);
+      // Keep the record open only when the action was taken from it.
+      setSelectedMember((current) => (current ? member : current));
       toastSuccess(
         "Member updated",
         `${member.name} is now ${statusLabel(member.status).toLowerCase()}.`,
       );
       setConfirmation(null);
+      setReviewKey((key) => key + 1);
       await load(filters);
     } catch (err) {
       toastError("Action failed", getApiError(err), 6000);
@@ -741,7 +755,7 @@ export function MembersPage() {
             {canCreate ? (
               <Button rounded="full" variant="primary" onClick={openCreate}>
                 <RiUserAddLine className="h-4 w-4" />
-                Add New Member
+                New member
               </Button>
             ) : null}
           </div>
@@ -800,9 +814,14 @@ export function MembersPage() {
         </div>
       ) : null}
 
-      <div className="mb-2">
-        <MemberVerificationQueue
+        <MemberReviewQueue
           canReview={canUpdate}
+          canApproveMembers={canApprove}
+          refreshKey={reviewKey}
+          onApproveMember={(member) =>
+            setConfirmation({ kind: "approve", member })
+          }
+          onReviewed={() => void load(filters)}
           onOpenMember={(id) => {
             const row = members.find((m) => m.id === id);
             if (row) setSelectedMember(row);
@@ -812,8 +831,7 @@ export function MembersPage() {
                 .then(setSelectedMember)
                 .catch(() => undefined);
           }}
-        />{" "}
-      </div>
+        />
 
       <AdminPageMain fillHeight>
         <DataTable
@@ -860,7 +878,7 @@ export function MembersPage() {
         />
       </AdminPageMain>
 
-      <MemberDetailSlideOver
+      <MemberDetailModal
         open={Boolean(selectedMember)}
         member={selectedMember}
         busy={busy}
@@ -913,7 +931,7 @@ export function MembersPage() {
         }
       />
 
-      <MemberFormSlideOver
+      <MemberFormModal
         open={formOpen}
         member={editingMember}
         submitting={busy}

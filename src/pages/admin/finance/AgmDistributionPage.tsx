@@ -1,20 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import clsx from "clsx";
+import { TbAlertTriangle, TbCheck, TbRefresh } from "react-icons/tb";
+import { Button } from "@/components/ui/Button";
+import { CenteredDialog } from "@/components/ui/CenteredDialog";
+import Input from "@/components/ui/Input";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { FigureStrip, Panel } from "@/components/ui/Panel";
+import { SearchBar } from "@/components/ui/SearchBar";
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
+import Select from "@/components/ui/Select";
+import { PageLoading } from "@/components/ui/Skeleton";
+import { formatStatusLabel, StatusBadge } from "@/components/ui/StatusBadge";
+import { MemberCell, TotalsTable, type TotalsColumn } from "@/components/ui/TotalsTable";
+import { getApiError } from "@/pages/admin/shared/adminFormatters";
 import { api } from "@/services/api";
 import { ledgerApi } from "@/services/ledgerApi";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
-import { DataTable } from "@/components/ui/DataTable";
-import { StatCard } from "@/components/ui/Card";
-import { PageLoading } from "@/components/ui/Skeleton";
 import { useAuthStore } from "@/store/auth";
 import { useUiStore } from "@/store/uiStore";
 import type { FinancialYear } from "@/types/ledger";
-import { DistributionComparison } from "./DistributionComparison";
-import { isSystemAdmin } from "@/lib/workspaces";
+
 const money = (v: unknown) =>
   `KES ${Number(v ?? 0).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const day = (value: string) =>
+  new Date(value).toLocaleDateString("en-KE", { dateStyle: "medium" });
+
 type MemberRow = {
   id?: string;
   memberId: string;
@@ -40,363 +51,511 @@ type Overview = {
   welfareKitty: number;
   availableCash: number;
 };
+type Step = "initiate" | "approve" | "post" | "finish";
+type PayoutFilter = "all" | "due" | "paid";
+
+const steps = [
+  { title: "Prepare", note: "Work out each member's payout" },
+  { title: "AGM approval", note: "Record the meeting's decision" },
+  { title: "Pay members", note: "Record each payment" },
+  { title: "Close the year", note: "Keep the welfare kitty" },
+];
+
+const stepCopy: Record<Step, { title: string; message: string; confirm: string }> = {
+  initiate: {
+    title: "Prepare distribution",
+    message:
+      "Collections and lending stop for this year while each member's payout is worked out.",
+    confirm: "Prepare",
+  },
+  approve: {
+    title: "Record AGM approval",
+    message: "Confirm that the AGM approved this distribution register.",
+    confirm: "Record approval",
+  },
+  post: {
+    title: "Open payout register",
+    message:
+      "The year's income moves to surplus and payments to members can be recorded.",
+    confirm: "Open register",
+  },
+  finish: {
+    title: "Close the year",
+    message:
+      "Confirm that every member has been paid and only the welfare kitty remains. The year's records stay available.",
+    confirm: "Close year",
+  },
+};
+
+const methodOptions = [
+  { value: "BANK", label: "Bank transfer" },
+  { value: "MPESA", label: "M-Pesa" },
+  { value: "CASH", label: "Cash" },
+  { value: "TRANSFER", label: "Transfer" },
+  { value: "OTHER", label: "Other" },
+];
+
+/** Index of the step in progress. 4 means the year is closed. */
+function currentStep(data: Overview) {
+  if (data.financialYear.status === "CLOSED") return 4;
+  const status = data.closing?.status;
+  if (status === "READY_FOR_AGM") return 1;
+  if (status === "AGM_APPROVED") return 2;
+  if (status === "POSTED") return Number(data.remainingPayout) === 0 ? 3 : 2;
+  return 0;
+}
+
 export function AgmDistributionPage() {
   const loadSequence = useRef(0);
   const prefix = useLocation().pathname.startsWith("/officials")
     ? "/officials"
     : "/dashboard";
   const permissions = useAuthStore((s) => s.user?.permissions ?? []);
-  const canCompare = useAuthStore((s) => isSystemAdmin(s.user));
-  const manage = permissions.includes("officialsPortal.yearEnd.manage"),
-    approve = permissions.includes("officialsPortal.yearEnd.approve");
-  const success = useUiStore((s) => s.toastSuccess),
-    failure = useUiStore((s) => s.toastError);
-  const [years, setYears] = useState<FinancialYear[]>([]),
-    [year, setYear] = useState(""),
-    [data, setData] = useState<Overview | null>(null),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  const [action, setAction] = useState<
-      "initiate" | "approve" | "post" | "finish" | MemberRow | null
-    >(null),
-    [reference, setReference] = useState(""),
-    [method, setMethod] = useState("BANK");
+  const manage = permissions.includes("officialsPortal.yearEnd.manage");
+  const approve = permissions.includes("officialsPortal.yearEnd.approve");
+  const success = useUiStore((s) => s.toastSuccess);
+  const failure = useUiStore((s) => s.toastError);
+  const [years, setYears] = useState<FinancialYear[]>([]);
+  const [year, setYear] = useState("");
+  const [data, setData] = useState<Overview | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [step, setStep] = useState<Step | null>(null);
+  const [paying, setPaying] = useState<MemberRow | null>(null);
+  const [reference, setReference] = useState("");
+  const [method, setMethod] = useState("BANK");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<PayoutFilter>("all");
+
   useEffect(() => {
     ledgerApi
       .listFinancialYears()
-      .then((y) => {
-        setYears(y);
-        setYear(
-          y.find((f) => ["OPEN", "CLOSING"].includes(f.status))?.id ??
-            y[0]?.id ??
-            "",
-        );
+      .then((list) => {
+        setYears(list);
+        const selected =
+          list.find((item) => ["OPEN", "CLOSING"].includes(item.status)) ?? list[0];
+        if (selected) setYear(selected.id);
+        else setError("There is no financial year yet.");
       })
-      .catch(() => setError("Unable to load financial years"));
+      .catch(() => setError("Financial years could not be loaded."));
   }, []);
-  const load = async () => {
+
+  const load = useCallback(async () => {
     if (!year) return;
     const sequence = ++loadSequence.current;
+    setRefreshing(true);
     try {
-      const r = await api.get(`/audit-year-end/year-end/${year}`);
+      const response = await api.get(`/audit-year-end/year-end/${year}`);
       if (sequence !== loadSequence.current) return;
-      setData(r.data.data);
+      setData(response.data.data);
       setError("");
-    } catch (e: any) {
-      if (sequence !== loadSequence.current) return;
-      setError(
-        e.response?.data?.error ?? "Unable to load distribution register",
-      );
+    } catch (err) {
+      if (sequence === loadSequence.current) setError(getApiError(err));
+    } finally {
+      if (sequence === loadSequence.current) setRefreshing(false);
     }
-  };
+  }, [year]);
+
   useEffect(() => {
     setData(null);
+    setError("");
     void load();
-    return () => { loadSequence.current++; };
-  }, [year]);
-  const submit = async () => {
-    if (!data || !action) return;
+    return () => {
+      loadSequence.current++;
+    };
+  }, [load]);
+
+  const run = async (path: string, body: object, done: string) => {
     setBusy(true);
     try {
-      if (typeof action === "object")
-        await api.post(`/audit-year-end/allocations/${action.id}/pay`, {
-          paymentReference: reference,
-          paymentMethod: method,
-        });
-      else
-        await api.post(
-          `/audit-year-end/year-end/${action === "initiate" ? year : data.closing?.id}/${action}`,
-          {},
-        );
-      setAction(null);
-      setReference("");
+      await api.post(path, body);
+      setStep(null);
+      setPaying(null);
+      success(done);
       await load();
-      success("AGM register updated");
-    } catch (e: any) {
-      failure(e.response?.data?.error ?? "Unable to update AGM register");
+    } catch (err) {
+      failure("The register could not be updated", getApiError(err));
     } finally {
       setBusy(false);
     }
   };
+
+  const confirmStep = () => {
+    if (!step || !data) return;
+    const id = step === "initiate" ? year : data.closing?.id;
+    const done = {
+      initiate: "Distribution prepared",
+      approve: "AGM approval recorded",
+      post: "Payout register opened",
+      finish: "Financial year closed",
+    }[step];
+    void run(`/audit-year-end/year-end/${id}/${step}`, {}, done);
+  };
+
   const status = data?.closing?.status;
+  const yearStatus = data?.financialYear.status;
+  const activeStep = data ? currentStep(data) : 0;
+  const paymentsOpen = manage && status === "POSTED" && yearStatus === "CLOSING";
+  const members = useMemo(() => data?.members ?? [], [data]);
+  const paidCount = members.filter((member) => member.paidAt).length;
+  const dueCount = members.filter(
+    (member) => !member.paidAt && Number(member.totalPayout) > 0,
+  ).length;
+
+  const rows = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return members.filter((member) => {
+      if (filter === "paid" && !member.paidAt) return false;
+      if (filter === "due" && (member.paidAt || Number(member.totalPayout) === 0))
+        return false;
+      return (
+        !term ||
+        member.memberName.toLowerCase().includes(term) ||
+        member.membershipNumber.toLowerCase().includes(term)
+      );
+    });
+  }, [filter, members, search]);
+
+  const total = (key: "shareBalance" | "savingsBalance" | "allocatedAmount" | "totalPayout") =>
+    money(rows.reduce((sum, row) => sum + Number(row[key]), 0));
+
+  const columns: TotalsColumn<MemberRow>[] = [
+    {
+      key: "member",
+      header: "Member",
+      render: (row) => <MemberCell name={row.memberName} number={row.membershipNumber} />,
+    },
+    {
+      key: "shares",
+      header: "Shares",
+      align: "right",
+      render: (row) => money(row.shareBalance),
+      total: total("shareBalance"),
+    },
+    {
+      key: "savings",
+      header: "Weekly savings",
+      align: "right",
+      render: (row) => money(row.savingsBalance),
+      total: total("savingsBalance"),
+    },
+    {
+      key: "surplus",
+      header: "Surplus",
+      align: "right",
+      render: (row) => money(row.allocatedAmount),
+      total: total("allocatedAmount"),
+    },
+    {
+      key: "total",
+      header: "Total payout",
+      align: "right",
+      strong: true,
+      render: (row) => money(row.totalPayout),
+      total: total("totalPayout"),
+    },
+    {
+      key: "payment",
+      header: "Payment",
+      align: "right",
+      render: (row) =>
+        row.paidAt ? (
+          <div>
+            <p className="font-semibold text-primary-700">Paid {day(row.paidAt)}</p>
+            <p className="text-xs text-ink-500">{row.paymentReference}</p>
+          </div>
+        ) : Number(row.totalPayout) === 0 ? (
+          <span className="text-ink-500">Nothing due</span>
+        ) : paymentsOpen ? (
+          <Button
+            size="sm"
+            rounded="full"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => {
+              setReference("");
+              setMethod("BANK");
+              setPaying(row);
+            }}
+          >
+            Record payment
+          </Button>
+        ) : (
+          <span className="text-ink-500">Not open yet</span>
+        ),
+    },
+  ];
+
+  const blocked = Boolean(data?.blockers.length);
+  const actions = data ? (
+    <>
+      {manage &&
+      yearStatus !== "CLOSED" &&
+      (!status || ["READY_FOR_AGM", "PRECHECK_FAILED"].includes(status)) ? (
+        <Button
+          rounded="full"
+          variant={status === "READY_FOR_AGM" ? "secondary" : "primary"}
+          disabled={busy || blocked}
+          onClick={() => setStep("initiate")}
+        >
+          {status === "READY_FOR_AGM" ? "Work out again" : "Prepare distribution"}
+        </Button>
+      ) : null}
+      {approve && status === "READY_FOR_AGM" ? (
+        <Button rounded="full" disabled={busy || blocked} onClick={() => setStep("approve")}>
+          Record AGM approval
+        </Button>
+      ) : null}
+      {manage && status === "AGM_APPROVED" ? (
+        <Button rounded="full" disabled={busy} onClick={() => setStep("post")}>
+          Open payout register
+        </Button>
+      ) : null}
+      {paymentsOpen ? (
+        <Button
+          rounded="full"
+          disabled={busy || Number(data.remainingPayout) !== 0}
+          onClick={() => setStep("finish")}
+        >
+          Close year
+        </Button>
+      ) : null}
+    </>
+  ) : null;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 pb-6">
       <PageHeader
         title="AGM Distribution"
-        subtitle="Return member shares and savings with their approved share of surplus. Retain the welfare kitty for the next year."
+        subtitle="Return members' shares and savings with their part of the year's surplus."
+        action={
+          <>
+            {years.length ? (
+              <div className="w-52">
+                <Select
+                  aria-label="Financial year"
+                  options={years.map((item) => ({
+                    value: item.id,
+                    label: `${item.name} (${formatStatusLabel(item.status).toLowerCase()})`,
+                  }))}
+                  value={year}
+                  onChange={(event) => setYear(event.target.value)}
+                />
+              </div>
+            ) : null}
+            <Button
+              rounded="full"
+              variant="secondary"
+              icon={<TbRefresh className="h-4 w-4" />}
+              disabled={refreshing}
+              onClick={() => void load()}
+            >
+              Refresh
+            </Button>
+          </>
+        }
       />
-      <div className="flex flex-wrap items-center gap-4">
-        <label className="text-sm font-semibold">
-          Financial year{" "}
-          <select
-            aria-label="Financial year"
-            className="ml-2 rounded-lg border p-2"
-            value={year}
-            onChange={(e) => setYear(e.target.value)}
-          >
-            {years.map((y) => (
-              <option key={y.id} value={y.id}>
-                {y.name} · {y.status}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Link
-          className="text-brand-700 underline"
-          to={`${prefix}/ledger/financial-years`}
-        >
-          Plan next financial year
-        </Link>
-        <Link className="text-brand-700 underline" to={`${prefix}/welfare`}>
-          Welfare claims and expenses
-        </Link>
-        <Button variant="secondary" onClick={() => void load()}>
-          Refresh
-        </Button>
-      </div>
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-800">
+
+      {error ? (
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
           {error}
         </p>
-      )}
+      ) : null}
       {!data && !error ? <PageLoading variant="table" stats={4} /> : null}
-      {data && (
+
+      {data ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              label="Member capital"
-              value={money(data.memberCapital)}
-            />
-            <StatCard
-              label="Distributable surplus"
-              value={money(data.surplus)}
-            />
-            <StatCard
-              label="Remaining payouts"
-              value={money(data.remainingPayout)}
-              detail={`Paid: ${money(data.paidAmount)}`}
-            />
-            <StatCard
-              label="Welfare kitty retained"
-              value={money(data.welfareKitty)}
-            />
-          </div>
-          <div className="rounded-xl border bg-white p-5 space-y-3">
-            <p className="font-semibold">
-              {data.financialYear.status === "CLOSED"
-                ? "Year closed"
-                : (status?.replaceAll("_", " ") ??
-                  "Review before approval")}{" "}
-              · AGM:{" "}
-              {data.financialYear.agmDate
-                ? new Date(data.financialYear.agmDate).toLocaleDateString(
-                    "en-KE",
-                  )
-                : "Not set"}
-            </p>
-            <p className="text-sm text-ink-600">
-              Total member payouts: {money(data.totalPayout)}. Available
-              bank/cash: {money(data.availableCash)}. Preparation freezes
-              ordinary collections and lending. Record payments only after the
-              money has been sent.
-            </p>
-            {data.blockers.length > 0 && (
-              <div className="rounded-lg bg-amber-50 p-4">
-                <p className="font-semibold">
-                  Resolve before preparing distribution
-                </p>
-                <ul className="list-disc pl-5 text-sm">
-                  {data.blockers.map((b, i) => (
-                    <li key={i}>{b}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <div className="flex flex-wrap gap-3">
-              {manage &&
-                (!status ||
-                  ["READY_FOR_AGM", "PRECHECK_FAILED"].includes(status)) && (
-                  <Button
-                    disabled={busy || data.blockers.length > 0}
-                    onClick={() => setAction("initiate")}
+          <Panel>
+            <ol className="grid gap-4 md:grid-cols-4" aria-label="Distribution steps">
+              {steps.map((item, index) => {
+                const done = index < activeStep;
+                const active = index === activeStep;
+                return (
+                  <li
+                    key={item.title}
+                    aria-current={active ? "step" : undefined}
+                    className="flex items-start gap-3"
                   >
-                    {status === "READY_FOR_AGM"
-                      ? "Recalculate register"
-                      : "Prepare distribution"}
-                  </Button>
-                )}
-              {approve && status === "READY_FOR_AGM" && (
-                <Button
-                  disabled={busy || data.blockers.length > 0}
-                  onClick={() => setAction("approve")}
-                >
-                  Record AGM approval
-                </Button>
-              )}
-              {manage && status === "AGM_APPROVED" && (
-                <Button disabled={busy} onClick={() => setAction("post")}>
-                  Open payout register
-                </Button>
-              )}
-              {manage &&
-                status === "POSTED" &&
-                data.financialYear.status === "CLOSING" && (
-                  <Button
-                    disabled={busy || data.remainingPayout !== 0}
-                    onClick={() => setAction("finish")}
-                  >
-                    Close year after payouts
-                  </Button>
-                )}
-            </div>
-          </div>
-          {canCompare && <DistributionComparison financialYearId={year} refreshKey={data} />}
-          <DataTable
-            rows={data.members}
-            getRowKey={(m) => m.memberId}
-            columns={[
-              {
-                key: "member",
-                header: "Member",
-                render: (m) => (
-                  <div>
-                    <strong>{m.memberName}</strong>
-                    <p className="text-xs text-ink-500">{m.membershipNumber}</p>
-                  </div>
-                ),
-              },
-              {
-                key: "shares",
-                header: "Shares",
-                render: (m) => money(m.shareBalance),
-              },
-              {
-                key: "savings",
-                header: "Weekly savings",
-                render: (m) => money(m.savingsBalance),
-              },
-              {
-                key: "surplus",
-                header: "Surplus",
-                render: (m) => money(m.allocatedAmount),
-              },
-              {
-                key: "total",
-                header: "Total payout",
-                render: (m) => <strong>{money(m.totalPayout)}</strong>,
-              },
-              {
-                key: "payment",
-                header: "Payment",
-                render: (m) =>
-                  m.paidAt ? (
-                    <div className="text-green-700">
-                      Paid · {new Date(m.paidAt).toLocaleDateString("en-KE")}
-                      <p className="text-xs">{m.paymentReference}</p>
-                    </div>
-                  ) : Number(m.totalPayout) === 0 ? (
-                    "No amount due"
-                  ) : manage &&
-                    status === "POSTED" &&
-                    data.financialYear.status === "CLOSING" ? (
-                    <Button
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => {
-                        setReference("");
-                        setAction(m);
-                      }}
+                    <span
+                      className={clsx(
+                        "grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold",
+                        done
+                          ? "bg-primary-700 text-white"
+                          : active
+                            ? "border-2 border-primary-700 text-primary-700"
+                            : "bg-ink-100 text-ink-600",
+                      )}
                     >
-                      Record disbursement
-                    </Button>
-                  ) : (
-                    "Awaiting approval"
-                  ),
+                      {done ? <TbCheck className="h-4 w-4" strokeWidth={3} aria-label="Done" /> : index + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <span
+                        className={clsx(
+                          "block text-sm",
+                          done || active ? "font-bold text-ink-900" : "font-medium text-ink-600",
+                        )}
+                      >
+                        {item.title}
+                      </span>
+                      <span className="block text-xs text-ink-500">{item.note}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-ink-100 pt-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-600">
+                {yearStatus === "CLOSED" ? <StatusBadge variant="default">Year closed</StatusBadge> : null}
+                <span>
+                  AGM date:{" "}
+                  <span className="font-semibold text-ink-900">
+                    {data.financialYear.agmDate ? day(data.financialYear.agmDate) : "Not set"}
+                  </span>
+                </span>
+                <Link
+                  className="font-semibold text-brand-700 hover:text-brand-600"
+                  to={`${prefix}/ledger/financial-years`}
+                >
+                  Financial years
+                </Link>
+                <Link
+                  className="font-semibold text-brand-700 hover:text-brand-600"
+                  to={`${prefix}/welfare?tab=expenses`}
+                >
+                  Welfare expenses
+                </Link>
+              </div>
+              <div className="flex flex-wrap gap-2.5">{actions}</div>
+            </div>
+          </Panel>
+
+          {blocked ? (
+            <section className="rounded-2xl bg-amber-50 px-4 py-4 sm:px-5">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-amber-900">
+                <TbAlertTriangle className="h-5 w-5 shrink-0" aria-hidden />
+                To settle before the distribution can go ahead
+              </h2>
+              <ul className="mt-2 list-disc space-y-1 pl-11 text-sm text-amber-900">
+                {data.blockers.map((blocker) => (
+                  <li key={blocker}>{blocker}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          <FigureStrip
+            figures={[
+              {
+                label: "Members' shares and savings",
+                value: money(data.memberCapital),
+              },
+              { label: "Surplus to share", value: money(data.surplus) },
+              {
+                label: "Still to pay out",
+                value: money(data.remainingPayout),
+                note: `${money(data.paidAmount)} paid of ${money(data.totalPayout)}`,
+              },
+              {
+                label: "Cash and bank",
+                value: money(data.availableCash),
+                note: `${money(data.welfareKitty)} is welfare kitty and stays`,
               },
             ]}
           />
-        </>
-      )}
-      <Modal
-        open={action !== null}
-        onClose={() => {
-          if (!busy) setAction(null);
-        }}
-        title={
-          typeof action === "object" && action
-            ? `Record payout — ${action.memberName}`
-            : "Confirm AGM step"
-        }
-        footer={
-          <div className="flex justify-end gap-2 p-4">
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => setAction(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              isLoading={busy}
-              disabled={
-                typeof action === "object" && reference.trim().length < 3
-              }
-              onClick={() => void submit()}
-            >
-              Confirm
-            </Button>
-          </div>
-        }
-      >
-        <div className="space-y-4 p-5">
-          {typeof action === "object" && action ? (
-            <>
-              <p>
-                Record the actual payment of{" "}
-                <strong>{money(action.totalPayout)}</strong>. This clears this
-                member’s shares, savings and allocated surplus. The member is
-                emailed and asked to confirm that the cash in the envelope
-                matches this amount.
-              </p>
-              <label className="block">
-                Payment reference
-                <input
-                  aria-label="Payment reference"
-                  className="mt-1 w-full rounded-lg border p-2"
-                  value={reference}
-                  onChange={(e) => setReference(e.target.value)}
-                  maxLength={120}
+
+          <Panel bodyClassName="pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-4 sm:px-5">
+              <h2 className="text-sm font-bold text-ink-900">Payout register</h2>
+              <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto">
+                <SegmentedTabs<PayoutFilter>
+                  aria-label="Show members"
+                  compact
+                  className="sm:w-80"
+                  value={filter}
+                  onChange={setFilter}
+                  tabs={[
+                    { value: "all", label: "All", count: members.length },
+                    { value: "due", label: "To pay", count: dueCount },
+                    { value: "paid", label: "Paid", count: paidCount },
+                  ]}
                 />
-              </label>
-              <label className="block">
-                Payment method
-                <select
-                  aria-label="Payment method"
-                  className="mt-1 w-full rounded-lg border p-2"
-                  value={method}
-                  onChange={(e) => setMethod(e.target.value)}
-                >
-                  <option value="BANK">Bank transfer</option>
-                  <option value="MPESA">M-Pesa</option>
-                  <option value="CASH">Cash</option>
-                  <option value="TRANSFER">Transfer</option>
-                  <option value="OTHER">Other</option>
-                </select>
-              </label>
+                <SearchBar
+                  wrapperClassName="relative w-full sm:w-64"
+                  value={search}
+                  onChange={setSearch}
+                  placeholder="Search member"
+                  aria-label="Search member"
+                />
+              </div>
+            </div>
+            <TotalsTable
+              caption="Member payouts"
+              columns={columns}
+              rows={rows}
+              getRowKey={(row) => row.memberId}
+              totalLabel={rows.length === members.length ? "Total" : "Total shown"}
+              emptyMessage={members.length ? "No members match." : "No members to pay in this year."}
+            />
+          </Panel>
+        </>
+      ) : null}
+
+      <CenteredDialog
+        open={Boolean(step)}
+        title={step ? stepCopy[step].title : ""}
+        description={step ? stepCopy[step].message : null}
+        confirmLabel={step ? stepCopy[step].confirm : "Confirm"}
+        loading={busy}
+        onClose={() => setStep(null)}
+        onConfirm={confirmStep}
+      />
+
+      <CenteredDialog
+        open={Boolean(paying)}
+        title="Record payment"
+        description={
+          paying ? (
+            <>
+              <strong>{money(paying.totalPayout)}</strong> paid to <strong>{paying.memberName}</strong>. The
+              member is emailed to confirm that they received it.
             </>
-          ) : (
-            <p>
-              {action === "initiate"
-                ? "Freeze collections and prepare the exact member payout register after all loans have been settled."
-                : action === "approve"
-                  ? "Confirm that the AGM approved the current closing-capital distribution register. Comparison preview amounts are excluded."
-                  : action === "post"
-                    ? "Close distributable income to surplus and open the register for recording actual payments."
-                    : "Confirm all member payments are complete and the only remaining balance is the welfare kitty. Financial history will remain available."}
-            </p>
-          )}
+          ) : null
+        }
+        confirmLabel="Record payment"
+        confirmDisabled={reference.trim().length < 3}
+        loading={busy}
+        closeOnBackdrop={false}
+        onClose={() => setPaying(null)}
+        onConfirm={() => {
+          if (paying)
+            void run(
+              `/audit-year-end/allocations/${paying.id}/pay`,
+              { paymentReference: reference.trim(), paymentMethod: method },
+              `Payment to ${paying.memberName} recorded`,
+            );
+        }}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Select
+            label="Payment method"
+            aria-label="Payment method"
+            dense={false}
+            options={methodOptions}
+            value={method}
+            onChange={(event) => setMethod(event.target.value)}
+          />
+          <Input
+            label="Payment reference"
+            aria-label="Payment reference"
+            value={reference}
+            onChange={(event) => setReference(event.target.value)}
+            maxLength={120}
+            required
+          />
         </div>
-      </Modal>
+      </CenteredDialog>
     </div>
   );
 }

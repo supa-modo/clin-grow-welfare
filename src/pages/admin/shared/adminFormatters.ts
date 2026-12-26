@@ -1,7 +1,10 @@
 import { api } from '@/services/api';
 
 export function money(value: unknown) {
-  return `KES ${Number(value ?? 0).toLocaleString()}`;
+  const amount = Number(value ?? 0);
+  // Whole amounts stay short; cents always show both digits.
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  return `KES ${amount.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
 export function tone(status?: string): 'neutral' | 'success' | 'warning' | 'danger' {

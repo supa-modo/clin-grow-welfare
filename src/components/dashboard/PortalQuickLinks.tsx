@@ -1,93 +1,97 @@
-import { Link } from 'react-router-dom';
+import type { IconType } from "react-icons";
 import {
-  FiActivity,
-  FiCreditCard,
-  FiFileText,
-  FiShield,
-  FiUsers,
-} from 'react-icons/fi';
-import type { IconType } from 'react-icons';
+  TbCalendarPlus,
+  TbCashBanknote,
+  TbCoins,
+  TbFileAnalytics,
+  TbReceipt,
+  TbUserPlus,
+} from "react-icons/tb";
+import { Link } from "react-router-dom";
 
-export type QuickLinkCard = {
+type QuickAction = {
   label: string;
-  value: string;
-  href: string;
+  note: string;
+  path: string;
   icon: IconType;
+  permission: string;
 };
 
-export const adminQuickLinks: QuickLinkCard[] = [
+const quickActions: QuickAction[] = [
   {
-    label: 'Member registry',
-    value: 'Admissions and lifecycle',
-    href: '/dashboard/members',
-    icon: FiUsers,
+    label: "Add member",
+    note: "Register a new member",
+    path: "/members?new=1",
+    icon: TbUserPlus,
+    permission: "officialsPortal.members.create",
   },
   {
-    label: 'Ledger controls',
-    value: 'Journals and accounts',
-    href: '/dashboard/ledger?tab=journals',
-    icon: FiFileText,
+    label: "Meetings",
+    note: "Schedule or run a meeting",
+    path: "/meetings",
+    icon: TbCalendarPlus,
+    permission: "officialsPortal.meetings.view",
   },
   {
-    label: 'Contribution desk',
-    value: 'Receipts and reversals',
-    href: '/dashboard/contributions',
-    icon: FiCreditCard,
+    label: "Contributions",
+    note: "Record money received",
+    path: "/contributions",
+    icon: TbCoins,
+    permission: "officialsPortal.contributions.view",
   },
   {
-    label: 'Loan portfolio',
-    value: 'Approvals and repayments',
-    href: '/dashboard/loans',
-    icon: FiActivity,
-  },
-];
-
-export const officialQuickLinks: QuickLinkCard[] = [
-  {
-    label: 'Member operations',
-    value: 'Approve, activate, review',
-    href: '/officials/members',
-    icon: FiUsers,
+    label: "Loans",
+    note: "Approve, pay out, collect",
+    path: "/loans",
+    icon: TbCashBanknote,
+    permission: "officialsPortal.loans.view",
   },
   {
-    label: 'Contribution posting',
-    value: 'Single and bulk workflows',
-    href: '/officials/contributions',
-    icon: FiCreditCard,
+    label: "Expenses",
+    note: "Record a welfare cost",
+    path: "/welfare?tab=expenses",
+    icon: TbReceipt,
+    permission: "officialsPortal.welfareClaims.view",
   },
   {
-    label: 'Loan workflows',
-    value: 'Verify, approve, disburse',
-    href: '/officials/loans',
-    icon: FiActivity,
-  },
-  {
-    label: 'Audit trail',
-    value: 'Ledger-ready evidence',
-    href: '/officials/reports',
-    icon: FiShield,
+    label: "Reports",
+    note: "View and download",
+    path: "/reports",
+    icon: TbFileAnalytics,
+    permission: "officialsPortal.reports.view",
   },
 ];
 
-export function PortalQuickLinks({ cards }: { cards: QuickLinkCard[] }) {
+export function PortalQuickLinks({
+  base,
+  can,
+}: {
+  base: string;
+  can: (permission: string) => boolean;
+}) {
+  const actions = quickActions.filter((action) => can(action.permission));
+  if (!actions.length) return null;
   return (
-    <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-      {cards.map((card) => {
-        const Icon = card.icon;
-        return (
-          <Link
-            key={card.href}
-            to={card.href}
-            className="group rounded-2xl border border-ink-100 bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg"
-          >
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-800">
-              <Icon className="h-5 w-5" />
-            </span>
-            <p className="mt-3 text-sm font-extrabold text-ink-950">{card.label}</p>
-            <p className="mt-1 text-xs text-ink-500">{card.value}</p>
-          </Link>
-        );
-      })}
-    </section>
+    <nav aria-label="Quick actions">
+      <h2 className="mb-2.5 text-sm font-bold text-ink-900">Quick actions</h2>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        {actions.map(({ label, note, path, icon: Icon }) => (
+          <li key={label}>
+            <Link
+              to={`${base}${path}`}
+              className="flex h-full items-start gap-3 rounded-2xl border border-ink-200/80 bg-white p-3.5 transition hover:border-primary-600 hover:bg-primary-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+            >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary-100 text-primary-800">
+                <Icon className="h-5 w-5" aria-hidden />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-ink-900">{label}</span>
+                <span className="block text-xs text-ink-500">{note}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

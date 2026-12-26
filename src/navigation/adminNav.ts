@@ -97,7 +97,7 @@ export const adminNavItems: NavItemDef[] = [
   },
   {
     path: "/dashboard/welfare",
-    label: "Welfare Claims",
+    label: "Welfare Claims & expenses",
     icon: TbHeartHandshake,
     permission: "officialsPortal.welfareClaims.view",
     group: "Money",
@@ -225,7 +225,7 @@ export const officialsNavItems: NavItemDef[] = [
   },
   {
     path: "/officials/welfare",
-    label: "Welfare Claims",
+    label: "Welfare Claims & expenses",
     icon: TbHeartHandshake,
     permission: "officialsPortal.welfareClaims.view",
     group: "Money",

@@ -1,26 +1,32 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  FiCheckCircle,
-  FiDownload,
-  FiEdit3,
-  FiFileText,
-  FiPlus,
-  FiShield,
-} from "react-icons/fi";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
+import {
+  TbArrowBackUp,
+  TbCheck,
+  TbFileText,
+  TbPaperclip,
+  TbPencil,
+  TbPlus,
+} from "react-icons/tb";
+import {
+  apiErrorMessage,
+  formatDate,
+  openDependantDocument,
+} from "@/components/members/memberUi";
 import { Button } from "@/components/ui/Button";
+import { CenteredDialog } from "@/components/ui/CenteredDialog";
 import DateInput from "@/components/ui/DateInput";
 import { EmptyState } from "@/components/ui/Feedback";
-import { CardListSkeleton } from "@/components/ui/Skeleton";
-import { FileUpload } from "@/components/ui/FileUpload";
 import Input from "@/components/ui/Input";
-import { api } from "@/services/api";
+import { MultiFileUpload } from "@/components/ui/MultiFileUpload";
+import { ReasonDialog } from "@/components/ui/ReasonDialog";
+import { CardListSkeleton } from "@/components/ui/Skeleton";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { memberApi, memberPortalApi } from "@/services/memberApi";
 import { useUiStore } from "@/store/uiStore";
-import type {
-  MemberDependant,
-  MemberDependantFormValues,
-} from "@/types/member";
+import type { MemberDependant, MemberDependantFormValues } from "@/types/member";
+
+const ACCEPTED_DOCUMENTS = ".pdf,.jpg,.jpeg,.png,.webp";
 
 type DependantsPanelProps = {
   memberId?: string;
@@ -39,29 +45,6 @@ const emptyForm: MemberDependantFormValues = {
   notes: "",
 };
 
-function formatDate(value?: string | null) {
-  if (!value) return "—";
-  return new Date(value).toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
-function apiErrorMessage(error: unknown) {
-  if (typeof error === "object" && error && "response" in error) {
-    const response = (
-      error as { response?: { data?: { message?: string; error?: string } } }
-    ).response;
-    return (
-      response?.data?.message ??
-      response?.data?.error ??
-      "Dependant action failed"
-    );
-  }
-  return "Dependant action failed";
-}
-
 function toForm(dependant: MemberDependant): MemberDependantFormValues {
   return {
     fullName: dependant.fullName,
@@ -71,27 +54,6 @@ function toForm(dependant: MemberDependant): MemberDependantFormValues {
     phone: dependant.phone ?? "",
     notes: dependant.notes ?? "",
   };
-}
-
-function DocumentLink({
-  fileName,
-  onClick,
-}: {
-  fileName: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full min-w-0 items-center gap-2 rounded-lg bg-white px-3 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-primary-50"
-      title={fileName}
-    >
-      <FiFileText className="h-4 w-4 shrink-0 text-primary-700" />
-      <span className="min-w-0 flex-1 wrap-break-word">{fileName}</span>
-      <FiDownload className="h-4 w-4 shrink-0 text-slate-500" />
-    </button>
-  );
 }
 
 export function DependantsPanel({
@@ -104,32 +66,36 @@ export function DependantsPanel({
   const [dependants, setDependants] = useState<MemberDependant[]>([]);
   const [form, setForm] = useState<MemberDependantFormValues>(emptyForm);
   const [editing, setEditing] = useState<MemberDependant | null>(null);
-  const [open, setOpen] = useState(false);
+  const [returning, setReturning] = useState<MemberDependant | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [uploadFor, setUploadFor] = useState<string | null>(null);
+  const [uploadingFile, setUploadingFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
 
-  const canUseAdminApi = scope === "admin" && Boolean(memberId);
-  const title = scope === "admin" ? "Dependants" : "Dependants";
+  const adminMemberId = scope === "admin" ? memberId : undefined;
 
-  const load = async () => {
-    setLoading(true);
+  const load = useCallback(async () => {
     setError("");
     try {
-      const rows = canUseAdminApi
-        ? await memberApi.dependants(memberId!)
-        : await memberPortalApi.dependants();
-      setDependants(rows);
+      setDependants(
+        adminMemberId
+          ? await memberApi.dependants(adminMemberId)
+          : await memberPortalApi.dependants(),
+      );
     } catch (err) {
-      setError(apiErrorMessage(err));
+      setError(apiErrorMessage(err, "Dependants could not be loaded."));
     } finally {
       setLoading(false);
     }
-  };
+  }, [adminMemberId]);
 
   useEffect(() => {
+    setLoading(true);
     void load();
-  }, [memberId, scope]);
+  }, [load]);
 
   const isValid = useMemo(
     () =>
@@ -137,336 +103,376 @@ export function DependantsPanel({
     [form],
   );
 
-  const resetForm = () => {
-    setForm(emptyForm);
-    setEditing(null);
-    setOpen(false);
+  const run = async (key: string, action: () => Promise<unknown>) => {
+    setBusy(key);
+    setError("");
+    try {
+      await action();
+      await load();
+      return true;
+    } catch (err) {
+      setError(apiErrorMessage(err));
+      return false;
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const openForm = (dependant: MemberDependant | null) => {
+    setEditing(dependant);
+    setForm(dependant ? toForm(dependant) : emptyForm);
+    setFormError("");
+    setFormOpen(true);
   };
 
   const save = async () => {
     if (!isValid) return;
     setBusy("save");
-    setError("");
+    setFormError("");
     try {
       if (editing) {
-        await (canUseAdminApi
-          ? memberApi.updateDependant(memberId!, editing.id, form)
+        await (adminMemberId
+          ? memberApi.updateDependant(adminMemberId, editing.id, form)
           : memberPortalApi.updateDependant(editing.id, form));
       } else {
-        await (canUseAdminApi
-          ? memberApi.createDependant(memberId!, form)
+        await (adminMemberId
+          ? memberApi.createDependant(adminMemberId, form)
           : memberPortalApi.createDependant(form));
       }
-      resetForm();
+      setFormOpen(false);
+      toastSuccess(
+        editing ? "Dependant updated" : "Dependant added",
+        "An official will check the details and documents.",
+      );
       await load();
-      if (scope === "member") {
-        toastSuccess(
-          editing ? "Dependant updated" : "Dependant added",
-          "Your submission is pending official verification of details and documents.",
-        );
-      }
     } catch (err) {
-      setError(apiErrorMessage(err));
+      setFormError(apiErrorMessage(err));
     } finally {
       setBusy("");
     }
   };
 
-  const upload = async (dependant: MemberDependant, files: FileList) => {
+  const upload = async (dependant: MemberDependant, files: File[]) => {
     const file = files[0];
     if (!file) return;
-    setBusy(`upload:${dependant.id}`);
+    setUploadingFile(file);
+    const done = await run(`upload:${dependant.id}`, () =>
+      adminMemberId
+        ? memberApi.uploadDependantDocument(adminMemberId, dependant.id, file)
+        : memberPortalApi.uploadDependantDocument(dependant.id, file),
+    );
+    setUploadingFile(null);
+    if (done) {
+      setUploadFor(null);
+      toastSuccess("Document added", file.name);
+    }
+  };
+
+  const openDocument = async (dependant: MemberDependant, documentId: string) => {
     setError("");
     try {
-      await (canUseAdminApi
-        ? memberApi.uploadDependantDocument(memberId!, dependant.id, file)
-        : memberPortalApi.uploadDependantDocument(dependant.id, file));
-      await load();
-      if (scope === "member") {
-        toastSuccess(
-          "Document uploaded",
-          "Officials will re-review this dependant before verification.",
-        );
-      }
-    } catch (err) {
-      setError(apiErrorMessage(err));
-    } finally {
-      setBusy("");
+      await openDependantDocument(
+        adminMemberId
+          ? memberApi.dependantDocumentUrl(adminMemberId, dependant.id, documentId)
+          : memberPortalApi.dependantDocumentUrl(dependant.id, documentId),
+      );
+    } catch {
+      setError("The document could not be opened.");
     }
   };
 
   const verify = async (dependant: MemberDependant) => {
-    if (!canUseAdminApi) return;
-    setBusy(`verify:${dependant.id}`);
-    setError("");
-    try {
-      await memberApi.verifyDependant(memberId!, dependant.id);
-      await load();
-    } catch (err) {
-      setError(apiErrorMessage(err));
-    } finally {
-      setBusy("");
-    }
+    if (!adminMemberId) return;
+    if (
+      await run(`verify:${dependant.id}`, () =>
+        memberApi.verifyDependant(adminMemberId, dependant.id),
+      )
+    )
+      toastSuccess("Dependant verified", dependant.fullName);
   };
 
-  const download = async (
-    dependant: MemberDependant,
-    documentId: string,
-    fileName: string,
-  ) => {
-    const endpoint = canUseAdminApi
-      ? memberApi.dependantDocumentUrl(memberId!, dependant.id, documentId)
-      : memberPortalApi.dependantDocumentUrl(dependant.id, documentId);
-    const response = await api.get(endpoint, { responseType: "blob" });
-    const url = URL.createObjectURL(response.data);
-    const link = window.document.createElement("a");
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
+  const sendBack = async (reason: string) => {
+    if (!adminMemberId || !returning) return;
+    const name = returning.fullName;
+    const done = await run(`return:${returning.id}`, () =>
+      memberApi.returnDependant(adminMemberId, returning.id, reason),
+    );
+    setReturning(null);
+    if (done) toastSuccess("Returned to the member", name);
   };
+
+  const setField = (key: keyof MemberDependantFormValues, value: string) =>
+    setForm((current) => ({ ...current, [key]: value }));
 
   return (
     <section
       className={clsx(
-        embedded
-          ? "overflow-hidden"
-          : "overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm",
+        !embedded && "rounded-2xl border border-ink-200/80 bg-white p-4 sm:px-5",
       )}
     >
-      <div
-        className={clsx(
-          "flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between",
-          embedded
-            ? "border-b border-slate-100 bg-slate-50/80 py-3.5"
-            : "border-b border-slate-100 bg-slate-50/80 py-4",
-        )}
-      >
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="min-w-0 flex gap-3">
-            <h2 className="text-sm font-extrabold text-gray-700">{title}</h2>
-            <div className="h-4 w-px bg-slate-400" />
-            <p className="text-xs md:text-sm text-slate-500">
-              Capture dependant details and attach proof documents.
-            </p>
-          </div>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-sm font-bold text-ink-900">Dependants</h3>
         <Button
           type="button"
           size="sm"
-          className="w-full shrink-0 sm:w-auto text-[0.75rem] md:text-xs"
-          icon={<FiPlus />}
-          onClick={() => {
-            setForm(emptyForm);
-            setEditing(null);
-            setOpen((value) => !value);
-          }}
+          rounded="full"
+          variant="secondary"
+          icon={<TbPlus className="h-4 w-4" />}
+          onClick={() => openForm(null)}
         >
           Add dependant
         </Button>
       </div>
 
-      <div className="">
-        {error ? (
-          <div className="mb-4 rounded-[1.2rem] border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-            {error}
-          </div>
-        ) : null}
+      {error ? (
+        <p
+          role="alert"
+          className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+        >
+          {error}
+        </p>
+      ) : null}
 
-        {open ? (
-          <div className="mb-4 rounded-[1.2rem] border border-slate-200 bg-slate-50 p-4">
-            <div className="grid gap-3 md:grid-cols-2">
-              <Input
-                label="Full name"
-                value={form.fullName}
-                onChange={(event) =>
-                  setForm({ ...form, fullName: event.target.value })
-                }
-                required
-              />
-              <Input
-                label="Relationship"
-                value={form.relationship}
-                onChange={(event) =>
-                  setForm({ ...form, relationship: event.target.value })
-                }
-                required
-              />
-              <DateInput
-                label="Date of birth"
-                value={form.dateOfBirth}
-                onChange={(event) =>
-                  setForm({ ...form, dateOfBirth: event.target.value })
-                }
-              />
-              <Input
-                label="ID / birth certificate number"
-                value={form.idNumber}
-                onChange={(event) =>
-                  setForm({ ...form, idNumber: event.target.value })
-                }
-              />
-              <Input
-                label="Phone"
-                value={form.phone}
-                onChange={(event) =>
-                  setForm({ ...form, phone: event.target.value })
-                }
-              />
-              <Input
-                label="Notes"
-                value={form.notes}
-                onChange={(event) =>
-                  setForm({ ...form, notes: event.target.value })
-                }
-              />
-            </div>
-            <div className="mt-4 flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="secondary" onClick={resetForm}>
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                onClick={() => void save()}
-                disabled={!isValid || busy === "save"}
-                isLoading={busy === "save"}
-                loadingText="Saving..."
-              >
-                {editing ? "Update dependant" : "Save dependant"}
-              </Button>
-            </div>
-          </div>
-        ) : null}
-
+      <div className="mt-3">
         {loading ? (
           <CardListSkeleton count={2} />
         ) : dependants.length ? (
-          <div className="grid gap-4">
-            {dependants.map((dependant) => (
-              <div
-                key={dependant.id}
-                className="overflow-hidden rounded-[1.2rem] border border-slate-200 bg-white"
-              >
-                <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3
-                        className="min-w-0 wrap-break-word text-sm font-extrabold text-slate-950"
-                        title={dependant.fullName}
-                      >
-                        {dependant.fullName}
-                      </h3>
+          <ul className="divide-y divide-ink-100">
+            {dependants.map((dependant) => {
+              const documents = dependant.documents ?? [];
+              const returned = Boolean(dependant.returnedAt) && !dependant.verifiedAt;
+              const uploading = busy === `upload:${dependant.id}`;
+              return (
+                <li key={dependant.id} className="py-4 first:pt-1 last:pb-0">
+                  <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="break-words text-sm font-semibold text-ink-900">
+                          {dependant.fullName}
+                        </h4>
+                        <StatusBadge
+                          variant={
+                            dependant.verifiedAt
+                              ? "success"
+                              : returned
+                                ? "danger"
+                                : "warning"
+                          }
+                        >
+                          {dependant.verifiedAt
+                            ? "Verified"
+                            : returned
+                              ? "Changes needed"
+                              : "Awaiting check"}
+                        </StatusBadge>
+                      </div>
+                      <p className="mt-1 text-xs text-ink-500">
+                        {[
+                          dependant.relationship,
+                          dependant.dateOfBirth
+                            ? `Born ${formatDate(dependant.dateOfBirth)}`
+                            : null,
+                          dependant.idNumber ? `ID ${dependant.idNumber}` : null,
+                          dependant.phone,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                      {dependant.notes ? (
+                        <p className="mt-1.5 break-words text-sm text-ink-600">
+                          {dependant.notes}
+                        </p>
+                      ) : null}
                       {dependant.verifiedAt ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
-                          <FiCheckCircle className="h-3.5 w-3.5" /> Verified
-                        </span>
-                      ) : (
-                        <span className="shrink-0 rounded-lg border border-amber-600/80 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700">
-                          Pending verification
-                        </span>
-                      )}
+                        <p className="mt-1 text-xs text-ink-500">
+                          Verified {formatDate(dependant.verifiedAt)} by{" "}
+                          {dependant.verifiedByName ??
+                            dependant.verifiedByUser?.name ??
+                            "an official"}
+                        </p>
+                      ) : null}
                     </div>
-                    <p className="mt-1 text-sm text-slate-500">
-                      {dependant.relationship}
-                    </p>
-                    {dependant.verifiedAt ? (
-                      <p className="mt-1 text-xs font-semibold text-emerald-700">
-                        Verified by {dependant.verifiedByName ?? dependant.verifiedByUser?.name ?? "official"} on {formatDate(dependant.verifiedAt)}
-                      </p>
-                    ) : null}
-                    <div className="mt-3 grid gap-2 text-xs text-slate-600 grid-cols-2 lg:grid-cols-3">
-                      <span className="min-w-0 wrap-break-word">
-                        DOB: {formatDate(dependant.dateOfBirth)}
-                      </span>
-                      <span className="min-w-0 wrap-break-word">
-                        ID: {dependant.idNumber || "—"}
-                      </span>
-                      <span className="min-w-0 wrap-break-word sm:col-span-2 lg:col-span-1">
-                        Phone: {dependant.phone || "—"}
-                      </span>
-                    </div>
-                    {dependant.notes ? (
-                      <p className="mt-2 wrap-break-word text-sm text-slate-500">
-                        {dependant.notes}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="xs"
-                      className="w-full py-[0.4rem] lg:py-1.5 text-[0.8125rem] lg:text-xs"
-                      icon={<FiEdit3 className="h-4 w-4" />}
-                      onClick={() => {
-                        setEditing(dependant);
-                        setForm(toForm(dependant));
-                        setOpen(true);
-                      }}
-                    >
-                      Update Details
-                    </Button>
-                    {canVerify ? (
+                    <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
                         size="sm"
-                        icon={<FiCheckCircle />}
-                        disabled={
-                          Boolean(dependant.verifiedAt) ||
-                          !dependant.documents?.length ||
-                          busy === `verify:${dependant.id}`
-                        }
-                        onClick={() => void verify(dependant)}
+                        rounded="full"
+                        variant="secondary"
+                        icon={<TbPencil className="h-4 w-4" />}
+                        onClick={() => openForm(dependant)}
                       >
-                        Mark verified
+                        Edit
                       </Button>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="grid gap-3 p-4 lg:grid-cols-2">
-                  <FileUpload
-                    accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*"
-                    disabled={busy === `upload:${dependant.id}`}
-                    onFiles={(files) => void upload(dependant, files)}
-                  />
-                  <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                    <p className="text-[0.8125rem] font-semibold lg:text-[0.875rem] text-slate-500">
-                      Proof documents
-                    </p>
-                    <div className="mt-2 space-y-2">
-                      {dependant.documents?.length ? (
-                        dependant.documents.map((document) => (
-                          <DocumentLink
-                            key={document.id}
-                            fileName={document.fileName}
-                            onClick={() =>
-                              void download(
-                                dependant,
-                                document.id,
-                                document.fileName,
-                              )
-                            }
-                          />
-                        ))
-                      ) : (
-                        <p className="rounded-lg bg-white px-3 py-4 text-center text-sm text-slate-500">
-                          No proof uploaded yet.
-                        </p>
-                      )}
+                      {canVerify && adminMemberId && !dependant.verifiedAt ? (
+                        <>
+                          {!returned ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              rounded="full"
+                              variant="secondary"
+                              icon={<TbArrowBackUp className="h-4 w-4" />}
+                              disabled={Boolean(busy)}
+                              onClick={() => setReturning(dependant)}
+                            >
+                              Return
+                            </Button>
+                          ) : null}
+                          <Button
+                            type="button"
+                            size="sm"
+                            rounded="full"
+                            icon={<TbCheck className="h-4 w-4" />}
+                            isLoading={busy === `verify:${dependant.id}`}
+                            disabled={Boolean(busy) || !documents.length}
+                            title={documents.length ? undefined : "Add a document first"}
+                            onClick={() => void verify(dependant)}
+                          >
+                            Verify
+                          </Button>
+                        </>
+                      ) : null}
                     </div>
                   </div>
-                </div>
-              </div>
-            ))}
-          </div>
+
+                  {returned ? (
+                    <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                      <span className="font-semibold">
+                        Returned {formatDate(dependant.returnedAt)}:
+                      </span>{" "}
+                      {dependant.returnReason}
+                    </p>
+                  ) : null}
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {documents.map((document) => (
+                      <button
+                        key={document.id}
+                        type="button"
+                        onClick={() => void openDocument(dependant, document.id)}
+                        className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-ink-100 px-3 py-1.5 text-xs font-medium text-ink-800 transition hover:bg-ink-200"
+                      >
+                        <TbFileText className="h-4 w-4 shrink-0 text-primary-700" />
+                        <span className="truncate">{document.fileName}</span>
+                      </button>
+                    ))}
+                    {uploadFor !== dependant.id ? (
+                      <button
+                        type="button"
+                        onClick={() => setUploadFor(dependant.id)}
+                        className="inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-xs font-semibold text-brand-700 transition hover:text-brand-600"
+                      >
+                        <TbPaperclip className="h-4 w-4" />
+                        {documents.length ? "Add another document" : "Add a document"}
+                      </button>
+                    ) : null}
+                  </div>
+                  {uploadFor === dependant.id ? (
+                    <MultiFileUpload
+                      className="mt-3"
+                      compact
+                      multiple={false}
+                      accept={ACCEPTED_DOCUMENTS}
+                      acceptedTypesLabel="Birth certificate, ID or passport. PDF, JPG, PNG or WebP."
+                      items={
+                        uploading && uploadingFile
+                          ? [
+                              {
+                                id: "current",
+                                name: uploadingFile.name,
+                                size: uploadingFile.size,
+                                status: "uploading",
+                              },
+                            ]
+                          : []
+                      }
+                      disabled={Boolean(busy)}
+                      onSelect={(files) => void upload(dependant, files)}
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <EmptyState
-            title="No dependants captured"
-            message="Add dependant details and upload proof documents for official verification."
+            title="No dependants"
+            message="Add a dependant and attach their birth certificate or ID."
           />
         )}
       </div>
+
+      <CenteredDialog
+        open={formOpen}
+        title={editing ? "Edit dependant" : "Add dependant"}
+        confirmLabel="Save"
+        confirmDisabled={!isValid}
+        loading={busy === "save"}
+        loadingText="Saving..."
+        closeOnBackdrop={false}
+        onClose={() => setFormOpen(false)}
+        onConfirm={() => void save()}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Full name"
+            value={form.fullName}
+            onChange={(event) => setField("fullName", event.target.value)}
+            required
+          />
+          <Input
+            label="Relationship"
+            value={form.relationship}
+            onChange={(event) => setField("relationship", event.target.value)}
+            required
+          />
+          <DateInput
+            label="Date of birth"
+            value={form.dateOfBirth}
+            onChange={(event) => setField("dateOfBirth", event.target.value)}
+          />
+          <Input
+            label="ID or birth certificate number"
+            value={form.idNumber}
+            onChange={(event) => setField("idNumber", event.target.value)}
+          />
+          <Input
+            label="Phone number"
+            type="tel"
+            value={form.phone}
+            onChange={(event) => setField("phone", event.target.value)}
+          />
+          <Input
+            label="Notes"
+            value={form.notes}
+            onChange={(event) => setField("notes", event.target.value)}
+          />
+        </div>
+        {formError ? (
+          <p role="alert" className="text-sm font-medium text-red-700">
+            {formError}
+          </p>
+        ) : null}
+      </CenteredDialog>
+
+      <ReasonDialog
+        open={Boolean(returning)}
+        title="Return for changes"
+        description={
+          returning ? (
+            <>
+              The member is told what to correct for{" "}
+              <strong>{returning.fullName}</strong>.
+            </>
+          ) : null
+        }
+        label="What needs to change"
+        placeholder="For example, the birth certificate is not readable"
+        confirmLabel="Return"
+        loading={busy.startsWith("return:")}
+        onClose={() => setReturning(null)}
+        onConfirm={(reason) => void sendBack(reason)}
+      />
     </section>
   );
 }

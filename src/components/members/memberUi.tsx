@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { api } from "@/services/api";
 import type { MembershipStatus } from "@/types/member";
 
 export function formatDate(value?: string | null) {
@@ -15,7 +15,10 @@ export function money(value: number) {
 }
 
 export function statusLabel(status: MembershipStatus) {
-  return status.replace("_", " ");
+  return status
+    .toLowerCase()
+    .replace(/_/g, " ")
+    .replace(/^\w/, (letter) => letter.toUpperCase());
 }
 
 export const membershipStatusBadgeTone: Record<
@@ -31,21 +34,27 @@ export const membershipStatusBadgeTone: Record<
   DECEASED: "neutral",
 };
 
-export function DetailField({
-  label,
-  value,
-}: {
-  label: string;
-  value?: ReactNode;
-}) {
-  return (
-    <div className="rounded-lg border border-gray-200 bg-white px-3 py-2.5">
-      <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-        {label}
-      </p>
-      <div className="mt-1 text-sm font-semibold text-gray-800">
-        {value || "-"}
-      </div>
-    </div>
-  );
+/** The server's own message for a failed request, or a general one. */
+export function apiErrorMessage(error: unknown, fallback = "The action could not be completed.") {
+  if (typeof error === "object" && error && "response" in error) {
+    const data = (error as { response?: { data?: { message?: string; error?: string } } }).response?.data;
+    return data?.message ?? data?.error ?? fallback;
+  }
+  return fallback;
+}
+
+/** Opens a dependant's document in a new tab. */
+export async function openDependantDocument(endpoint: string) {
+  // The tab opens before the request so that the browser does not block it.
+  const tab = window.open("", "_blank");
+  try {
+    const response = await api.get<Blob>(endpoint, { responseType: "blob" });
+    const url = URL.createObjectURL(response.data);
+    if (tab) tab.location.href = url;
+    else window.location.assign(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
 }

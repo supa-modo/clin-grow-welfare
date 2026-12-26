@@ -38,9 +38,11 @@ export type FundBalanceRow = {
 export type LoanAgingRow = {
   loanNumber: string;
   member: string;
+  membershipNumber?: string;
+  dueDate?: string | null;
+  daysOverdue?: number;
   principalBalance: number;
   outstandingBalance: number;
-  daysSinceDisbursement: number;
   agingBucket: string;
   status: string;
 };

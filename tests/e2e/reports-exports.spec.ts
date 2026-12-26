@@ -10,7 +10,7 @@ test('reports center loads and PDF/CSV exports enforce RBAC', async ({ page, req
 
   await uiLogin(page, 'admin');
   await page.goto('/dashboard/reports');
-  await page.getByText(/Reports and Audit Readiness/i).waitFor();
+  await page.getByRole('tab', { name: 'Downloads' }).waitFor();
 
   for (const key of ['meeting-close', 'contributions', 'fines', 'loan-applications', 'welfare-claims', 'trial-balance']) {
     await exportReport(request, admin, key, 'pdf');
