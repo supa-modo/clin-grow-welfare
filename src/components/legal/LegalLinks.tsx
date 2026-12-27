@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 const linkClass =
   "font-semibold text-primary-700 underline underline-offset-4 hover:text-primary-600";
 
-/** The pair of links shown wherever people sign in, apply or use the portal. */
+/** The legal link shown wherever people sign in, apply or use the portal. */
 export function LegalLinks({ className = "" }: { className?: string }) {
   return (
     <nav
@@ -12,9 +12,6 @@ export function LegalLinks({ className = "" }: { className?: string }) {
     >
       <Link to="/privacy" className={linkClass}>
         Privacy Policy
-      </Link>
-      <Link to="/terms" className={linkClass}>
-        Terms and Conditions
       </Link>
     </nav>
   );

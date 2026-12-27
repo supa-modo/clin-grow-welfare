@@ -137,7 +137,6 @@ function Block({ block }: { block: LegalBlock }) {
 
 export function LegalPage({ page }: { page: LegalPageName }) {
   const { title, intro, sections } = legalDocuments[page];
-  const other: LegalPageName = page === "privacy" ? "terms" : "privacy";
   const effective = legalEffectiveLine();
   const { hash } = useLocation();
 
@@ -237,9 +236,11 @@ export function LegalPage({ page }: { page: LegalPageName }) {
       <footer className="border-t border-ink-200">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 text-[0.875rem] text-ink-600 sm:px-6">
           <p>© {new Date().getFullYear()} Clin-Grow Welfare Group</p>
-          <Link to={`/${other}`} className="font-semibold text-primary-700 underline underline-offset-4">
-            {legalDocuments[other].title}
-          </Link>
+          {page === "terms" ? (
+            <Link to="/privacy" className="font-semibold text-primary-700 underline underline-offset-4">
+              {legalDocuments.privacy.title}
+            </Link>
+          ) : null}
         </div>
       </footer>
     </div>

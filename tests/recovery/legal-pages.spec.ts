@@ -44,12 +44,12 @@ for (const { path, title } of pages) {
   });
 }
 
-test('sign-in and application pages link to both', async ({ page }) => {
+test('sign-in and application pages link to the privacy policy', async ({ page }) => {
   for (const path of ['/login', '/register']) {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     const legal = page.getByRole('navigation', { name: 'Legal' });
     await expect(legal.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
-    await expect(legal.getByRole('link', { name: 'Terms and Conditions' })).toHaveAttribute('href', '/terms');
+    await expect(legal.getByRole('link', { name: 'Terms and Conditions' })).toHaveCount(0);
   }
 });
 

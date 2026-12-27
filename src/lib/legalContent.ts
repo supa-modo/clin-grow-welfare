@@ -79,7 +79,7 @@ export const legalDocuments: Record<LegalPageName, LegalDocument> = {
     title: "Privacy Policy",
     intro: [
       "This policy explains what personal information Clin-Grow Welfare Group collects, why we need it, who can see it and what you can ask us to do with it. It covers the web portal, the Clin-Grow mobile app and the group's membership, meeting and financial records.",
-      "It applies to members, applicants, officials, and the beneficiaries and dependants whose details members give us. Our [Terms and Conditions](/terms) cover the use of the portal and app.",
+      "It applies to members, applicants, officials, and the beneficiaries and dependants whose details members give us.",
     ],
     sections: [
       {

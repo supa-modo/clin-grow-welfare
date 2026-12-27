@@ -16,7 +16,7 @@ test('the home page opens without signing in and leads to sign in, application a
   await expect(page.getByRole('heading', { name: 'Download the mobile app' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Download for Android' })).toHaveAttribute('href', /\/public\/app\/android$/);
   await expect(page.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
-  await expect(page.getByRole('link', { name: 'Terms and Conditions' })).toHaveAttribute('href', '/terms');
+  await expect(page.getByRole('link', { name: 'Terms and Conditions' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Apply for membership' }).click();
   await expect(page).toHaveURL(/\/register$/);
   await page.goBack();
