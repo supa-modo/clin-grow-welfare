@@ -499,7 +499,7 @@ export const legalDocuments: Record<LegalPageName, LegalDocument> = {
               "Your account is for you alone. Keep your password private, and change the temporary password we send you as soon as you sign in.",
               "Keep your phone number and email up to date so that notices reach you.",
               "You can sign in with Google only if the group has turned it on and your Google email matches the one on your account.",
-              "For safety, sessions end after 7 days on the portal and 30 days in the app. Several wrong passwords in a row lock the account for a time.",
+              "For safety, sessions on the portal and in the app end after a set number of days, and you then sign in again. Several wrong passwords in a row lock the account for a time.",
               "Tell an official straight away if you lose your phone or think someone else has used your account.",
               "You are responsible for what you do through your account. You are not responsible for use you did not allow, unless you shared your sign-in details or failed to report a problem you knew about.",
             ],
