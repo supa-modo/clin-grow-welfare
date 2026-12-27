@@ -10,6 +10,7 @@ import {
   TbCoin,
   TbFileInvoice,
   TbHeartbeat,
+  TbLogin2,
   TbPercentage,
   TbSettings,
   TbUsers,
@@ -25,6 +26,7 @@ import Input from "@/components/ui/Input";
 import DateInput from "@/components/ui/DateInput";
 import ToggleSwitch from "@/components/ui/ToggleSwitch";
 import { SettingsPageSkeleton } from "@/components/ui/Skeleton";
+import { SessionLengthPanel } from "@/pages/admin/settings/SessionLengthPanel";
 import { SettingRow, SettingsPanel } from "@/pages/admin/settings/SettingsPanel";
 import { useUiStore } from "@/store/uiStore";
 import { useAuthStore } from "@/store/auth";
@@ -76,6 +78,7 @@ type SectionId =
   | "loans"
   | "vouchers"
   | "communications"
+  | "sign-in"
   | "maintenance";
 
 const sections: Array<{
@@ -147,6 +150,12 @@ const sections: Array<{
     description: "Email and member visibility",
     icon: <FiBell className="h-5 w-5" />,
     fields: ["emailNotificationsEnabled"],
+  },
+  {
+    id: "sign-in",
+    label: "Sign-in",
+    description: "How long people stay signed in",
+    icon: <TbLogin2 className="h-5 w-5" />,
   },
   {
     id: "maintenance",
@@ -684,6 +693,11 @@ export function SystemSettingsPage() {
                 </SettingsPanel>
               </>
             ) : null}
+
+            {/* Stays mounted, so an unsaved length survives a look at another section. */}
+            <div hidden={section.id !== "sign-in"}>
+              <SessionLengthPanel canEdit={canEdit} />
+            </div>
 
             {section.id === "maintenance" ? (
               <>
