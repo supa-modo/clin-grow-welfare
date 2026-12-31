@@ -1,12 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FiSave } from "react-icons/fi";
+import { FaSave } from "react-icons/fa";
 import { Button } from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
 import { NotificationModal } from "@/components/ui/NotificationModal";
-import { SettingRow, SettingsPanel } from "@/pages/admin/settings/SettingsPanel";
 import { api } from "@/services/api";
 import { useUiStore } from "@/store/uiStore";
+import { NumberControl } from "./SettingsFields";
+import { SettingRow, SettingsPanel } from "./SettingsPanel";
 
 type SessionLengths = { portalDays: number; appDays: number };
 type Field = keyof SessionLengths;
@@ -37,7 +37,13 @@ function saveError(error: unknown) {
 }
 
 /** Saved on its own, because the other settings belong to a financial year and freeze while it closes. */
-export function SessionLengthPanel({ canEdit }: { canEdit: boolean }) {
+export function SessionLengthPanel({
+  canEdit,
+  onDirtyChange,
+}: {
+  canEdit: boolean;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
   const queryClient = useQueryClient();
   const toastSuccess = useUiStore((s) => s.toastSuccess);
   const toastError = useUiStore((s) => s.toastError);
@@ -53,6 +59,7 @@ export function SessionLengthPanel({ canEdit }: { canEdit: boolean }) {
   const valueOf = (field: Field) => draft[field] ?? (saved.data ? String(saved.data[field]) : "");
   const changed = (field: Field) => Boolean(saved.data) && valueOf(field) !== String(saved.data?.[field]);
   const dirty = ROWS.some(({ field }) => changed(field));
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   const invalid = ROWS.some(({ field }) => rangeError(valueOf(field)));
   const shorter = ROWS.filter(({ field }) => saved.data && Number(valueOf(field)) < saved.data[field]);
 
@@ -78,10 +85,10 @@ export function SessionLengthPanel({ canEdit }: { canEdit: boolean }) {
     <>
       <SettingsPanel
         title="How long a sign-in lasts"
-        description="Counted from the moment someone signs in. When it ends, they sign in again. A shorter length also applies to people who are already signed in. A longer one starts with their next sign-in."
+        description="Counted from the moment someone signs in. A shorter length also applies to people already signed in. A longer one starts with their next sign-in."
       >
         {saved.isError ? (
-          <p role="alert" className="px-5 py-4 text-xs font-semibold text-red-700 lg:text-[0.875rem]">
+          <p role="alert" className="px-5 py-4 text-xs font-semibold text-red-600 lg:text-[0.8rem]">
             The session lengths could not be loaded.{" "}
             <button type="button" className="underline" onClick={() => void saved.refetch()}>
               Try again
@@ -96,23 +103,16 @@ export function SessionLengthPanel({ canEdit }: { canEdit: boolean }) {
               changed={changed(field)}
               error={saved.data ? rangeError(valueOf(field)) : null}
             >
-              <span className="flex items-center gap-2 whitespace-nowrap text-xs text-ink-500 lg:text-[0.875rem]">
-                <Input
-                  aria-label={`${title} session length in days`}
-                  type="number"
-                  min={MIN_DAYS}
-                  max={MAX_DAYS}
-                  step={1}
-                  className="!w-28 text-right"
-                  value={valueOf(field)}
-                  disabled={!canEdit || !saved.data || saving}
-                  onChange={(event) => {
-                    const { value } = event.target;
-                    setDraft((current) => ({ ...current, [field]: value }));
-                  }}
-                />
-                days
-              </span>
+              <NumberControl
+                label={`${title} session length in days`}
+                unit="days"
+                min={MIN_DAYS}
+                max={MAX_DAYS}
+                step={1}
+                value={valueOf(field)}
+                disabled={!canEdit || !saved.data || saving}
+                onChange={(value) => setDraft((current) => ({ ...current, [field]: value }))}
+              />
             </SettingRow>
           ))
         )}
@@ -124,7 +124,7 @@ export function SessionLengthPanel({ canEdit }: { canEdit: boolean }) {
             <Button
               size="sm"
               rounded="full"
-              icon={<FiSave />}
+              icon={<FaSave className="h-3.5 w-3.5" />}
               isLoading={saving}
               disabled={invalid || saving}
               onClick={() => setConfirmOpen(true)}
