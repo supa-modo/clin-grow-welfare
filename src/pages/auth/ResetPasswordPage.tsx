@@ -14,7 +14,6 @@ import {
   AuthLogoHeader,
   AuthPageShell,
 } from "@/components/auth/AuthPageShell";
-import { resetAuthHighlights } from "@/components/auth/authHighlights";
 
 function apiErrorMessage(error: unknown) {
   if (typeof error === "object" && error && "response" in error) {
@@ -69,11 +68,7 @@ export function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <AuthPageShell
-        heading="Reset link expired"
-        sub="Request a fresh password reset link to continue safely."
-        highlights={resetAuthHighlights}
-      >
+      <AuthPageShell>
         <AuthLogoHeader />
         <div className="py-4 text-center">
           <h2 className="mb-2 font-google text-base font-extrabold text-brand-700 md:text-[1.1rem]">
@@ -94,11 +89,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <AuthPageShell
-      heading="Set a new password"
-      sub="Create a strong password that helps keep your account secure."
-      highlights={resetAuthHighlights}
-    >
+    <AuthPageShell>
       <AuthLogoHeader />
 
       {success ? (

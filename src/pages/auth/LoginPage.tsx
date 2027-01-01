@@ -20,7 +20,7 @@ import {
 } from "@/services/googleSignIn";
 import { useAuthStore } from "@/store/auth";
 import { Button } from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
+import FloatingLabelInput from "@/components/ui/FloatingLabelInput";
 import Checkbox from "@/components/ui/Checkbox";
 import { RadioGroup, type RadioOption } from "@/components/ui/Radio";
 import {
@@ -28,7 +28,6 @@ import {
   AuthErrorBanner,
   AuthLogoHeader,
 } from "@/components/auth/AuthPageShell";
-import { defaultAuthHighlights } from "@/components/auth/authHighlights";
 import { constitutionReturnTo } from "@/lib/constitutionReview";
 import {
   canAccessWorkspace,
@@ -245,16 +244,15 @@ export function LoginPage() {
   });
 
   return (
-    <AuthPageShell
-      heading="Clin-Grow Welfare Self-Service Portal"
-      sub="Secure platform for member records, fund administration, and organizational oversight."
-      highlights={defaultAuthHighlights}
-    >
+    <AuthPageShell>
       <AuthLogoHeader />
       <div className="pb-1 text-center">
-        <h2 className="text-base md:text-[1.1rem] font-extrabold font-google text-brand-700 mb-1">
-          Member Self Service Portal.
-        </h2>
+        <h1 className="font-google text-xl font-bold tracking-tight text-gray-900 lg:text-[1.375rem]">
+          Sign in to your account
+        </h1>
+        <p className="mt-1 text-sm text-gray-600">
+          Clin-Grow Welfare self-service portal
+        </p>
       </div>
 
       {apiError ? <AuthErrorBanner message={apiError} /> : null}
@@ -279,11 +277,10 @@ export function LoginPage() {
         />
       </div>
 
-      <form onSubmit={submit} className="pt-4 flex flex-col gap-2" noValidate>
-        <div className="flex flex-col gap-4 px-1 lg:px-4">
-          <Input
+      <form onSubmit={submit} className="pt-5 flex flex-col gap-2" noValidate>
+        <div className="flex flex-col gap-4">
+          <FloatingLabelInput
             label="Email or phone"
-            labelClassName="text-gray-600"
             type="text"
             inputMode="email"
             leftIcon={<TbMailFilled className="w-5 h-5" />}
@@ -292,13 +289,12 @@ export function LoginPage() {
             error={errors.identifier?.message}
             autoComplete="username"
             autoFocus
-            className="font-bold text-gray-800 placeholder:font-normal"
+            className="min-h-11 rounded-xl text-base font-semibold text-gray-800 lg:text-[0.95rem]"
             {...register("identifier")}
           />
 
-          <Input
-            label="Account Password"
-            labelClassName="text-gray-600"
+          <FloatingLabelInput
+            label="Account password"
             type={showPassword ? "text" : "password"}
             leftIcon={<PiPasswordDuotone className="w-4 h-4 text-gray-600" />}
             rightIcon={
@@ -308,7 +304,7 @@ export function LoginPage() {
                 <FaEye className="w-4 h-4" />
               )
             }
-            OnClickRightIcon={() => setShowPassword((v) => !v)}
+            onClickRightIcon={() => setShowPassword((v) => !v)}
             rightIconAriaLabel={
               showPassword ? "Hide password" : "Show password"
             }
@@ -316,7 +312,7 @@ export function LoginPage() {
             data-testid="login-password"
             error={errors.password?.message}
             autoComplete="current-password"
-            className="font-bold text-gray-800 placeholder:font-normal"
+            className="min-h-11 rounded-xl text-base font-semibold text-gray-800 lg:text-[0.95rem]"
             {...register("password")}
           />
 
@@ -399,7 +395,7 @@ export function LoginPage() {
         ) : null}
 
         <p className="text-center text-xs md:text-[0.875rem] lg:text-[0.875rem] text-ink-500 pt-3 lg:pt-4">
-          Are you a New member?{" "}
+          Are you a new member?{" "}
           <Link
             to="/register"
             className="text-xs lg:text-sm underline  font-semibold text-brand-700 underline-offset-4 hover:text-red-600 hover:underline"

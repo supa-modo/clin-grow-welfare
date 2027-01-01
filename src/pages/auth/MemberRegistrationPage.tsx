@@ -19,7 +19,6 @@ import {
   AuthLogoHeader,
   AuthPageShell,
 } from "@/components/auth/AuthPageShell";
-import { registrationAuthHighlights } from "@/components/auth/authHighlights";
 import { memberApi } from "@/services/memberApi";
 import type { MemberFormValues } from "@/types/member";
 
@@ -80,11 +79,7 @@ export function MemberRegistrationPage() {
 
   if (submitted) {
     return (
-      <AuthPageShell
-        heading="Application received"
-        sub="Your submission is under review. You will be notified once membership is approved."
-        highlights={registrationAuthHighlights}
-      >
+      <AuthPageShell>
         <AuthLogoHeader />
         <div className="py-4 text-center">
           <div className="mb-3 flex items-center justify-center gap-3">
@@ -117,9 +112,6 @@ export function MemberRegistrationPage() {
 
   return (
     <AuthPageShell
-      heading="Member registration"
-      sub="Submit your details for review by the welfare committee."
-      highlights={registrationAuthHighlights}
       contentMaxWidth="max-w-2xl"
       cardClassName="px-5 py-6 md:px-6 md:py-7 lg:px-7"
     >

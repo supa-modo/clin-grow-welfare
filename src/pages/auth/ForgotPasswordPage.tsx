@@ -12,7 +12,6 @@ import {
   AuthLogoHeader,
   AuthPageShell,
 } from "@/components/auth/AuthPageShell";
-import { forgotAuthHighlights } from "@/components/auth/authHighlights";
 
 export function ForgotPasswordPage() {
   const [identifier, setIdentifier] = useState("");
@@ -40,11 +39,7 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <AuthPageShell
-      heading="Account recovery"
-      sub="Request a secure link to reset your password and restore access."
-      highlights={forgotAuthHighlights}
-    >
+    <AuthPageShell>
       <AuthLogoHeader />
 
       {submitted ? (
