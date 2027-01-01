@@ -234,22 +234,18 @@ export function DetailPageSkeleton() {
 
 export function SettingsPageSkeleton() {
   return (
-    <div className="space-y-5" role="status">
+    <div role="status">
       <span className="sr-only">Loading settings</span>
-      <div className="rounded-[1.1rem] border border-ink-100 bg-white px-4 py-3 shadow-sm">
-        <Skeleton className="h-5 w-48" />
-        <Skeleton className="mt-2 h-3 w-72 max-w-full" />
-      </div>
       <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <div className="space-y-2 rounded-[1.1rem] border border-ink-100 bg-white p-2 shadow-sm">
-          {Array.from({ length: 7 }, (_, index) => (
+        <div className="space-y-2 rounded-[1.1rem] border border-gray-300 bg-white p-2 shadow-sm">
+          {Array.from({ length: 8 }, (_, index) => (
             <Skeleton
               key={`settings-nav-${index}`}
               className="h-12 w-full rounded-xl"
             />
           ))}
         </div>
-        <div className="space-y-4 rounded-2xl border border-ink-100 bg-white p-5 shadow-sm">
+        <div className="space-y-4 rounded-2xl border border-gray-300 bg-white p-5 shadow-sm">
           <Skeleton className="h-5 w-40" />
           <Skeleton className="h-3 w-full" />
           {Array.from({ length: 4 }, (_, index) => (
