@@ -18,10 +18,12 @@ import type {
   MeetingRecord,
   MeetingRoster,
   RosterMember,
+  UnlentShare,
 } from "../../types";
 import {
   collectionDraftKey,
   collectionTotalsFromMeeting,
+  dateLabel,
   isCorrectionMode,
   isMeetingClosed,
   localDateIso,
@@ -37,7 +39,7 @@ import { BiSolidCheckCircle } from "react-icons/bi";
 import { PiContactlessPayment } from "react-icons/pi";
 import { RefreshIconButton } from "@/components/ui/RefreshIconButton";
 
-type CollectionTab = "weekly" | "share" | "welfare" | "registration";
+type CollectionTab = "weekly" | "share" | "welfare" | "unlent" | "registration";
 type Filter = "all" | "due";
 
 type Readiness = {
@@ -79,6 +81,7 @@ type Props = {
     amount: number,
     periodDate?: string,
   ) => void;
+  onPostUnlentShare: (share: UnlentShare) => void;
   onFinalize: () => void;
   onReopen?: (reason: string) => void;
   onSkip?: () => void;
@@ -94,6 +97,7 @@ const TAB_TYPE: Record<CollectionTab, string> = {
   weekly: "WEEKLY_SAVINGS",
   share: "SHARE_CAPITAL",
   welfare: "WELFARE_KITTY",
+  unlent: "UNLENT_INTEREST",
   registration: "REGISTRATION",
 };
 
@@ -102,6 +106,7 @@ const CONTRIBUTION_TYPES = [
   "SHARE_CAPITAL",
   "WEEKLY_SAVINGS",
   "WELFARE_KITTY",
+  "UNLENT_INTEREST",
   "EMERGENCY_CONTRIBUTION",
   "OTHER",
 ] as const;
@@ -179,6 +184,7 @@ function Totals({ totals }: { totals: Record<string, number> }) {
         ["Weekly savings", totals.WEEKLY_SAVINGS],
         ["Share capital", totals.SHARE_CAPITAL],
         ["Welfare kitty", totals.WELFARE_KITTY],
+        ...(totals.UNLENT_INTEREST ? [["Interest on unlent money", totals.UNLENT_INTEREST]] : []),
         ...(totals.REGISTRATION ? [["Registration", totals.REGISTRATION]] : []),
       ].map(([label, value]) => (
         <div key={label}>
@@ -205,6 +211,7 @@ function OpenCollections({
   onAddMember,
   onWaiver,
   onPost,
+  onPostUnlentShare,
   onFinalize,
   onReopen,
   onSkip,
@@ -287,8 +294,17 @@ function OpenCollections({
   const registrationMembers = collectionsPaused
     ? []
     : (roster?.registrationMembers ?? []);
+  // Members who joined later owe nothing, but a member who has left the roll may still pay a share.
+  const unlentShares = (roster?.members ?? []).flatMap((row) =>
+    (row.expectations.unlentInterest ?? []).map((share) => ({
+      ...share,
+      member: row.member,
+    })),
+  );
+  const unlentOwed = unlentShares.filter((share) => share.status === "OWED");
   const tab: CollectionTab =
-    selectedTab === "registration" && !registrationMembers.length
+    (selectedTab === "registration" && !registrationMembers.length) ||
+    (selectedTab === "unlent" && !unlentShares.length)
       ? "weekly"
       : selectedTab;
 
@@ -782,6 +798,97 @@ function OpenCollections({
     },
   ];
 
+  const unlentColumns: Column<(typeof unlentShares)[number]>[] = [
+    {
+      key: "member",
+      header: "Member",
+      render: (row) => (
+        <PersonCell name={row.member.name} detail={row.member.membershipNumber} />
+      ),
+    },
+    {
+      key: "source",
+      header: "Money not lent",
+      render: (row) => (
+        <div>
+          <p className="font-semibold tabular-nums text-ink-900">
+            {money(row.principal)}
+          </p>
+          <p className="text-xs text-ink-500">
+            {row.meetingNumber}, {dateLabel(row.chargedOn)}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "share",
+      header: "Member's share",
+      render: (row) => (
+        <span className="font-bold font-googleflex tabular-nums text-gray-800">
+          {money(row.amount)}
+        </span>
+      ),
+    },
+    {
+      key: "mode",
+      header: "Mode",
+      render: (row) =>
+        row.status === "PAID" ? null : (
+          <PaymentModeSelect
+            name={row.member.name}
+            value={
+              collectionDraft[
+                collectionDraftKey(
+                  meeting.id,
+                  row.memberId,
+                  "UNLENT_INTEREST",
+                  row.id,
+                )
+              ]?.paymentMethod
+            }
+            onChange={(paymentMethod) =>
+              setCollectionDraft((state) => ({
+                ...state,
+                [collectionDraftKey(
+                  meeting.id,
+                  row.memberId,
+                  "UNLENT_INTEREST",
+                  row.id,
+                )]: {
+                  type: "UNLENT_INTEREST",
+                  amount: String(row.amount),
+                  paymentMethod,
+                },
+              }))
+            }
+          />
+        ),
+    },
+    {
+      key: "actions",
+      header: "",
+      render: (row) => (
+        <div className="flex justify-end">
+          {row.status === "PAID" ? (
+            <StatusBadge variant="success">Paid</StatusBadge>
+          ) : (
+            // Like fines, this can still be paid after collections are finalized.
+            <Button
+              size="xs"
+              rounded="full"
+              icon={<TbCheck className="h-4 w-4 shrink-0" />}
+              disabled={!!busy || !meetingReady}
+              aria-label={`Post ${money(row.amount)} interest from ${row.member.name}`}
+              onClick={() => onPostUnlentShare(row)}
+            >
+              Post Payment
+            </Button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
   const status = finalized
     ? { text: "Finalized", tone: "success" as const }
     : collectionsPaused
@@ -809,6 +916,19 @@ function OpenCollections({
     showAutoNumber: true,
     clientPagination: false,
   };
+
+  const showMembers = (
+    <Select
+      aria-label="Show members"
+      className="min-w-32"
+      value={filter}
+      onChange={(event) => setFilter(event.target.value as Filter)}
+      options={[
+        { value: "all", label: "All members" },
+        { value: "due", label: "Still to pay" },
+      ]}
+    />
+  );
 
   return (
     <div className="space-y-4">
@@ -1002,6 +1122,15 @@ function OpenCollections({
             label: "Welfare kitty",
             count: dueCount("welfare"),
           },
+          ...(unlentShares.length
+            ? [
+                {
+                  value: "unlent" as const,
+                  label: "Unlent money interest",
+                  count: unlentOwed.length,
+                },
+              ]
+            : []),
           ...(registrationMembers.length
             ? [
                 {
@@ -1028,6 +1157,28 @@ function OpenCollections({
           getRowKey={(row) => row.id}
           emptyTitle="No matching members"
         />
+      ) : tab === "unlent" ? (
+        <>
+          <p className="text-sm text-ink-600">
+            Each member's equal share of one month's interest on money no member
+            could borrow. It is paid in full.
+          </p>
+          <DataTable
+            {...tableProps}
+            key="unlent"
+            columns={unlentColumns}
+            rows={(filter === "due" ? unlentOwed : unlentShares).filter((row) =>
+              matches(row.member),
+            )}
+            getRowKey={(row) => row.id}
+            actionsButtons={showMembers}
+            emptyTitle={
+              filter === "due" && !query
+                ? "Everyone has paid"
+                : "No members found"
+            }
+          />
+        </>
       ) : (
         <DataTable
           {...tableProps}
@@ -1035,18 +1186,7 @@ function OpenCollections({
           columns={columns}
           rows={rows}
           getRowKey={(row) => row.member.id}
-          actionsButtons={
-            <Select
-              aria-label="Show members"
-              className="min-w-32"
-              value={filter}
-              onChange={(event) => setFilter(event.target.value as Filter)}
-              options={[
-                { value: "all", label: "All members" },
-                { value: "due", label: "Still to pay" },
-              ]}
-            />
-          }
+          actionsButtons={showMembers}
           emptyTitle={
             filter === "due" && !query
               ? "Everyone has paid"

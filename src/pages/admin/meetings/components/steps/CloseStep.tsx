@@ -15,7 +15,7 @@ import { downloadReport, getApiError, money } from "@/pages/admin/shared/adminFo
 import { api } from "@/services/api";
 import { useUiStore } from "@/store/uiStore";
 import type { MeetingRecord, MeetingStep } from "../../types";
-import { isMeetingClosed, typeLabel } from "../../utils";
+import { dateLabel, isMeetingClosed, typeLabel } from "../../utils";
 
 type LoanRow = {
   memberName?: string;
@@ -37,6 +37,13 @@ type MeetingReportSummary = {
   };
   collectionTotals?: Record<string, number>;
   fines?: Array<{ amount?: number; status?: string }>;
+  /** Money left after lending and the interest members share on it. */
+  unlentMoney?: null | {
+    carriedForward: number;
+    charged: null | { principal: number; interestRate: number; interest: number; members: number; share: number };
+    waiting: Array<{ amount: number; until: string }>;
+    note?: string | null;
+  };
   loanApplications?: LoanRow[] | number;
   resolutionDetails?: Array<{
     resolutionNumber?: string;
@@ -78,6 +85,7 @@ const TO_DO: Record<string, { text: string; step: MeetingStep; link: string }> =
   postedCollections: { text: "Record at least one collection or repayment", step: "collections", link: "Collections" },
   loanRolloversResolved: { text: "Confirm or waive every due rollover", step: "repayments", link: "Repayments" },
   loanWindowClosed: { text: "Close the loan window", step: "loans", link: "Loan window" },
+  loanWindowOpened: { text: "Open and close the loan window, even if no loan is given", step: "loans", link: "Loan window" },
 };
 
 const COLLECTION_ORDER = ["WEEKLY_SAVINGS", "SHARE_CAPITAL", "WELFARE_KITTY", "LOAN_REPAYMENT", "FINE_PAYMENT"];
@@ -171,6 +179,33 @@ function CollectionsPanel({ totals }: { totals: Record<string, number> }) {
           <dt className="font-bold text-ink-900">Total</dt>
           <dd className="font-extrabold tabular-nums text-primary-800">{money(sum(Object.values(totals).map(Number)))}</dd>
         </div>
+      </dl>
+    </Panel>
+  );
+}
+
+function UnlentMoneyPanel({ unlent }: { unlent: NonNullable<MeetingReportSummary["unlentMoney"]> }) {
+  const { charged, waiting, note } = unlent;
+  const lines = [
+    { label: "Carried to the next meeting", value: money(unlent.carriedForward) },
+    ...(charged
+      ? [
+          { label: `One month's interest (${charged.interestRate}% of ${money(charged.principal)})`, value: money(charged.interest) },
+          { label: `Each of ${charged.members} members pays`, value: money(charged.share) },
+        ]
+      : []),
+    ...waiting.map((batch) => ({ label: `Charged earlier, not again before ${dateLabel(batch.until)}`, value: money(batch.amount) })),
+  ];
+  return (
+    <Panel title="Money left after lending">
+      <dl className="space-y-2 px-5 py-4 text-sm">
+        {lines.map((line) => (
+          <div key={line.label} className="flex items-center justify-between gap-3">
+            <dt className="text-ink-600">{line.label}</dt>
+            <dd className="whitespace-nowrap font-bold tabular-nums text-ink-900">{line.value}</dd>
+          </div>
+        ))}
+        {!charged && note ? <p className="text-ink-600">Interest was not shared: {note}.</p> : null}
       </dl>
     </Panel>
   );
@@ -376,6 +411,7 @@ export function CloseStep({
             <CollectionsPanel totals={totals} />
           </div>
           {loans.length ? <LoansPanel loans={loans} /> : null}
+          {summary?.unlentMoney ? <UnlentMoneyPanel unlent={summary.unlentMoney} /> : null}
           {resolutions.length ? (
             <Panel title={`Resolutions (${resolutions.length})`}>
               <ul className="divide-y divide-ink-100">

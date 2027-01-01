@@ -1,4 +1,4 @@
-export type ContributionType = 'REGISTRATION' | 'SHARE_CAPITAL' | 'WEEKLY_SAVINGS' | 'WELFARE_KITTY' | 'EMERGENCY_CONTRIBUTION' | 'FINE_PAYMENT' | 'OTHER';
+export type ContributionType = 'REGISTRATION' | 'SHARE_CAPITAL' | 'WEEKLY_SAVINGS' | 'WELFARE_KITTY' | 'EMERGENCY_CONTRIBUTION' | 'FINE_PAYMENT' | 'UNLENT_INTEREST' | 'OTHER';
 export type PaymentMethod = 'CASH' | 'BANK' | 'MPESA' | 'TRANSFER' | 'OTHER';
 export type PostingStatus = 'PENDING' | 'POSTED' | 'REVERSED';
 
@@ -63,4 +63,9 @@ export interface MemberArrears {
   shareCapital: ArrearsData;
   weeklySavings: ArrearsData;
   welfareKitty: ArrearsData;
+  /** This member's share of the interest on money nobody could borrow. */
+  unlentInterest?: {
+    owed: number;
+    shares: Array<{ id: string; amount: number; chargedOn: string; meetingNumber: string }>;
+  };
 }

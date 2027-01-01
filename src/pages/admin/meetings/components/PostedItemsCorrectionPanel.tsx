@@ -84,9 +84,12 @@ export function PostedItemsCorrectionPanel({
           <Button size="xs" rounded="full" variant="secondary" disabled={!!busy} onClick={() => { setReverseItem(row); setReverseReason(''); }}>
             Reverse
           </Button>
-          <Button size="xs" rounded="full" variant="secondary2" disabled={!!busy} onClick={() => { setAdjustItem(row); setAdjustAmount(String(row.amount)); setAdjustReason(''); }}>
-            Adjust
-          </Button>
+          {/* Interest on unlent money is a fixed share, paid in full. */}
+          {row.collectionType === 'UNLENT_INTEREST' ? null : (
+            <Button size="xs" rounded="full" variant="secondary2" disabled={!!busy} onClick={() => { setAdjustItem(row); setAdjustAmount(String(row.amount)); setAdjustReason(''); }}>
+              Adjust
+            </Button>
+          )}
         </div>
       ),
     },
