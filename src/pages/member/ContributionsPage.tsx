@@ -15,6 +15,7 @@ import { RefreshIconButton } from "@/components/ui/RefreshIconButton";
 import { api } from "@/services/api";
 import { contributionApi } from "@/services/contributionApi";
 import { money } from "@/components/member/MemberCards";
+import { money as exactMoney } from "@/pages/admin/shared/adminFormatters";
 import { useAuthStore } from "@/store/auth";
 import type {
   Contribution,
@@ -31,6 +32,7 @@ const TYPE_LABELS: Record<ContributionType, string> = {
   WELFARE_KITTY: "Welfare Kitty",
   EMERGENCY_CONTRIBUTION: "Emergency",
   FINE_PAYMENT: "Fine",
+  UNLENT_INTEREST: "Interest on unlent money",
   OTHER: "Other",
 };
 
@@ -41,6 +43,7 @@ const TYPE_DOT: Record<ContributionType, string> = {
   WELFARE_KITTY: "bg-indigo-500",
   EMERGENCY_CONTRIBUTION: "bg-orange-500",
   FINE_PAYMENT: "bg-rose-500",
+  UNLENT_INTEREST: "bg-teal-500",
   OTHER: "bg-slate-400",
 };
 
@@ -396,6 +399,38 @@ export function MemberContributionsPage() {
           </dl>
         </div>
       </section>
+
+      {arrears?.unlentInterest?.shares.length ? (
+        <section
+          aria-labelledby="unlent-interest"
+          className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 sm:px-5"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="unlent-interest" className="text-sm font-bold text-amber-950">
+              Interest to pay at the next meeting
+            </h2>
+            <p className="font-google text-lg font-extrabold text-amber-950">
+              {exactMoney(arrears.unlentInterest.owed)}
+            </p>
+          </div>
+          <p className="mt-0.5 text-xs text-amber-900">
+            Your equal share of one month's interest on money no member could
+            borrow. It is added to the income shared at the AGM.
+          </p>
+          <ul className="mt-2 space-y-1 text-xs text-amber-950">
+            {arrears.unlentInterest.shares.map((share) => (
+              <li key={share.id} className="flex justify-between gap-4">
+                <span>
+                  {share.meetingNumber}, {formatDate(share.chargedOn)}
+                </span>
+                <span className="font-semibold tabular-nums">
+                  {exactMoney(share.amount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section aria-labelledby="contribution-history" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">

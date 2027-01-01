@@ -8,6 +8,7 @@ import { useLoad } from "@/pages/admin/shared/adminUi";
 import type { ReserveLoanInput } from "@/types/lending";
 import type {
   CollectionDraft,
+  CloseLoanWindowOptions,
   LoanPool,
   MeetingRecord,
   MeetingRoster,
@@ -69,6 +70,7 @@ const TYPE_NAMES: Record<string, string> = {
   WELFARE_KITTY: "Welfare kitty",
   REGISTRATION: "Registration fee",
   FINE_PAYMENT: "Fine payment",
+  UNLENT_INTEREST: "Interest on unlent money",
   LOAN_REPAYMENT: "Loan repayment",
 };
 
@@ -650,6 +652,33 @@ export function useMeetingCeremony(meetingId?: string) {
     [patchData],
   );
 
+  const patchUnlentShareInRoster = useCallback(
+    (memberId: string, shareId: string) =>
+      setRoster(
+        (prev) =>
+          prev && {
+            ...prev,
+            members: prev.members.map((row) =>
+              row.member.id === memberId
+                ? {
+                    ...row,
+                    expectations: {
+                      ...row.expectations,
+                      unlentInterest: row.expectations.unlentInterest?.map(
+                        (share) =>
+                          share.id === shareId
+                            ? { ...share, status: "PAID" }
+                            : share,
+                      ),
+                    },
+                  }
+                : row,
+            ),
+          },
+      ),
+    [],
+  );
+
   const patchFineInRoster = useCallback(
     (
       fine: {
@@ -973,7 +1002,8 @@ export function useMeetingCeremony(meetingId?: string) {
       .get(`/meetings/${selectedMeeting.id}/report`)
       .then((res) => setMeetingReport(res.data.report?.summary ?? null))
       .catch(() => setMeetingReport(selectedMeeting.report?.summary ?? null));
-  }, [step, selectedMeeting?.id, selectedMeeting?.report?.summary]);
+    // Closing the meeting writes its report.
+  }, [step, selectedMeeting?.id, selectedMeeting?.status, selectedMeeting?.report?.summary]);
 
   const create = async () => {
     if (!scheduleForm.meetingDate) {
@@ -1081,7 +1111,7 @@ export function useMeetingCeremony(meetingId?: string) {
 
   const executeCloseLoanWindow = async (
     loanWindowId: string,
-    options?: { carryOverRemaining?: boolean },
+    options?: CloseLoanWindowOptions,
   ) => {
     setBusy("close-loan-window");
     try {
@@ -1089,6 +1119,8 @@ export function useMeetingCeremony(meetingId?: string) {
         `/meetings/loan-window/${loanWindowId}/close`,
         {
           carryOverRemaining: Boolean(options?.carryOverRemaining),
+          shareInterest: options?.shareInterest,
+          noInterestReason: options?.noInterestReason || undefined,
         },
       );
       if (res.data.loanWindow && selectedMeeting?.id) {
@@ -1097,7 +1129,9 @@ export function useMeetingCeremony(meetingId?: string) {
       toastSuccess(
         "Loan window closed",
         options?.carryOverRemaining
-          ? "Remaining pool will be added to the next meeting loan window."
+          ? options.shareInterest
+            ? "The balance goes to the next meeting. Members pay their interest there."
+            : "The balance goes to the next meeting's loan window."
           : "No new meeting loan applications can be reserved.",
       );
     } catch (err) {
@@ -1110,7 +1144,7 @@ export function useMeetingCeremony(meetingId?: string) {
   const closeLoanWindow = (
     loanWindowId: string,
     meeting?: MeetingRecord | null,
-    options?: { carryOverRemaining?: boolean; skipConfirm?: boolean },
+    options?: CloseLoanWindowOptions & { skipConfirm?: boolean },
   ) => {
     if (options?.skipConfirm) {
       void executeCloseLoanWindow(loanWindowId, options);
@@ -1771,6 +1805,7 @@ export function useMeetingCeremony(meetingId?: string) {
       amount: number;
       loanId: string;
       fineId: string;
+      unlentShareId: string;
       periodDate?: string;
     }>,
   ) => {
@@ -1779,7 +1814,7 @@ export function useMeetingCeremony(meetingId?: string) {
       meeting.id,
       memberId,
       type,
-      defaults?.loanId,
+      defaults?.loanId ?? defaults?.unlentShareId,
     );
     const input = collectionDraft[draftKey] ?? {
       type,
@@ -1876,6 +1911,7 @@ export function useMeetingCeremony(meetingId?: string) {
           paymentReference: `MTG-${meeting.meetingNumber}-${Date.now()}`,
           loanId: input.loanId ?? defaults?.loanId,
           fineId: input.fineId ?? defaults?.fineId,
+          unlentShareId: defaults?.unlentShareId,
           periodDate: periodDate ? periodDateToIso(periodDate) : undefined,
         },
       );
@@ -1936,6 +1972,8 @@ export function useMeetingCeremony(meetingId?: string) {
           );
         }
       }
+      if (defaults?.unlentShareId)
+        patchUnlentShareInRoster(memberId, defaults.unlentShareId);
       if (type === "LOAN_REPAYMENT") {
         await loadRolloverCandidates(meeting.id);
       }
@@ -1966,6 +2004,7 @@ export function useMeetingCeremony(meetingId?: string) {
       amount: number;
       loanId: string;
       fineId: string;
+      unlentShareId: string;
       periodDate?: string;
     }>,
   ) => {
@@ -1974,7 +2013,7 @@ export function useMeetingCeremony(meetingId?: string) {
       meeting.id,
       memberId,
       type,
-      defaults?.loanId,
+      defaults?.loanId ?? defaults?.unlentShareId,
     );
     const input = collectionDraft[draftKey] ?? {
       type,

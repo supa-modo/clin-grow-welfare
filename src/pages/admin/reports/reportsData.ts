@@ -41,6 +41,7 @@ export type Overview = {
   projectedDistributableIncome?: number;
   interestFromClosedLoans?: number;
   finesCollected?: number;
+  unlentInterestIncome?: number;
   registrationIncome?: number;
   suspenseFundBalance?: number;
   recordedExpenses?: number;
