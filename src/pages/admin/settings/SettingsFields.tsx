@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import DateInput from "@/components/ui/DateInput";
 import Input from "@/components/ui/Input";
 import ToggleSwitch from "@/components/ui/ToggleSwitch";
 import { SettingRow, SettingsPanel } from "./SettingsPanel";
@@ -84,31 +83,6 @@ export function NumberRow({
           form.onChange(name, next === "" ? Number.NaN : Number(next))
         }
       />
-    </SettingRow>
-  );
-}
-
-export function DateRow({
-  form,
-  name,
-  title,
-  help,
-}: {
-  form: SettingsForm;
-  name: "startDate" | "endDate" | "savingsStopDate" | "agmDate";
-  title: string;
-  help: ReactNode;
-}) {
-  return (
-    <SettingRow title={title} help={help} changed={isChanged(form, name)}>
-      <div className="w-44">
-        <DateInput
-          aria-label={title}
-          value={form.values[name] ?? ""}
-          disabled={form.disabled}
-          onChange={(event) => form.onChange(name, event.target.value)}
-        />
-      </div>
     </SettingRow>
   );
 }

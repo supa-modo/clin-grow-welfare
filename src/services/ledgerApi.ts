@@ -16,7 +16,7 @@ export const ledgerApi = {
     const { data } = await api.get('/ledger/system-settings');
     return data as { financialYear: FinancialYear; settings: WelfareSetting };
   },
-  async updateSystemSettings(input: Partial<WelfareSetting> & Partial<{ startDate: string; endDate: string; savingsStopDate?: string; agmDate?: string }>) {
+  async updateSystemSettings(input: Partial<WelfareSetting>) {
     const { data } = await api.put('/ledger/system-settings', input);
     return data as { financialYear: FinancialYear; settings: WelfareSetting };
   },
