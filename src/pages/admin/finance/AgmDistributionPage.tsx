@@ -87,6 +87,15 @@ const stepCopy: Record<Step, { title: string; message: string; confirm: string }
   },
 };
 
+/** The server's word on the member's payout email. An older server sends none. */
+const emailNotes: Record<string, string> = {
+  QUEUED: "The confirmation email is queued.",
+  NO_EMAIL: "The member has no email address, so no confirmation was sent.",
+  TURNED_OFF: "No confirmation email was sent because these emails are turned off.",
+  NOT_CONFIRMED: "The confirmation email may not have been sent. Tell the member directly.",
+  ALREADY_RECORDED: "It was already recorded, so no new email was sent.",
+};
+
 const methodOptions = [
   { value: "BANK", label: "Bank transfer" },
   { value: "MPESA", label: "M-Pesa" },
@@ -114,6 +123,7 @@ export function AgmDistributionPage() {
   const manage = permissions.includes("officialsPortal.yearEnd.manage");
   const approve = permissions.includes("officialsPortal.yearEnd.approve");
   const success = useUiStore((s) => s.toastSuccess);
+  const warning = useUiStore((s) => s.toastWarning);
   const failure = useUiStore((s) => s.toastError);
   const [years, setYears] = useState<FinancialYear[]>([]);
   const [year, setYear] = useState("");
@@ -169,10 +179,14 @@ export function AgmDistributionPage() {
   const run = async (path: string, body: object, done: string) => {
     setBusy(true);
     try {
-      await api.post(path, body);
+      const response = await api.post(path, body);
       setStep(null);
       setPaying(null);
-      success(done);
+      const email: string = response.data?.allocation?.confirmationEmail ?? "";
+      const notify = ["NO_EMAIL", "TURNED_OFF", "NOT_CONFIRMED"].includes(email)
+        ? warning
+        : success;
+      notify(done, emailNotes[email]);
       await load();
     } catch (err) {
       failure("The register could not be updated", getApiError(err));

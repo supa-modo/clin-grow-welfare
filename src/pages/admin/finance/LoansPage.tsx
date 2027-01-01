@@ -926,6 +926,10 @@ export function LoansPage() {
               </label>
               <input
                 type="number"
+                inputMode="decimal"
+                min="0.01"
+                step="0.01"
+                aria-label="Repayment amount"
                 className="w-full rounded-lg border border-ink-300 px-3 py-2 text-sm"
                 value={repayForm.amount}
                 onChange={(e) =>
