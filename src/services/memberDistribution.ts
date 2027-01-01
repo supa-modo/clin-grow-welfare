@@ -25,6 +25,8 @@ export type DistributionView = {
     breakdown: null | {
       interest: number;
       fines: number;
+      /** Interest members paid on money nobody could borrow. */
+      unlentInterest?: number;
       otherIncome: number;
       income: number;
       expenses: number;

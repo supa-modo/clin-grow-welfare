@@ -39,6 +39,7 @@ const TYPE_LABELS: Record<ContributionType, string> = {
   WELFARE_KITTY: "Welfare Kitty",
   EMERGENCY_CONTRIBUTION: "Emergency",
   FINE_PAYMENT: "Fine",
+  UNLENT_INTEREST: "Interest on unlent money",
   OTHER: "Other",
 };
 
@@ -459,7 +460,8 @@ export function ContributionsPage() {
                   })
                 }
               >
-                {Object.entries(TYPE_LABELS).map(([v, l]) => (
+                {/* Interest on unlent money is collected in its meeting, against the share owed. */}
+                {Object.entries(TYPE_LABELS).filter(([v]) => v !== "UNLENT_INTEREST").map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
                   </option>

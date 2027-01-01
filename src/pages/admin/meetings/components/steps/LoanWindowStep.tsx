@@ -2,8 +2,6 @@ import { Children, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { FiCornerDownRight, FiInbox, FiLock, FiPlay, FiRefreshCw, FiUsers } from "react-icons/fi";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { CenteredDialog } from "@/components/ui/CenteredDialog";
-import Checkbox from "@/components/ui/Checkbox";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { Spinner } from "@/components/ui/Feedback";
 import { hasPermission } from "@/components/ProtectedRoute";
@@ -15,7 +13,8 @@ import { useAuthStore } from "@/store/auth";
 import { useUiStore } from "@/store/uiStore";
 import type { LendingBoard, LendingMember, ReserveLoanInput } from "@/types/lending";
 import { isCollectionsFinalized, isMeetingClosed } from "../../utils";
-import type { LoanPool, LoanReservation, MeetingRecord, MeetingRoster } from "../../types";
+import type { CloseLoanWindowOptions, LoanPool, LoanReservation, MeetingRecord, MeetingRoster } from "../../types";
+import { CloseLoanWindowDialog } from "../CloseLoanWindowDialog";
 import { LoanInProgressCard } from "../LoanInProgressCard";
 
 type Props = {
@@ -25,7 +24,7 @@ type Props = {
   busy: string;
   activeLoanWindow?: NonNullable<MeetingRecord["loanWindows"]>[number];
   onOpenWindow: () => void;
-  onCloseWindow: (id: string, options?: { carryOverRemaining?: boolean; skipConfirm?: boolean }) => void;
+  onCloseWindow: (id: string, options?: CloseLoanWindowOptions & { skipConfirm?: boolean }) => void;
   onReopenWindow?: (id: string) => void;
   onChangeAmount: (reservation: LoanReservation, amount: number, reason?: string) => Promise<boolean>;
   onReleaseReservation: (reservation: LoanReservation) => void;
@@ -102,7 +101,6 @@ export function LoanWindowStep({
   const [boardError, setBoardError] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [showClose, setShowClose] = useState(false);
-  const [carryOver, setCarryOver] = useState(false);
   const [view, setView] = useState<View>("register");
   const request = useRef(0);
 
@@ -224,10 +222,7 @@ export function LoanWindowStep({
                 <HeroButton
                   icon={<FiLock />}
                   disabled={Boolean(busy)}
-                  onClick={() => {
-                    setCarryOver(!lendingClosed && available > 0);
-                    setShowClose(true);
-                  }}
+                  onClick={() => setShowClose(true)}
                 >
                   Close window
                 </HeroButton>
@@ -287,7 +282,7 @@ export function LoanWindowStep({
               </div>
             ))}
           </dl>
-          <p className="mt-2.5 text-xs text-ink-500">Share capital, savings, repayments and fines. Welfare kitty is not included.</p>
+          <p className="mt-2.5 text-xs text-ink-500">Share capital, savings, repayments, fines and interest. Welfare kitty is not included.</p>
         </section>
       </div>
 
@@ -366,26 +361,17 @@ export function LoanWindowStep({
         }}
       />
 
-      <CenteredDialog
-        open={showClose}
-        title="Close loan window?"
-        description="No more loans can be given after closing."
-        confirmLabel="Close window"
-        confirmDisabled={Boolean(busy)}
-        onConfirm={() => {
-          setShowClose(false);
-          onCloseWindow(activeLoanWindow!.id, { carryOverRemaining: carryOver, skipConfirm: true });
-        }}
-        onClose={() => setShowClose(false)}
-      >
-        <div className="flex items-center justify-between rounded-2xl bg-ink-50 px-4 py-3 text-sm">
-          <span className="text-ink-600">Left in the pool</span>
-          <span className="font-bold tabular-nums text-ink-900">{money(available)}</span>
-        </div>
-        {!lendingClosed && available > 0 ? (
-          <Checkbox checked={carryOver} onChange={setCarryOver} label={`Carry ${money(available)} to the next meeting`} />
-        ) : null}
-      </CenteredDialog>
+      {showClose && activeLoanWindow ? (
+        <CloseLoanWindowDialog
+          loanWindowId={activeLoanWindow.id}
+          busy={Boolean(busy)}
+          onConfirm={(options) => {
+            setShowClose(false);
+            onCloseWindow(activeLoanWindow.id, { ...options, skipConfirm: true });
+          }}
+          onClose={() => setShowClose(false)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -17,7 +17,7 @@ type Props = {
 type Tab = "contributions" | "fines" | "repayments";
 
 const TAB_TYPES: Record<Tab, readonly string[]> = {
-  contributions: ["SHARE_CAPITAL", "WEEKLY_SAVINGS", "WELFARE_KITTY", "REGISTRATION", "EMERGENCY_CONTRIBUTION", "OTHER"],
+  contributions: ["SHARE_CAPITAL", "WEEKLY_SAVINGS", "WELFARE_KITTY", "REGISTRATION", "UNLENT_INTEREST", "EMERGENCY_CONTRIBUTION", "OTHER"],
   fines: ["FINE_PAYMENT"],
   repayments: ["LOAN_REPAYMENT"],
 };
@@ -42,8 +42,8 @@ export function SummaryStep({
   const lendable = lendingClosed
     ? {
         label: "Kept in welfare cash",
-        value: (collectionTotals.FINE_PAYMENT ?? 0) + (collectionTotals.LOAN_REPAYMENT ?? 0),
-        lines: ["Fines and loan repayments. Not available for new loans."],
+        value: (collectionTotals.FINE_PAYMENT ?? 0) + (collectionTotals.LOAN_REPAYMENT ?? 0) + (collectionTotals.UNLENT_INTEREST ?? 0),
+        lines: [`Fines${collectionTotals.UNLENT_INTEREST ? ", interest" : ""} and loan repayments. Not available for new loans.`],
       }
     : {
         label: "Loanable for this meeting",

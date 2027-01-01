@@ -495,6 +495,13 @@ export function MeetingControlRoom({ ceremony }: { ceremony: Ceremony }) {
             onPost={(memberId, type, amount, periodDate) =>
               void collect(m, memberId, { type, amount, periodDate })
             }
+            onPostUnlentShare={(share) =>
+              void collect(m, share.memberId, {
+                type: "UNLENT_INTEREST",
+                amount: share.amount,
+                unlentShareId: share.id,
+              })
+            }
             onFinalize={() => void finalizeCollections(m.id)}
             onReopen={(reason) => reopenCollections(m.id, reason)}
             onSkip={() => skipCollections(m.id)}

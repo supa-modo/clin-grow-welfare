@@ -205,7 +205,13 @@ export function canGoToStep(
 }
 
 /** "WEEKLY_SAVINGS" as "Weekly savings". */
+/** A day such as 7 Jan 2026. Accepts a date or a time. */
+export function dateLabel(value: string) {
+  return new Date(value.length === 10 ? `${value}T00:00:00` : value).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 export function typeLabel(type: string) {
+  if (type === 'UNLENT_INTEREST') return 'Interest on unlent money';
   const text = type.replace(/_/g, ' ').toLowerCase();
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

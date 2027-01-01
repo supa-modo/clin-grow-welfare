@@ -85,6 +85,38 @@ export type LoanReservation = {
   };
 };
 
+export type UnlentShare = {
+  id: string;
+  memberId: string;
+  amount: number;
+  status: string;
+  /** The money that was left, and the meeting it was left at. */
+  principal: number;
+  chargedOn: string;
+  meetingNumber: string;
+};
+
+/** What closing the loan window now would leave, and what the members would pay on it. */
+export type LoanWindowClosePreview = {
+  remaining: number;
+  canCarryOver: boolean;
+  canShareInterest: boolean;
+  principal: number;
+  interestRate: number;
+  interest: number;
+  members: number;
+  share: number;
+  termDays: number;
+  waiting: Array<{ amount: number; until: string }>;
+  canBorrow: Array<{ memberId: string; name: string; membershipNumber: string }>;
+};
+
+export type CloseLoanWindowOptions = {
+  carryOverRemaining?: boolean;
+  shareInterest?: boolean;
+  noInterestReason?: string;
+};
+
 export type RosterMember = {
   member: { id: string; name: string; membershipNumber: string };
   attendance?: { attendanceStatus?: string } | null;
@@ -104,6 +136,8 @@ export type RosterMember = {
       paidMonths?: string[];
       paymentsByMonth?: Record<string, number>;
     };
+    /** Shares of the interest on money nobody could borrow at earlier meetings, owed or paid here. */
+    unlentInterest?: UnlentShare[];
     fines: { pendingTotal: number; rows: Array<{ id: string; fineType: string; amount: number; status: string; deferredThisMeeting?: boolean; carriedForward?: boolean }> };
     loans: {
       active: Array<{

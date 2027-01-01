@@ -405,12 +405,13 @@ function AgmIncome({
   const projected = Number(overview.projectedDistributableIncome ?? 0);
   const interest = Number(overview.interestFromClosedLoans ?? 0);
   const fines = Number(overview.finesCollected ?? 0);
+  const unlent = Number(overview.unlentInterestIncome ?? 0);
   const registration =
     Number(overview.registrationIncome ?? 0) +
     Number(overview.suspenseFundBalance ?? 0);
   const expenses = Number(overview.recordedExpenses ?? 0);
   const other =
-    Math.round((now - interest - fines - registration + expenses) * 100) / 100;
+    Math.round((now - interest - unlent - fines - registration + expenses) * 100) / 100;
   const reached = percent(now, projected);
   return (
     <Panel
@@ -433,6 +434,9 @@ function AgmIncome({
       <Statement
         lines={[
           { label: "Interest from completed loans", value: money(interest) },
+          ...(unlent
+            ? [{ label: "Interest on unlent money", value: money(unlent) }]
+            : []),
           { label: "Fines", value: money(fines) },
           { label: "Registration fees", value: money(registration) },
           ...(expenses ? [{ label: "Expenses", value: money(-expenses) }] : []),
