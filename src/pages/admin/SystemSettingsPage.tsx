@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { FiBell, FiRefreshCw } from "react-icons/fi";
 import { PiUsersThreeDuotone } from "react-icons/pi";
 import {
@@ -15,8 +15,9 @@ import { AdminPageLayout, AdminPageMain } from "@/layouts/AdminPageLayout";
 import { Button } from "@/components/ui/Button";
 import { NotificationModal } from "@/components/ui/NotificationModal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import Select from "@/components/ui/Select";
 import { SettingsPageSkeleton } from "@/components/ui/Skeleton";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { formatStatusLabel, StatusBadge } from "@/components/ui/StatusBadge";
 import { CommunicationsSection } from "@/pages/admin/settings/CommunicationsSection";
 import { MaintenanceSection } from "@/pages/admin/settings/MaintenanceSection";
 import { SessionLengthPanel } from "@/pages/admin/settings/SessionLengthPanel";
@@ -69,7 +70,6 @@ const sections: Array<{
     label: "Financial year",
     description: "Open period, stop date, AGM",
     icon: <TbCalendarEvent className="h-5 w-5" />,
-    fields: ["startDate", "endDate", "savingsStopDate", "agmDate"],
   },
   {
     id: "contributions",
@@ -148,15 +148,31 @@ const EDITOR_ROLES = [
   "AssistantSecretary",
 ];
 
-const isoDate = (value?: string | null) => (value ? value.slice(0, 10) : "");
+/** The year asked for, else the open year, else the next planned one. */
+function pickYear(years: FinancialYear[], id: string | null) {
+  return (
+    years.find((year) => year.id === id) ??
+    years.find((year) => year.status === "OPEN") ??
+    years
+      .filter((year) => year.status === "PLANNED")
+      .sort((a, b) => a.startDate.localeCompare(b.startDate))[0] ??
+    years[0] ??
+    null
+  );
+}
 
 export function SystemSettingsPage() {
+  const prefix = useLocation().pathname.startsWith("/officials")
+    ? "/officials"
+    : "/dashboard";
   const user = useAuthStore((s) => s.user);
   const toastSuccess = useUiStore((s) => s.toastSuccess);
   const toastError = useUiStore((s) => s.toastError);
   const [params, setParams] = useSearchParams();
   const section =
     sections.find(({ id }) => id === params.get("section")) ?? sections[0];
+  const yearId = params.get("year");
+  const [years, setYears] = useState<FinancialYear[]>([]);
   const [financialYear, setFinancialYear] = useState<FinancialYear | null>(
     null,
   );
@@ -170,17 +186,21 @@ export function SystemSettingsPage() {
     user?.roles.some((role) => EDITOR_ROLES.includes(role)),
   );
 
+  const canListYears = Boolean(
+    user?.permissions.includes("financialYears.view"),
+  );
+  const planned = financialYear?.status === "PLANNED";
+  const editableYear = planned || financialYear?.status === "OPEN";
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { financialYear: fy } = await ledgerApi.getSystemSettings();
-      const next = withNumbers({
-        startDate: isoDate(fy.startDate),
-        endDate: isoDate(fy.endDate),
-        savingsStopDate: isoDate(fy.savingsStopDate),
-        agmDate: isoDate(fy.agmDate),
-        ...(fy.settings ?? {}),
-      });
+      const list = canListYears
+        ? await ledgerApi.listFinancialYears()
+        : [(await ledgerApi.getSystemSettings()).financialYear];
+      const fy = pickYear(list, yearId);
+      const next = withNumbers({ ...(fy?.settings ?? {}) });
+      setYears(list);
       setFinancialYear(fy);
       setValues(next);
       setSaved(next);
@@ -189,7 +209,7 @@ export function SystemSettingsPage() {
     } finally {
       setLoading(false);
     }
-  }, [toastError]);
+  }, [canListYears, toastError, yearId]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
@@ -203,26 +223,21 @@ export function SystemSettingsPage() {
   const form: SettingsForm = {
     values,
     saved,
-    disabled: loading || saving || !financialYear || !canEdit,
+    disabled: loading || saving || !editableYear || !canEdit,
     onChange: (field, value) =>
       setValues((current) => ({ ...current, [field]: value })),
   };
 
   const save = async () => {
-    if (!financialYear || !canEdit || invalid.length) return;
+    if (!financialYear || !editableYear || !canEdit || invalid.length) return;
     setSaving(true);
     try {
-      const payload = { ...values };
-      delete payload.id;
-      delete payload.financialYearId;
-      delete payload.memberDistributionVisible;
-      await ledgerApi.updateSystemSettings({
-        ...payload,
-        startDate: payload.startDate || undefined,
-        endDate: payload.endDate || undefined,
-        savingsStopDate: payload.savingsStopDate || undefined,
-        agmDate: payload.agmDate || undefined,
-      });
+      const payload: SettingsValues = Object.fromEntries(
+        changes.map((field) => [field, values[field]]),
+      );
+      if (planned)
+        await ledgerApi.upsertWelfareSettings(financialYear.id, payload);
+      else await ledgerApi.updateSystemSettings(payload);
       toastSuccess("System settings updated.");
       await load();
     } catch (error) {
@@ -236,7 +251,11 @@ export function SystemSettingsPage() {
     ? "You can view these settings. The chairperson or secretariat can change them."
     : !financialYear && section.fields
       ? "No open financial year is loaded, so its settings cannot be changed."
-      : null;
+      : planned
+        ? `${financialYear.name} is planned. These settings apply once it is activated, and its amounts are emailed to members then.`
+        : financialYear && !editableYear && section.fields
+          ? `${financialYear.name} is ${formatStatusLabel(financialYear.status).toLowerCase()}, so its settings can only be viewed.`
+          : null;
 
   return (
     <AdminPageLayout className="pb-8">
@@ -245,15 +264,35 @@ export function SystemSettingsPage() {
         subtitle="Set the rules that contributions, meetings, loans and vouchers follow."
         action={
           <>
-            <StatusBadge
-              variant={financialYear?.status === "OPEN" ? "success" : "warning"}
-            >
-              {financialYear
-                ? `${financialYear.name} · ${financialYear.status}`
-                : loading
-                  ? "Loading"
-                  : "No active financial year"}
-            </StatusBadge>
+            {years.length > 1 ? (
+              <div className="w-48">
+                <Select
+                  aria-label="Financial year"
+                  options={years.map((year) => ({
+                    value: year.id,
+                    label: `${year.name} (${formatStatusLabel(year.status).toLowerCase()})`,
+                  }))}
+                  value={financialYear?.id ?? ""}
+                  disabled={loading || saving || dirty}
+                  onChange={(event) =>
+                    setParams(
+                      { section: section.id, year: event.target.value },
+                      { replace: true },
+                    )
+                  }
+                />
+              </div>
+            ) : (
+              <StatusBadge
+                variant={financialYear?.status === "OPEN" ? "success" : "warning"}
+              >
+                {financialYear
+                  ? `${financialYear.name} · ${financialYear.status}`
+                  : loading
+                    ? "Loading"
+                    : "No active financial year"}
+              </StatusBadge>
+            )}
             {canEdit ? null : <StatusBadge variant="default">View only</StatusBadge>}
             <Button
               size="sm"
@@ -284,14 +323,33 @@ export function SystemSettingsPage() {
                       ?.fields?.some((field) => changes.includes(field)),
                   )
             }
-            onSelect={(id) => setParams({ section: id }, { replace: true })}
+            onSelect={(id) =>
+              setParams(
+                yearId ? { section: id, year: yearId } : { section: id },
+                { replace: true },
+              )
+            }
           >
             {notice ? (
               <p className="px-2 text-xs text-gray-700 lg:text-[0.8rem]">
                 {notice}
               </p>
             ) : null}
-            {section.id === "year" ? <YearSection form={form} /> : null}
+            {section.id === "year" && financialYear ? (
+              <YearSection
+                year={financialYear}
+                action={
+                  canListYears ? (
+                    <Link
+                      to={`${prefix}/ledger/financial-years`}
+                      className="text-xs font-semibold text-primary-700 underline underline-offset-2 lg:text-[0.8rem]"
+                    >
+                      Financial Years
+                    </Link>
+                  ) : null
+                }
+              />
+            ) : null}
             {section.id === "contributions" ? (
               <ContributionsSection form={form} />
             ) : null}
@@ -334,7 +392,11 @@ export function SystemSettingsPage() {
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         title="Save system settings?"
-        message="These values are used immediately by new contribution validation, meeting workflows, fines, loan calculations, and financial-year rules."
+        message={
+          planned
+            ? `These values apply to ${financialYear.name} once it is activated.`
+            : "These values are used immediately by new contribution validation, meeting workflows, fines and loan calculations."
+        }
         confirmText="Save Settings"
         onConfirm={() => void save()}
       />

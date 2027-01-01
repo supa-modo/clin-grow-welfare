@@ -13,9 +13,12 @@ const settings = {
 };
 const year = { id: 'fy', name: 'FY2026', status: 'OPEN', startDate: '2026-01-01T00:00:00Z', endDate: '2026-12-20T20:59:59Z', savingsStopDate: '2026-09-24T00:00:00Z', agmDate: '2026-12-17T00:00:00Z' };
 
-async function setup(page: Page, role = 'SystemAdmin') {
-  const user = { id: 'u1', name: 'Amina Admin', memberId: null, memberConstitutionAccepted: true, roles: [role], permissions: ['welfareSettings.view', 'officialsPortal.dashboard.view'] };
-  const state = { settings: { ...settings } as Record<string, unknown>, writes: [] as Record<string, unknown>[], audits: 0 };
+const planned = { ...year, id: 'fy27', name: 'FY2027', status: 'PLANNED', startDate: '2026-12-31T21:00:00Z', endDate: '2027-12-20T20:59:59Z', savingsStopDate: '2027-09-30T00:00:00Z', agmDate: '2027-12-16T00:00:00Z' };
+const closed = { ...year, id: 'fy25', name: 'FY2025', status: 'CLOSED' };
+
+async function setup(page: Page, role = 'SystemAdmin', years?: Array<typeof year>) {
+  const user = { id: 'u1', name: 'Amina Admin', memberId: null, memberConstitutionAccepted: true, roles: [role], permissions: ['welfareSettings.view', 'officialsPortal.dashboard.view', ...(years ? ['financialYears.view', 'financialYears.update'] : [])] };
+  const state = { settings: { ...settings } as Record<string, unknown>, writes: [] as Record<string, unknown>[], yearWrites: [] as Array<{ path: string; body: unknown }>, audits: 0 };
   await page.addInitScript(value => { localStorage.setItem('clingrow_token', 'test-session'); localStorage.setItem('clingrow_user', JSON.stringify(value)); }, user);
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
@@ -24,6 +27,8 @@ async function setup(page: Page, role = 'SystemAdmin') {
     if (path.endsWith('/ledger/member-distribution-visibility')) body = { financialYearId: 'fy', financialYearName: 'FY2026', visible: false };
     if (path.endsWith('/ledger/session-lengths')) body = { portalDays: 7, appDays: 7 };
     if (path.endsWith('/loans/integrity-audit')) { state.audits += 1; body = { data: { generatedAt: '2026-12-01', checkedLoans: 4, issueCount: 0, errorCount: 0, warningCount: 0, healthy: true, issues: [] } }; }
+    if (path.endsWith('/ledger/financial-years')) body = { years: (years ?? []).map(item => ({ ...item, settings })) };
+    if (/\/financial-years\/[^/]+\/settings$/.test(path)) { state.yearWrites.push({ path, body: route.request().postDataJSON() }); body = { settings }; }
     if (path.endsWith('/ledger/system-settings')) {
       if (route.request().method() === 'PUT') { const write = route.request().postDataJSON(); state.writes.push(write); state.settings = { ...state.settings, ...write }; }
       body = { financialYear: { ...year, settings: state.settings } };
@@ -40,10 +45,7 @@ const save = (page: Page) => page.getByRole('button', { name: 'Save changes' });
 test('every setting keeps its saved value and is sent back when saved', async ({ page }) => {
   const state = await setup(page);
   await page.goto('/dashboard/settings');
-  await expect(page.getByLabel('Start date')).toHaveValue('01/01/2026');
-  await expect(page.getByLabel('End date')).toHaveValue('20/12/2026');
-  await expect(page.getByLabel('Savings stop date')).toHaveValue('24/09/2026');
-  await expect(page.getByLabel('AGM / year close date')).toHaveValue('17/12/2026');
+  for (const date of ['1 January 2026', '20 December 2026', '24 September 2026', '17 December 2026']) await expect(page.getByText(date, { exact: true })).toBeVisible();
   const numbers: Record<string, Array<[string, string]>> = {
     Contributions: [['Registration fee (KES)', '1000'], ['Minimum share capital (KES)', '500'], ['Maximum share capital (KES)', '5000'], ['Minimum weekly savings (KES)', '250'], ['Maximum weekly savings (KES)', '1000'], ['Monthly welfare kitty (KES)', '250']],
     Meetings: [['Late attendance fine (KES)', '100'], ['Absent with apology fee (KES)', '150'], ['Absent without apology fine (KES)', '200'], ['Weekly savings not paid fine (KES)', '250']],
@@ -69,14 +71,50 @@ test('every setting keeps its saved value and is sent back when saved', async ({
   await expect(save(page)).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({
-    startDate: '2026-01-01', endDate: '2026-12-20', savingsStopDate: '2026-09-24', agmDate: '2026-12-17',
     registrationFeeAmount: 1001, minShareCapital: 501, maxShareCapital: 5001, minWeeklySavings: 251, maxWeeklySavings: 1001, monthlyWelfareContribution: 251,
     lateFine: 101, monthlyAbsentFineWithApology: 151, monthlyAbsentFineWithoutApology: 201, unpaidWeeklySavingsFine: 251,
     loanInterestRateMonthly: 11, loanMultiplierLimit: 4, loanMinimumPercent: 71, loanStandardTermDays: 29, loanMaxRolloverMonths: 4, latePenaltyRate: 21, loanLatePenaltyFixed: 101,
     meetingEmailRemindersEnabled: false, emailNotificationsEnabled: false,
     voucherManagementApproverRoles: ['CHAIRPERSON', 'SECRETARY'], voucherRequiredSignatoryRoles: ['CHAIRPERSON'],
   });
-  for (const field of ['id', 'financialYearId', 'memberDistributionVisible']) expect(state.writes[0]).not.toHaveProperty(field);
+  for (const field of ['id', 'financialYearId', 'memberDistributionVisible', 'startDate', 'endDate', 'savingsStopDate', 'agmDate']) expect(state.writes[0]).not.toHaveProperty(field);
+});
+
+test('shows the dates without a way to change them, and saves only what changed', async ({ page }) => {
+  const state = await setup(page, 'Secretary', [planned, year]);
+  await page.goto('/officials/settings');
+  await expect(page.getByText('1 January 2026', { exact: true })).toBeVisible();
+  await expect(page.locator('main').getByRole('textbox')).toHaveCount(0);
+  await expect(page.locator('main').getByRole('link', { name: 'Financial Years' })).toHaveAttribute('href', '/officials/ledger/financial-years');
+  await open(page, 'Contributions');
+  await number(page, 'Registration fee (KES)').fill('1200');
+  await save(page).click();
+  await page.getByRole('button', { name: 'Save Settings' }).click();
+  await expect.poll(() => state.writes).toEqual([{ registrationFeeAmount: 1200 }]);
+  expect(state.yearWrites).toEqual([]);
+});
+
+test('sets the amounts of a planned year before it is activated', async ({ page }) => {
+  const state = await setup(page, 'Secretary', [planned, closed]);
+  // With no open year, the planned one is shown first.
+  await page.goto('/officials/settings');
+  await expect(page.getByText('FY2027 is planned.')).toBeVisible();
+  await expect(page.getByText('1 January 2027', { exact: true })).toBeVisible();
+  await open(page, 'Meetings');
+  await number(page, 'Late attendance fine (KES)').fill('120');
+  await save(page).click();
+  await page.getByRole('button', { name: 'Save Settings' }).click();
+  await expect.poll(() => state.yearWrites).toEqual([{ path: '/api/ledger/financial-years/fy27/settings', body: { lateFine: 120 } }]);
+  expect(state.writes).toEqual([]);
+});
+
+test('a closed year can be viewed but not changed', async ({ page }) => {
+  await setup(page, 'SystemAdmin', [planned, year, closed]);
+  await page.goto('/dashboard/settings?section=loans&year=fy25');
+  await expect(page.getByText('FY2025 is closed, so its settings can only be viewed.')).toBeVisible();
+  await expect(number(page, 'Loan multiplier limit')).toBeDisabled();
+  await open(page, 'Contributions');
+  await expect(page).toHaveURL(/year=fy25/);
 });
 
 test('catches wrong values before saving and marks what changed', async ({ page }) => {

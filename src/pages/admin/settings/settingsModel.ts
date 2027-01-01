@@ -4,12 +4,7 @@ export type VoucherSignatoryRole = NonNullable<
   WelfareSetting["voucherRequiredSignatoryRoles"]
 >[number];
 
-export type SettingsValues = Partial<WelfareSetting> & {
-  startDate?: string;
-  endDate?: string;
-  savingsStopDate?: string;
-  agmDate?: string;
-};
+export type SettingsValues = Partial<WelfareSetting>;
 export type SettingsField = keyof SettingsValues;
 
 export type SettingsForm = {

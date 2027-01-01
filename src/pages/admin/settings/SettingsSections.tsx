@@ -1,50 +1,65 @@
-import {
-  DateRow,
-  NumberRow,
-  OfficersPanel,
-  SwitchRow,
-} from "./SettingsFields";
-import { SettingsPanel } from "./SettingsPanel";
+import type { ReactNode } from "react";
+import type { FinancialYear } from "@/types/ledger";
+import { NumberRow, OfficersPanel, SwitchRow } from "./SettingsFields";
+import { SettingRow, SettingsPanel } from "./SettingsPanel";
 import type { SettingsForm } from "./settingsModel";
 
 type SectionProps = { form: SettingsForm };
 
-export function YearSection({ form }: SectionProps) {
+const calendarDay = (value?: string | null) =>
+  value
+    ? new Date(value).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Africa/Nairobi",
+      })
+    : "Not set";
+
+const DateValue = ({ value }: { value?: string | null }) => (
+  <span className="whitespace-nowrap text-sm font-bold text-gray-800 lg:text-[0.9rem]">
+    {calendarDay(value)}
+  </span>
+);
+
+/** View only: the dates are changed under Financial Years. */
+export function YearSection({
+  year,
+  action,
+}: {
+  year: FinancialYear;
+  action?: ReactNode;
+}) {
   return (
     <>
       <SettingsPanel
         title="Operating period"
-        description="The dates of the open financial year."
+        description="The dates are changed under Financial Years."
+        action={action}
       >
-        <DateRow
-          form={form}
-          name="startDate"
-          title="Start date"
-          help="The first day of the open operating period."
-        />
-        <DateRow
-          form={form}
-          name="endDate"
-          title="End date"
-          help="The last day of the financial year."
-        />
+        <SettingRow title="Start date" help="The first day of the year.">
+          <DateValue value={year.startDate} />
+        </SettingRow>
+        <SettingRow title="End date" help="The last day of the year.">
+          <DateValue value={year.endDate} />
+        </SettingRow>
       </SettingsPanel>
       <SettingsPanel
         title="Closing the year"
         description="Lending stays closed from the savings stop date until the next financial year opens."
       >
-        <DateRow
-          form={form}
-          name="savingsStopDate"
+        <SettingRow
           title="Savings stop date"
           help="Meetings on or after this date collect fines and loan repayments only, with no weekly savings or new lending. The constitution sets it as the last Thursday of September."
-        />
-        <DateRow
-          form={form}
-          name="agmDate"
+        >
+          <DateValue value={year.savingsStopDate} />
+        </SettingRow>
+        <SettingRow
           title="AGM / year close date"
           help="The date used for the annual general meeting and year close."
-        />
+        >
+          <DateValue value={year.agmDate} />
+        </SettingRow>
       </SettingsPanel>
     </>
   );

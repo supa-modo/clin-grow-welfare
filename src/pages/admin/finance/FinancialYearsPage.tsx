@@ -1,25 +1,23 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { FiPlus, FiSettings, FiLock } from "react-icons/fi";
+import { FiLock } from "react-icons/fi";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
 import { CenteredDialog } from "@/components/ui/CenteredDialog";
 import DateInput from "@/components/ui/DateInput";
 import Input from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
 import { StatCard } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/Feedback";
 import { StatCardsSkeleton, TableBlockSkeleton } from "@/components/ui/Skeleton";
 import { NotificationModal } from "@/components/ui/NotificationModal";
 import { FinancialYearStatusBadge } from "@/components/ledger/FinancialYearStatusBadge";
+import { nairobiDateInput } from "@/lib/formatDateTime";
 import { ledgerApi } from "@/services/ledgerApi";
 import { useAuthStore } from "@/store/auth";
 import { useUiStore } from "@/store/uiStore";
-import type { FinancialYear, WelfareSetting } from "@/types/ledger";
-import ToggleSwitch from "@/components/ui/ToggleSwitch";
-import { FaSave } from "react-icons/fa";
-import { TbCalendarPlus, TbPlus } from "react-icons/tb";
+import type { FinancialYear } from "@/types/ledger";
+import { TbCalendarPlus } from "react-icons/tb";
 
 function money(n: number) {
   return `KES ${Number(n).toLocaleString()}`;
@@ -53,13 +51,10 @@ export function FinancialYearsPage() {
   const [error, setError] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [editingYear, setEditingYear] = useState<FinancialYear | null>(null);
-  const [showSettings, setShowSettings] = useState<FinancialYear | null>(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(defaultFinancialYearForm());
-  const [settingsForm, setSettingsForm] = useState<Partial<WelfareSetting>>({});
   const [confirm, setConfirm] = useState<
     | null
-    | { kind: "saveSettings" }
     | { kind: "close"; fy: FinancialYear }
     | { kind: "activate"; fy: FinancialYear }
   >(null);
@@ -68,21 +63,6 @@ export function FinancialYearsPage() {
   const canCreateYear = permissions.includes("financialYears.create");
   const canEditYear = permissions.includes("financialYears.update");
   const canCloseYear = permissions.includes("financialYears.close");
-  const canEditSettings = Boolean(
-    user?.roles.some((role) =>
-      [
-        "SystemAdmin",
-        "Chairperson",
-        "Secretary",
-        "AssistantSecretary",
-      ].includes(role),
-    ),
-  );
-  const settingsReadOnly =
-    !canEditSettings ||
-    showSettings?.status === "CLOSED" ||
-    showSettings?.status === "CLOSING" ||
-    showSettings?.status === "AUDITED";
 
   const load = () => {
     setLoading(true);
@@ -96,31 +76,6 @@ export function FinancialYearsPage() {
   useEffect(() => {
     load();
   }, []);
-
-  const openSettings = (fy: FinancialYear) => {
-    setShowSettings(fy);
-    if (fy.settings) {
-      setSettingsForm({
-        registrationFeeAmount: fy.settings.registrationFeeAmount,
-        minShareCapital: fy.settings.minShareCapital,
-        maxShareCapital: fy.settings.maxShareCapital,
-        minWeeklySavings: fy.settings.minWeeklySavings,
-        maxWeeklySavings: fy.settings.maxWeeklySavings,
-        monthlyWelfareContribution: fy.settings.monthlyWelfareContribution,
-        loanInterestRateMonthly: fy.settings.loanInterestRateMonthly,
-        loanMultiplierLimit: fy.settings.loanMultiplierLimit,
-        loanStandardTermDays: fy.settings.loanStandardTermDays,
-        loanMaxRolloverMonths: fy.settings.loanMaxRolloverMonths,
-        latePenaltyRate: fy.settings.latePenaltyRate,
-        loanLatePenaltyFixed: fy.settings.loanLatePenaltyFixed,
-        lateFine: fy.settings.lateFine,
-        monthlyAbsentFineWithApology: fy.settings.monthlyAbsentFineWithApology,
-        monthlyAbsentFineWithoutApology:
-          fy.settings.monthlyAbsentFineWithoutApology,
-        meetingEmailRemindersEnabled: fy.settings.meetingEmailRemindersEnabled,
-      });
-    }
-  };
 
   const submitNew = async () => {
     setSaving(true);
@@ -156,26 +111,6 @@ export function FinancialYearsPage() {
     }
   };
 
-  const saveSettings = async () => {
-    if (!showSettings || settingsReadOnly) return;
-    setSaving(true);
-    try {
-      await ledgerApi.upsertWelfareSettings(showSettings.id, settingsForm);
-      setConfirm(null);
-      setShowSettings(null);
-      toastSuccess("Financial year settings saved.");
-      load();
-    } catch (e: any) {
-      toastError(
-        e.response?.data?.error ??
-          e.response?.data?.message ??
-          "Failed to save settings",
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const closeFY = async (fy: FinancialYear) => {
     try {
       await ledgerApi.closeFinancialYear(fy.id);
@@ -205,7 +140,7 @@ export function FinancialYearsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Financial Years"
-        subtitle="Manage financial years and welfare configuration settings"
+        subtitle="Plan, activate and close financial years"
         action={
           canCreateYear ? (
             <Button
@@ -284,35 +219,18 @@ export function FinancialYearsPage() {
               header: "",
               render: (fy) => (
                 <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    icon={<FiSettings size={14} />}
-                    onClick={() => openSettings(fy)}
-                  >
-                    {canEditSettings &&
-                    !["CLOSED", "AUDITED"].includes(fy.status)
-                      ? "Settings"
-                      : "View"}
-                  </Button>
                   {canEditYear && ["OPEN", "PLANNED"].includes(fy.status) && (
                     <Button
                       size="sm"
                       variant="ghost"
                       onClick={() => {
-                        const date = (v: string | null | undefined) =>
-                          v
-                            ? new Date(new Date(v).getTime() + 10800000)
-                                .toISOString()
-                                .slice(0, 10)
-                            : "";
                         setEditingYear(fy);
                         setForm({
                           name: fy.name,
-                          startDate: date(fy.startDate),
-                          endDate: date(fy.endDate),
-                          agmDate: date(fy.agmDate),
-                          savingsStopDate: date(fy.savingsStopDate),
+                          startDate: nairobiDateInput(fy.startDate),
+                          endDate: nairobiDateInput(fy.endDate),
+                          agmDate: nairobiDateInput(fy.agmDate),
+                          savingsStopDate: nairobiDateInput(fy.savingsStopDate),
                         });
                         setShowNew(true);
                       }}
@@ -417,121 +335,23 @@ export function FinancialYearsPage() {
         </div>
       </CenteredDialog>
 
-      {/* Settings Modal */}
-      {showSettings && (
-        <Modal
-          open={!!showSettings}
-          title={`Welfare Settings — ${showSettings.name}`}
-          onClose={() => setShowSettings(null)}
-          size="lg"
-          footer={
-            <div className="flex justify-end gap-2 px-5 py-3">
-              <Button variant="secondary" onClick={() => setShowSettings(null)}>
-                Cancel
-              </Button>
-              {!settingsReadOnly ? (
-                <Button
-                  onClick={() => setConfirm({ kind: "saveSettings" })}
-                  icon={<FaSave className="w-4 h-4" />}
-                  isLoading={saving}
-                  loadingText="Saving..."
-                >
-                  Save Settings
-                </Button>
-              ) : null}
-            </div>
-          }
-        >
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-              <label className="col-span-2 flex items-center justify-between gap-3 rounded-lg border border-ink-100 bg-ink-50 px-3 py-2 text-xs font-semibold text-ink-700">
-                <span>Send meeting schedule, notice, and reminder emails</span>
-                <ToggleSwitch
-                  checked={Boolean(
-                    settingsForm.meetingEmailRemindersEnabled ?? true,
-                  )}
-                  onChange={(checked) =>
-                    setSettingsForm({
-                      ...settingsForm,
-                      meetingEmailRemindersEnabled: checked,
-                    })
-                  }
-                />
-              </label>
-              {[
-                ["registrationFeeAmount", "Registration Fee (KES)"],
-                ["minShareCapital", "Min Share Capital (KES)"],
-                ["maxShareCapital", "Max Share Capital (KES)"],
-                ["minWeeklySavings", "Min Weekly Savings (KES)"],
-                ["maxWeeklySavings", "Max Weekly Savings (KES)"],
-                ["monthlyWelfareContribution", "Monthly Welfare Kitty (KES)"],
-                ["loanInterestRateMonthly", "Loan Interest Rate (% monthly)"],
-                ["loanMultiplierLimit", "Loan Multiplier"],
-                ["loanStandardTermDays", "Standard Loan Term (Days)"],
-                ["loanMaxRolloverMonths", "Max Rollover Months"],
-                ["latePenaltyRate", "Late Penalty Rate (%)"],
-                ["loanLatePenaltyFixed", "Fixed Late Loan Penalty (KES)"],
-                ["lateFine", "Meeting Lateness Fine (KES)"],
-                [
-                  "monthlyAbsentFineWithApology",
-                  "Absent With Apology Fee (KES)",
-                ],
-                [
-                  "monthlyAbsentFineWithoutApology",
-                  "Absent Without Apology Fine (KES)",
-                ],
-              ].map(([field, label]) => (
-                <div key={field}>
-                  <label className="block text-xs font-semibold text-ink-600 mb-1">
-                    {label}
-                  </label>
-                  <input
-                    type="number"
-                    disabled={settingsReadOnly}
-                    className="w-full rounded-lg border border-ink-300 px-3 py-2 text-sm disabled:bg-ink-50"
-                    value={
-                      (settingsForm[field as keyof WelfareSetting] as
-                        | string
-                        | number
-                        | undefined) ?? ""
-                    }
-                    onChange={(e) =>
-                      setSettingsForm({
-                        ...settingsForm,
-                        [field]: Number(e.target.value),
-                      })
-                    }
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </Modal>
-      )}
-
       <NotificationModal
         isOpen={Boolean(confirm)}
         onClose={() => setConfirm(null)}
         title={
           confirm?.kind === "activate"
             ? "Activate planned year?"
-            : confirm?.kind === "saveSettings"
-              ? "Save financial year settings?"
-              : "Close financial year?"
+            : "Close financial year?"
         }
         message={
           confirm?.kind === "activate"
-            ? "Open this year for contributions, meetings and loans. The previous year must be closed and all payouts complete."
-            : confirm?.kind === "saveSettings"
-              ? "These settings are used by contribution validation, meeting workflows, fines, and loan calculations."
-              : `This will close ${confirm?.kind === "close" ? confirm.fy.name : "the financial year"} and block new postings.`
+            ? "Open this year for contributions, meetings and loans. The previous year must be closed and all payouts complete. Members are emailed the year's amounts, so check them in Settings first."
+            : `This will close ${confirm?.kind === "close" ? confirm.fy.name : "the financial year"} and block new postings.`
         }
         confirmText={
           confirm?.kind === "activate"
             ? "Activate year"
-            : confirm?.kind === "saveSettings"
-              ? "Save Settings"
-              : "Close Year"
+            : "Close Year"
         }
         type={confirm?.kind === "close" ? "delete" : "confirm"}
         onConfirm={() => {
@@ -551,7 +371,6 @@ export function FinancialYearsPage() {
               )
               .finally(() => setSaving(false));
           }
-          if (confirm?.kind === "saveSettings") void saveSettings();
           if (confirm?.kind === "close") void closeFY(confirm.fy);
         }}
       />
