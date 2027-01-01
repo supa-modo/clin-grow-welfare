@@ -28,7 +28,7 @@ test('AGM payout requires a reference and clears one member after recording paym
  await setup(page,(path,method,body)=>{
   if(path==='/ledger/financial-years')return {years:[year]};
   if(path==='/audit-year-end/year-end/fy')return {data:{financialYear:year,closing:{id:'closing',status:'POSTED'},members:[{...member,...(paid?{paidAt:new Date().toISOString(),paymentReference:paid.paymentReference}:{})}],blockers:[],memberCapital:5000,surplus:1100,totalPayout:6100,paidAmount:paid?6100:0,remainingPayout:paid?0:6100,welfareKitty:2000,availableCash:paid?2000:8100}};
-  if(path==='/audit-year-end/allocations/allocation/pay'){paid=body;return {data:{}};}
+  if(path==='/audit-year-end/allocations/allocation/pay'){paid=body;return {allocation:{confirmationEmail:'QUEUED'}};}
  });
  await page.goto('/officials/ledger/agm-distribution');
  await expect(page.getByRole('button',{name:'Close year',exact:true})).toBeDisabled();
@@ -38,9 +38,27 @@ test('AGM payout requires a reference and clears one member after recording paym
  await modal.getByLabel('Payment reference',{exact:true}).fill('BANK-TEST-001');
  await modal.getByRole('button',{name:'Record payment',exact:true}).click();
  await expect.poll(()=>paid?.paymentReference).toBe('BANK-TEST-001');expect(paid.paymentMethod).toBe('BANK');
+ await expect(page.getByText('The confirmation email is queued.',{exact:true})).toBeVisible();
  await expect(page.getByText('BANK-TEST-001',{exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Close year',exact:true})).toBeEnabled();
 });
+for(const [status,note] of [['NO_EMAIL','The member has no email address, so no confirmation was sent.'],['NOT_CONFIRMED','The confirmation email may not have been sent. Tell the member directly.'],[undefined,null]] as const)
+ test(`AGM payout message when the email status is ${status??'not sent by the server'}`,async({page})=>{
+  await setup(page,path=>{
+   if(path==='/ledger/financial-years')return {years:[year]};
+   if(path==='/audit-year-end/year-end/fy')return {data:{financialYear:year,closing:{id:'closing',status:'POSTED'},members:[{id:'allocation',memberId:'m',memberName:'Test Member',membershipNumber:'CG1',shareBalance:1000,savingsBalance:0,allocatedAmount:0,totalPayout:1000}],blockers:[],memberCapital:1000,surplus:0,totalPayout:1000,paidAmount:0,remainingPayout:1000,welfareKitty:0,availableCash:1000}};
+   if(path.endsWith('/pay'))return {allocation:{confirmationEmail:status}};
+  });
+  await page.goto('/officials/ledger/agm-distribution');
+  await page.getByRole('button',{name:'Record payment',exact:true}).click();
+  await page.getByRole('dialog').getByLabel('Payment reference',{exact:true}).fill('CASH-TEST-002');
+  await page.getByRole('dialog').getByRole('button',{name:'Record payment',exact:true}).click();
+  await expect(page.getByText('Payment to Test Member recorded',{exact:true})).toBeVisible();
+  if(note)await expect(page.getByText(note,{exact:true})).toBeVisible();
+  else await expect(page.getByText(/confirmation/)).toHaveCount(0);
+  await page.screenshot({path:`../output/ui/agm-payout-${status??'none'}.png`});
+ });
+
 test('welfare expense approval precedes recording its payment',async({page})=>{
  const expense:any={id:'e',description:'AGM venue hire',payee:'Meeting venue',amount:500,status:'SUBMITTED',financialYear:year};let payment:any;
  await setup(page,(path,method,body)=>{
