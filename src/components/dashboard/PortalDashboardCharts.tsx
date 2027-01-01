@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { useId, useMemo, useState } from "react";
+import clsx from "clsx";
 import { Link } from "react-router-dom";
 import {
-  Bar,
-  BarChart,
+  Area,
+  AreaChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -25,28 +26,83 @@ function compact(value: number) {
   }).format(value);
 }
 
+type TrendPeriod = 6 | 9 | 12;
+
+const TREND_PERIODS: Array<{ months: TrendPeriod; label: string }> = [
+  { months: 6, label: "6M" },
+  { months: 9, label: "9M" },
+  { months: 12, label: "1Y" },
+];
+
 export function ContributionsChart({ charts }: { charts: ExecutiveCharts }) {
-  const data = charts.contributionsByMonth;
+  const [period, setPeriod] = useState<TrendPeriod>(6);
+  const gradientId = useId();
+  const trend: Array<{ month: string; year?: number; amount: number }> =
+    charts.contributionsTrend ?? charts.contributionsByMonth;
+  // A server that sends only six months gets no choice of period.
+  const periods = TREND_PERIODS.filter((option) => option.months <= trend.length);
+  const data = trend.slice(-period).map((row, index, rows) => ({
+    ...row,
+    name: [row.month, row.year].filter(Boolean).join(" "),
+    current: index === rows.length - 1,
+  }));
   const total = data.reduce((sum, row) => sum + row.amount, 0);
   return (
     <Panel
       className="flex flex-col"
       title="Contributions"
-      description="Money received from members, last 6 months"
+      description={`Last ${period} months`}
       action={
-        <p className="text-right text-base font-bold tabular-nums text-ink-900">{money(total)}</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="font-googleflex text-lg font-extrabold tabular-nums tracking-[0.02rem] text-ink-900">
+            {money(total)}
+          </p>
+          {periods.length > 1 ? (
+            <div
+              role="group"
+              aria-label="Contributions period"
+              className="inline-flex rounded-full border border-ink-200 bg-white p-0.5"
+            >
+              {periods.map((option) => (
+                <button
+                  key={option.months}
+                  type="button"
+                  aria-label={`Last ${option.months} months`}
+                  aria-pressed={option.months === period}
+                  onClick={() => setPeriod(option.months)}
+                  className={clsx(
+                    "rounded-full px-3 py-1 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600",
+                    option.months === period
+                      ? "bg-primary-700 text-white"
+                      : "text-ink-600 hover:bg-ink-50 hover:text-ink-900",
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
       }
     >
       {total > 0 ? (
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 8, right: 0, bottom: 0, left: -8 }}>
+            <AreaChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: -8 }}>
+              <defs>
+                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--color-primary-700)" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="var(--color-primary-700)" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
               <CartesianGrid stroke="#e9eef5" vertical={false} />
               <XAxis
-                dataKey="month"
+                dataKey="name"
+                tickFormatter={(name) => String(name).split(" ")[0]}
                 tick={{ fill: "#4d5a6e", fontSize: 13 }}
                 axisLine={{ stroke: "#d5deea" }}
                 tickLine={false}
+                interval="preserveStartEnd"
               />
               <YAxis
                 tickFormatter={(value) => compact(Number(value))}
@@ -56,7 +112,10 @@ export function ContributionsChart({ charts }: { charts: ExecutiveCharts }) {
                 width={56}
               />
               <Tooltip
-                cursor={{ fill: "#f6f8fb" }}
+                cursor={{ stroke: "#b4c2d5" }}
+                labelFormatter={(name, payload) =>
+                  payload?.[0]?.payload.current ? `${name}, so far` : name
+                }
                 formatter={(value) => [money(value), "Received"]}
                 contentStyle={{
                   borderRadius: 12,
@@ -64,19 +123,24 @@ export function ContributionsChart({ charts }: { charts: ExecutiveCharts }) {
                   fontSize: 13,
                   color: "#121826",
                 }}
+                itemStyle={{ color: "#121826", fontWeight: 700 }}
               />
-              <Bar
+              {/* Monotone keeps the curve from dipping below zero between months. */}
+              <Area
+                isAnimationActive={false}
+                type="monotone"
                 dataKey="amount"
-                fill="var(--color-primary-700)"
-                radius={[4, 4, 0, 0]}
-                maxBarSize={44}
+                stroke="var(--color-primary-700)"
+                strokeWidth={2}
+                fill={`url(#${gradientId})`}
+                activeDot={{ r: 5, fill: "var(--color-primary-700)", stroke: "#fff", strokeWidth: 2 }}
               />
-            </BarChart>
+            </AreaChart>
           </ResponsiveContainer>
         </div>
       ) : (
         <p className="py-16 text-center text-sm text-ink-500">
-          No contributions in the last 6 months.
+          No contributions in the last {period} months.
         </p>
       )}
     </Panel>

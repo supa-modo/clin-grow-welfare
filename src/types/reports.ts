@@ -1,6 +1,8 @@
 export type ExecutiveCharts = {
   memberStatusBreakdown: Array<{ status: string; count: number }>;
   contributionsByMonth: Array<{ month: string; amount: number }>;
+  /** The last 12 months, oldest first. Missing from servers released before it was added. */
+  contributionsTrend?: Array<{ month: string; year: number; amount: number }>;
   membersJoinedByMonth: Array<{ month: string; count: number }>;
 };
 
