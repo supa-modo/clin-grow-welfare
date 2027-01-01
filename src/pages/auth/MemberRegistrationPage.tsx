@@ -13,7 +13,7 @@ import {
 } from "react-icons/tb";
 
 import { Button } from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
+import FloatingLabelInput from "@/components/ui/FloatingLabelInput";
 import {
   AuthErrorBanner,
   AuthLogoHeader,
@@ -134,89 +134,89 @@ export function MemberRegistrationPage() {
       >
         <div className="flex flex-col gap-4 px-1 lg:px-4">
           <div>
-            <p className="pb-2 pl-1 text-xs lg:text-sm font-semibold text-secondary-600">
+            <p className="pb-3.5 pl-1 text-xs lg:text-sm font-semibold text-secondary-600">
               Fill in Your Personal Details
             </p>
 
-            <div className="grid gap-3 grid-cols-2 mb-2.5">
-              <Input
+            <div className="grid gap-x-3 gap-y-4 grid-cols-2 mb-4">
+              <FloatingLabelInput
                 label="First name"
-                labelClassName="text-gray-600"
                 placeholder="- Opuk"
                 error={errors.firstName?.message}
                 autoComplete="given-name"
+                className="min-h-11 rounded-xl text-base font-medium text-gray-800 placeholder:text-[0.8125rem] lg:text-sm"
                 {...register("firstName")}
               />
-              <Input
+              <FloatingLabelInput
                 label="Last name"
-                labelClassName="text-gray-600"
                 placeholder="- Jamandas"
                 error={errors.lastName?.message}
                 autoComplete="family-name"
+                className="min-h-11 rounded-xl text-base font-medium text-gray-800 placeholder:text-[0.8125rem] lg:text-sm"
                 {...register("lastName")}
               />
             </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <Input
+            <div className="grid gap-x-3 gap-y-4 md:grid-cols-2">
+              <FloatingLabelInput
                 label="Email"
-                labelClassName="text-gray-600"
                 type="email"
                 inputMode="email"
                 leftIcon={<TbMailFilled className="h-4 md:h-5 w-4 md:w-5" />}
                 placeholder="you@example.com"
                 error={errors.email?.message}
                 autoComplete="email"
+                className="min-h-11 rounded-xl text-base font-medium text-gray-800 placeholder:text-[0.8125rem] lg:text-sm"
                 {...register("email")}
               />
-              <Input
+              <FloatingLabelInput
                 label="Phone"
-                labelClassName="text-gray-600"
                 type="tel"
                 inputMode="tel"
                 leftIcon={<TbPhoneCall className="h-4 md:h-5 w-4 md:w-5" />}
                 placeholder="07..."
                 error={errors.phone?.message}
                 autoComplete="tel"
+                className="min-h-11 rounded-xl text-base font-medium text-gray-800 placeholder:text-[0.8125rem] lg:text-sm"
                 {...register("phone")}
               />
-              <Input
+              <FloatingLabelInput
                 label="ID number"
-                labelClassName="text-gray-600"
                 placeholder="Your national ID Number"
                 error={errors.idNumber?.message}
                 wrapperClassName="sm:col-span-2"
+                className="min-h-11 rounded-xl text-base font-medium text-gray-800 placeholder:text-[0.8125rem] lg:text-sm"
                 {...register("idNumber")}
               />
             </div>
           </div>
 
           <div className="border-t border-ink-100 pt-4">
-            <p className="pb-2 pl-1 text-xs lg:text-sm font-semibold text-secondary-600">
+            <p className="pb-3.5 pl-1 text-xs lg:text-sm font-semibold text-secondary-600">
               Beneficiary Information
             </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Input
+            <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
+              <FloatingLabelInput
                 label="Full name"
-                labelClassName="text-gray-600"
                 placeholder="Beneficiary name"
                 error={errors.beneficiaryName?.message}
+                className="min-h-11 rounded-xl text-base font-medium text-gray-800 placeholder:text-[0.8125rem] lg:text-sm"
                 {...register("beneficiaryName")}
               />
-              <Input
+              <FloatingLabelInput
                 label="Phone"
-                labelClassName="text-gray-600"
                 type="tel"
                 leftIcon={<TbPhoneCall className="h-4 md:h-5 w-4 md:w-5" />}
                 placeholder="07..."
                 error={errors.beneficiaryPhone?.message}
+                className="min-h-11 rounded-xl text-base font-medium text-gray-800 placeholder:text-[0.8125rem] lg:text-sm"
                 {...register("beneficiaryPhone")}
               />
-              <Input
+              <FloatingLabelInput
                 label="Relationship"
-                labelClassName="text-gray-600"
                 placeholder="e.g. Spouse, Parent"
                 error={errors.beneficiaryRelationship?.message}
                 wrapperClassName="sm:col-span-2"
+                className="min-h-11 rounded-xl text-base font-medium text-gray-800 placeholder:text-[0.8125rem] lg:text-sm"
                 {...register("beneficiaryRelationship")}
               />
             </div>

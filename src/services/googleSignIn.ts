@@ -1,5 +1,5 @@
 import { api, apiUrl } from '@/services/api';
-import type { AuthUser, WorkspaceKey } from '@/lib/workspaces';
+import type { AuthUser } from '@/lib/workspaces';
 
 /**
  * Google sign-in for the portal. The browser keeps a one-time secret and sends
@@ -7,7 +7,7 @@ import type { AuthUser, WorkspaceKey } from '@/lib/workspaces';
  */
 const PENDING_KEY = 'clingrow.googleSignIn';
 
-type Pending = { verifier: string; workspace: WorkspaceKey; returnTo?: string };
+type Pending = { verifier: string; returnTo?: string };
 export type GoogleReturn = { code?: string; error?: string };
 
 const errorMessages: Record<string, string> = {

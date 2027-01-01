@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -22,29 +28,18 @@ import { useAuthStore } from "@/store/auth";
 import { Button } from "@/components/ui/Button";
 import FloatingLabelInput from "@/components/ui/FloatingLabelInput";
 import Checkbox from "@/components/ui/Checkbox";
-import { RadioGroup, type RadioOption } from "@/components/ui/Radio";
 import {
   AuthPageShell,
   AuthErrorBanner,
   AuthLogoHeader,
 } from "@/components/auth/AuthPageShell";
 import { constitutionReturnTo } from "@/lib/constitutionReview";
-import {
-  canAccessWorkspace,
-  defaultRouteForUser,
-  routeForWorkspace,
-  workspaceLabels,
-  type AuthUser,
-  type WorkspaceKey,
-} from "@/lib/workspaces";
+import { signInRouteForUser, type AuthUser } from "@/lib/workspaces";
 
 const rememberedIdentifier =
   localStorage.getItem("clingrow.rememberedIdentifier") ?? "";
 const shouldRememberIdentifier =
   localStorage.getItem("clingrow.rememberIdentifier") === "true";
-const rememberedWorkspace =
-  (localStorage.getItem("clingrow.intendedWorkspace") as WorkspaceKey | null) ??
-  "member";
 
 function prefilledLoginIdentifier(searchParams: URLSearchParams) {
   const fromQuery =
@@ -60,12 +55,6 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-const workspaceOptions: ReadonlyArray<RadioOption<WorkspaceKey>> = [
-  { value: "member", label: "Member Portal" },
-  { value: "officials", label: "Officials Portal" },
-  // { value: "admin", label: "Admin Portal" },
-];
-
 function apiErrorMessage(error: unknown) {
   if (typeof error === "object" && error && "response" in error) {
     const response = (
@@ -80,19 +69,12 @@ function apiErrorMessage(error: unknown) {
   return "Login failed. Please try again or contact support";
 }
 
-function preferredWorkspaceForUser(user: AuthUser): WorkspaceKey {
-  // if (canAccessWorkspace(user, "admin")) return "admin";
-  if (canAccessWorkspace(user, "officials")) return "officials";
-  return "member";
-}
-
 export function LoginPage() {
   const [apiError, setApiError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberIdentifier, setRememberIdentifier] = useState(
     shouldRememberIdentifier,
   );
-  const [workspace, setWorkspace] = useState<WorkspaceKey>(rememberedWorkspace);
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
   const status = useAuthStore((s) => s.status);
@@ -123,32 +105,10 @@ export function LoginPage() {
 
   function finishSignIn(
     data: { token: string; user: AuthUser },
-    chosenWorkspace: WorkspaceKey,
-    destinationOverride?: string | null,
+    destination?: string | null,
   ) {
-    const signedInUser = data.user;
-    const workspaceAllowed = canAccessWorkspace(signedInUser, chosenWorkspace);
-    const fallbackDestination = defaultRouteForUser(signedInUser);
-    const destination =
-      destinationOverride ??
-      (workspaceAllowed
-        ? routeForWorkspace(signedInUser, chosenWorkspace)
-        : fallbackDestination);
-
-    localStorage.setItem(
-      "clingrow.intendedWorkspace",
-      workspaceAllowed
-        ? chosenWorkspace
-        : preferredWorkspaceForUser(signedInUser),
-    );
-
-    setAuth(data.token, signedInUser);
-    navigate(
-      destination && destination !== "/login"
-        ? destination
-        : fallbackDestination,
-      { replace: true },
-    );
+    setAuth(data.token, data.user);
+    navigate(destination ?? signInRouteForUser(data.user), { replace: true });
   }
 
   // Show the Google button only when the server has it set up.
@@ -190,15 +150,8 @@ export function LoginPage() {
     }
     finishGoogleSignIn(googleReturn.code, pending.verifier).then(
       (data) =>
-        finishSignIn(
-          data,
-          pending.workspace,
-          constitutionReturnTo(pending.returnTo ?? null),
-        ),
-      (error) => {
-        setWorkspace(pending.workspace);
-        fail(apiErrorMessage(error));
-      },
+        finishSignIn(data, constitutionReturnTo(pending.returnTo ?? null)),
+      (error) => fail(apiErrorMessage(error)),
     );
     // Runs once for the address this page opened with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -208,7 +161,7 @@ export function LoginPage() {
     setApiError("");
     setGoogleBusy(true);
     try {
-      await startGoogleSignIn({ workspace, returnTo: returnTo ?? undefined });
+      await startGoogleSignIn({ returnTo: returnTo ?? undefined });
     } catch {
       setApiError(googleErrorMessage());
       setGoogleBusy(false);
@@ -216,7 +169,7 @@ export function LoginPage() {
   }
 
   if (status === "ready" && token) {
-    return <Navigate to={returnTo ?? defaultRouteForUser(user)} replace />;
+    return <Navigate to={returnTo ?? signInRouteForUser(user)} replace />;
   }
 
   const submit = handleSubmit(async (values) => {
@@ -237,7 +190,7 @@ export function LoginPage() {
         localStorage.removeItem("clingrow.rememberedIdentifier");
       }
 
-      finishSignIn(data, workspace, returnTo);
+      finishSignIn(data, returnTo);
     } catch (error) {
       setApiError(apiErrorMessage(error));
     }
@@ -247,11 +200,8 @@ export function LoginPage() {
     <AuthPageShell>
       <AuthLogoHeader />
       <div className="pb-1 text-center">
-        <h1 className="font-google text-xl font-bold tracking-tight text-gray-900 lg:text-[1.375rem]">
-          Sign in to your account
-        </h1>
-        <p className="mt-1 text-sm text-gray-600">
-          Clin-Grow Welfare self-service portal
+        <p className="mt-0.5 text-xs font-medium text-gray-900 lg:text-[0.9rem]">
+          Sign in to access your Clin-Grow Welfare account
         </p>
       </div>
 
@@ -265,18 +215,6 @@ export function LoginPage() {
         <AuthErrorBanner message="Your session has expired. Please sign in again." />
       ) : null}
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 px-1 lg:px-4 justify-center">
-        <RadioGroup<WorkspaceKey>
-          name="workspace"
-          value={workspace}
-          onChange={setWorkspace}
-          options={workspaceOptions}
-          ariaLabel="Sign in workspace"
-          size="md"
-          variant="white"
-        />
-      </div>
-
       <form onSubmit={submit} className="pt-5 flex flex-col gap-2" noValidate>
         <div className="flex flex-col gap-4">
           <FloatingLabelInput
@@ -289,7 +227,7 @@ export function LoginPage() {
             error={errors.identifier?.message}
             autoComplete="username"
             autoFocus
-            className="min-h-11 rounded-xl text-base font-semibold text-gray-800 lg:text-[0.95rem]"
+            className="min-h-11 rounded-xl text-[0.8rem] font-medium text-gray-800 placeholder:text-[0.8125rem] lg:text-sm"
             {...register("identifier")}
           />
 
@@ -312,7 +250,7 @@ export function LoginPage() {
             data-testid="login-password"
             error={errors.password?.message}
             autoComplete="current-password"
-            className="min-h-11 rounded-xl text-base font-semibold text-gray-800 lg:text-[0.95rem]"
+            className="min-h-11 rounded-xl text-[0.8rem] font-medium text-gray-800 placeholder:text-[0.8125rem] lg:text-sm"
             {...register("password")}
           />
 
@@ -325,7 +263,7 @@ export function LoginPage() {
             />
             <Link
               to="/forgot-password"
-              className="text-[0.75rem] lg:text-[0.875rem] font-semibold text-brand-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors"
+              className="text-xs font-semibold text-brand-800 hover:text-brand-700 lg:text-[0.8125rem] hover:underline underline-offset-4 transition-colors"
             >
               Forgot password?
             </Link>
@@ -342,13 +280,13 @@ export function LoginPage() {
           loadingText="Signing in…"
           data-testid="login-submit"
         >
-          <div className="flex items-center font-google text-[0.75rem] md:text-[0.8125rem] lg:text-[0.875rem] justify-center gap-2">
+          <div className="flex items-center font-google text-[0.75rem] md:text-[0.8125rem] lg:text-[0.8125rem] justify-center gap-2">
             {isSubmitting ? (
               <PiSignInDuotone className="w-[1.1rem] h-[1.1rem] lg:w-5 lg:h-5" />
             ) : (
               <>
                 <PiSignInDuotone className="w-[1.1rem] h-[1.1rem] lg:w-5 lg:h-5" />
-                <span>Sign in to {workspaceLabels[workspace]}</span>
+                <span>Sign in</span>
                 <FiArrowRight className="h-4 w-4" aria-hidden="true" />
               </>
             )}
@@ -362,11 +300,11 @@ export function LoginPage() {
               role="separator"
               aria-label="or"
             >
-              <span className="h-px flex-1 bg-gray-200" />
-              <span className="text-[0.75rem] lg:text-[0.8125rem] font-medium text-gray-500">
+              <span className="h-px flex-1 bg-gray-300" />
+              <span className="text-[0.75rem] lg:text-[0.8125rem] font-medium text-gray-700">
                 or
               </span>
-              <span className="h-px flex-1 bg-gray-200" />
+              <span className="h-px flex-1 bg-gray-300" />
             </div>
             <button
               type="button"
@@ -374,7 +312,7 @@ export function LoginPage() {
               disabled={googleBusy || isSubmitting}
               aria-busy={googleBusy}
               data-testid="login-google"
-              className="flex w-full items-center justify-center gap-2.5 rounded-full border border-gray-300 bg-white py-[0.6rem] md:py-2.5 lg:py-3 font-google text-[0.75rem] md:text-[0.8125rem] lg:text-[0.875rem] font-medium text-gray-800 shadow-xs transition-colors hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-70"
+              className="flex w-full items-center justify-center gap-2.5 rounded-full border border-gray-300 bg-white py-[0.6rem] md:py-2.5 lg:py-3 font-google text-[0.75rem] md:text-[0.8125rem] lg:text-[0.8125rem] font-medium text-gray-800 shadow-xs transition-colors hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-70"
             >
               {googleBusy ? (
                 <span
@@ -394,11 +332,11 @@ export function LoginPage() {
           </>
         ) : null}
 
-        <p className="text-center text-xs md:text-[0.875rem] lg:text-[0.875rem] text-ink-500 pt-3 lg:pt-4">
+        <p className="pt-3 text-center text-xs text-gray-800 lg:text-[0.8125rem]">
           Are you a new member?{" "}
           <Link
             to="/register"
-            className="text-xs lg:text-sm underline  font-semibold text-brand-700 underline-offset-4 hover:text-red-600 hover:underline"
+            className="underline font-semibold text-brand-800 underline-offset-4 hover:text-red-600 hover:underline"
           >
             Register Now
           </Link>
@@ -407,7 +345,7 @@ export function LoginPage() {
       {/* <p className="mt-4 text-center text-[0.875rem] lg:text-[0.875rem]">
         <Link
           to="/constitution-suggestions"
-          className="font-semibold text-brand-700 underline underline-offset-4"
+          className="font-semibold text-brand-800 underline underline-offset-4"
         >
           Suggest a constitution amendment
         </Link>

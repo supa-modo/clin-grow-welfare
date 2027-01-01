@@ -87,22 +87,24 @@ const FloatingLabelInput = forwardRef<
             aria-describedby={
               clsx(describedBy, message && messageId) || undefined
             }
-            className={twMerge(clsx(
-              "peer w-full rounded-[0.6rem] border px-4 py-2 text-sm transition-all duration-300",
-              "focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600",
-              "placeholder:font-normal",
-              // The placeholder shows only once the label has moved out of its way.
-              alwaysFloat
-                ? "placeholder:text-gray-400"
-                : "placeholder:text-transparent focus:placeholder:text-gray-400",
-              "disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-ink-500",
-              leftIcon && "pl-11",
-              rightIcon && "pr-11",
-              error
-                ? "border-red-400 bg-red-50 text-red-900"
-                : "border-gray-400/70 bg-white text-ink-900",
-              className,
-            ))}
+            className={twMerge(
+              clsx(
+                "peer w-full rounded-[0.6rem] border px-4 py-2 text-sm transition-all duration-300",
+                "focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600",
+                "placeholder:font-normal",
+                // The placeholder shows only once the label has moved out of its way.
+                alwaysFloat
+                  ? "placeholder:text-gray-400"
+                  : "placeholder:text-transparent focus:placeholder:text-gray-400",
+                "disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-ink-500",
+                leftIcon && "pl-11",
+                rightIcon && "pr-11",
+                error
+                  ? "border-red-400 bg-red-50 text-red-900"
+                  : "border-gray-400/70 bg-white text-ink-900",
+                className,
+              ),
+            )}
           />
 
           {leftIcon ? (
@@ -114,7 +116,7 @@ const FloatingLabelInput = forwardRef<
           <label
             htmlFor={inputId}
             className={clsx(
-              "pointer-events-none absolute left-2.5 top-0 max-w-[calc(100%-1.25rem)] origin-left -translate-y-1/2 scale-[0.86] truncate px-1 text-sm leading-5",
+              "pointer-events-none absolute left-2.5 top-0 max-w-[calc(100%-1.25rem)] origin-left rounded -translate-y-1/2 scale-[0.86] truncate px-1 text-[0.8rem] lg:text-sm leading-5",
               NOTCH,
               "transition-all duration-150 ease-out motion-reduce:transition-none",
               // Resting inside the empty field. The focus and autofill rules lift it again.
@@ -127,7 +129,9 @@ const FloatingLabelInput = forwardRef<
                 rightIcon &&
                   "peer-placeholder-shown:max-w-[calc(100%-5rem)] peer-focus:max-w-[calc(100%-1.25rem)]",
               ],
-              error ? "text-red-600" : "text-ink-500 peer-focus:text-primary-700",
+              error
+                ? "text-red-600"
+                : "text-ink-500 peer-focus:text-primary-700",
               labelClassName,
             )}
           >
@@ -159,14 +163,14 @@ const FloatingLabelInput = forwardRef<
         {error ? (
           <p
             id={messageId}
-            className="mt-1.5 pl-2 text-xs font-medium text-red-600"
+            className="mt-1.5 pl-2 text-[0.8rem] lg:text-xs font-medium text-red-600"
           >
             {error}
           </p>
         ) : helperText ? (
           <p
             id={messageId}
-            className="mt-1.5 text-sm text-ink-500"
+            className="mt-1.5 text-[0.8rem] lg:text-sm text-ink-500"
           >
             {helperText}
           </p>

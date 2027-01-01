@@ -23,6 +23,7 @@ import { useAuthStore } from "@/store/auth";
 import { MemberAvatar } from "@/components/member/MemberAvatar";
 import {
   availableWorkspaces,
+  rememberWorkspace,
   workspaceLabels,
   workspaceRoutes,
   type WorkspaceKey,
@@ -300,6 +301,7 @@ export function MemberTopBar() {
                           type="button"
                           onClick={() => {
                             setProfileOpen(false);
+                            rememberWorkspace(ws);
                             if (ws !== currentWorkspace)
                               navigate(workspaceRoutes[ws]);
                           }}

@@ -61,7 +61,7 @@ function AuthBackground() {
         height={1165}
         fetchPriority="high"
         decoding="async"
-        className="h-auto w-full opacity-55 [mask-image:linear-gradient(to_bottom,transparent,black_20%,black_60%,transparent)] lg:h-full lg:object-cover lg:object-[50%_30%] lg:opacity-45 lg:[mask-image:linear-gradient(to_bottom,transparent,black_35%,black_60%,transparent_92%)]"
+        className="h-auto w-full opacity-35 [mask-image:linear-gradient(to_bottom,transparent,black_20%,black_60%,transparent)] lg:h-full lg:object-cover lg:object-[50%_30%] lg:opacity-15 lg:[mask-image:linear-gradient(to_bottom,transparent,black_65%,black_10%,transparent_93%)]"
       />
     </div>
   );
@@ -75,7 +75,7 @@ function AuthFooter() {
     <footer className="relative z-10 flex flex-col items-center gap-2 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 text-center">
       <nav
         aria-label="Footer"
-        className="flex items-center gap-3 text-[0.8125rem] font-medium lg:text-sm"
+        className="flex items-center gap-3 text-[0.7rem] font-normal lg:text-xs"
       >
         <Link to="/" className={footerLinkClass}>
           Homepage
@@ -85,7 +85,7 @@ function AuthFooter() {
           Privacy Policy
         </Link>
       </nav>
-      <p className="text-xs leading-5 text-gray-500">
+      <p className="text-[0.7rem] leading-5 text-gray-600 lg:text-xs">
         © {new Date().getFullYear()} Clin-Grow Welfare Group. All rights
         reserved.
       </p>
@@ -93,7 +93,7 @@ function AuthFooter() {
   );
 }
 
-/** White page with a centred card. The footer stays at the bottom at any height. */
+/** White page with centred content. The footer stays at the bottom at any height. */
 export function AuthPageShell({
   children,
   cardClassName = "px-5 py-6 md:px-7 md:py-7",
@@ -114,7 +114,7 @@ export function AuthPageShell({
         <main className="relative z-10 flex flex-1 items-center justify-center px-4 pb-6 pt-[calc(34vw+env(safe-area-inset-top))] lg:pt-6">
           <div className={`w-full ${contentMaxWidth} auth-animate`}>
             <div
-              className={`rounded-2xl border border-gray-200/80 bg-white shadow-[0_12px_40px_-12px_rgba(15,23,42,0.18)] ${cardClassName}`}
+              className={`rounded-2xl ${cardClassName}`}
             >
               {children}
             </div>
