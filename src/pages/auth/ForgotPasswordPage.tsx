@@ -6,13 +6,12 @@ import { TbChevronLeft, TbMailFilled } from "react-icons/tb";
 
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
+import FloatingLabelInput from "@/components/ui/FloatingLabelInput";
 import {
   AuthErrorBanner,
   AuthLogoHeader,
   AuthPageShell,
 } from "@/components/auth/AuthPageShell";
-import { forgotAuthHighlights } from "@/components/auth/authHighlights";
 
 export function ForgotPasswordPage() {
   const [identifier, setIdentifier] = useState("");
@@ -40,11 +39,7 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <AuthPageShell
-      heading="Account recovery"
-      sub="Request a secure link to reset your password and restore access."
-      highlights={forgotAuthHighlights}
-    >
+    <AuthPageShell>
       <AuthLogoHeader />
 
       {submitted ? (
@@ -80,9 +75,8 @@ export function ForgotPasswordPage() {
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4 pt-2" noValidate>
             <div className="flex flex-col gap-4 px-1 lg:px-4">
-              <Input
+              <FloatingLabelInput
                 label="Email or phone"
-                labelClassName="text-gray-600"
                 type="text"
                 inputMode="email"
                 leftIcon={<TbMailFilled className="h-5 w-5" />}
@@ -90,6 +84,7 @@ export function ForgotPasswordPage() {
                 onChange={(event) => setIdentifier(event.target.value)}
                 placeholder="your-email@example.com or 07..."
                 required
+                className="min-h-11 rounded-xl text-base font-medium text-gray-800 placeholder:text-[0.8125rem] lg:text-sm"
               />
             </div>
 

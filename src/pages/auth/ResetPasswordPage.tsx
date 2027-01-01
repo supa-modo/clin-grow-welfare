@@ -8,13 +8,12 @@ import { TbChevronLeft } from "react-icons/tb";
 
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
+import FloatingLabelInput from "@/components/ui/FloatingLabelInput";
 import {
   AuthErrorBanner,
   AuthLogoHeader,
   AuthPageShell,
 } from "@/components/auth/AuthPageShell";
-import { resetAuthHighlights } from "@/components/auth/authHighlights";
 
 function apiErrorMessage(error: unknown) {
   if (typeof error === "object" && error && "response" in error) {
@@ -69,11 +68,7 @@ export function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <AuthPageShell
-        heading="Reset link expired"
-        sub="Request a fresh password reset link to continue safely."
-        highlights={resetAuthHighlights}
-      >
+      <AuthPageShell>
         <AuthLogoHeader />
         <div className="py-4 text-center">
           <h2 className="mb-2 font-google text-base font-extrabold text-brand-700 md:text-[1.1rem]">
@@ -94,11 +89,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <AuthPageShell
-      heading="Set a new password"
-      sub="Create a strong password that helps keep your account secure."
-      highlights={resetAuthHighlights}
-    >
+    <AuthPageShell>
       <AuthLogoHeader />
 
       {success ? (
@@ -134,33 +125,31 @@ export function ResetPasswordPage() {
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4 pt-2" noValidate>
             <div className="flex flex-col gap-4 px-1 lg:px-4">
-              <Input
+              <FloatingLabelInput
                 label="New password"
-                labelClassName="text-gray-600"
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Minimum 8 characters"
                 leftIcon={<PiPasswordDuotone className="h-4 w-4 text-gray-600" />}
                 rightIcon={showPassword ? <FaEyeSlash className="h-4 w-4" /> : <FaEye className="h-4 w-4" />}
-                OnClickRightIcon={() => setShowPassword((value) => !value)}
+                onClickRightIcon={() => setShowPassword((value) => !value)}
                 rightIconAriaLabel={showPassword ? "Hide password" : "Show password"}
                 required
-                className="font-bold text-gray-800 placeholder:font-normal"
+                className="min-h-11 rounded-xl text-base font-medium text-gray-800 placeholder:text-[0.8125rem] lg:text-sm"
               />
-              <Input
+              <FloatingLabelInput
                 label="Confirm password"
-                labelClassName="text-gray-600"
                 type={showConfirm ? "text" : "password"}
                 value={confirm}
                 onChange={(event) => setConfirm(event.target.value)}
                 placeholder="Repeat your new password"
                 leftIcon={<PiPasswordDuotone className="h-4 w-4 text-gray-600" />}
                 rightIcon={showConfirm ? <FaEyeSlash className="h-4 w-4" /> : <FaEye className="h-4 w-4" />}
-                OnClickRightIcon={() => setShowConfirm((value) => !value)}
+                onClickRightIcon={() => setShowConfirm((value) => !value)}
                 rightIconAriaLabel={showConfirm ? "Hide password" : "Show password"}
                 required
-                className="font-bold text-gray-800 placeholder:font-normal"
+                className="min-h-11 rounded-xl text-base font-medium text-gray-800 placeholder:text-[0.8125rem] lg:text-sm"
               />
             </div>
 

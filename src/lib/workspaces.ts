@@ -70,6 +70,21 @@ export function routeForWorkspace(user: AuthUser | null, workspace: WorkspaceKey
   return workspaceRoutes[workspace];
 }
 
+const LAST_WORKSPACE_KEY = 'clingrow.intendedWorkspace';
+
+/** Keeps the portal a person switched to, so their next sign-in opens it. */
+export function rememberWorkspace(workspace: WorkspaceKey) {
+  localStorage.setItem(LAST_WORKSPACE_KEY, workspace);
+}
+
+/** Where sign-in leads: the portal last used here if the person may open it, else their usual one. */
+export function signInRouteForUser(user: AuthUser | null) {
+  const last = localStorage.getItem(LAST_WORKSPACE_KEY) as WorkspaceKey | null;
+  return last && last in workspaceRoutes && canAccessWorkspace(user, last)
+    ? routeForWorkspace(user, last)
+    : defaultRouteForUser(user);
+}
+
 const roleDisplayNames: Record<string, string> = {
   SystemAdmin: 'System Administrator',
   AssistantSecretary: 'Assistant Secretary',

@@ -4,6 +4,7 @@ import { FiChevronDown, FiLogOut, FiMenu } from "react-icons/fi";
 import { TbLayoutDashboard } from "react-icons/tb";
 import {
   availableWorkspaces,
+  rememberWorkspace,
   workspaceLabels,
   workspaceRoutes,
   type WorkspaceKey,
@@ -51,6 +52,7 @@ export function Header({ workspaceLabel, roleLabel }: HeaderProps) {
 
   const switchWorkspace = (workspace: WorkspaceKey) => {
     setProfileOpen(false);
+    rememberWorkspace(workspace);
     if (workspace !== currentWorkspace) navigate(workspaceRoutes[workspace]);
   };
 

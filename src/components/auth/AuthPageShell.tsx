@@ -1,13 +1,7 @@
 import type { ReactNode } from "react";
-import AuthLeftPanel from "@/components/ui/AuthLeftPanel";
-import { LegalLinks } from "@/components/legal/LegalLinks";
-
-export const AUTH_CARD_CLASS = "backdrop-blur-xs";
+import { Link } from "react-router-dom";
 
 type AuthPageShellProps = {
-  heading: ReactNode;
-  sub: string;
-  highlights: string[];
   children: ReactNode;
   cardClassName?: string;
   contentMaxWidth?: string;
@@ -15,7 +9,10 @@ type AuthPageShellProps = {
 
 export function AuthErrorBanner({ message }: { message: string }) {
   return (
-    <div className="mx-1 mt-1 flex items-center gap-2 rounded-lg lg:rounded-xl border border-red-200 bg-red-50 px-3 py-1 lg:py-2 text-[0.75rem] md:text-[0.8125rem] lg:text-[0.875rem] text-red-600 lg:mx-3">
+    <div
+      role="alert"
+      className="mx-1 mt-1 flex items-center gap-2 rounded-lg lg:rounded-xl border border-red-200 bg-red-50 px-3 py-1 lg:py-2 text-[0.75rem] md:text-[0.8125rem] lg:text-[0.875rem] text-red-600 lg:mx-3"
+    >
       <svg
         className="h-4 w-4 shrink-0"
         fill="currentColor"
@@ -39,19 +36,68 @@ export function AuthLogoHeader() {
       <img
         src="/logo.webp"
         alt="Clin-Grow Welfare Group logo"
-        className="h-auto w-28"
+        className="h-auto w-24 lg:w-28"
       />
     </div>
   );
 }
 
+/**
+ * Group photo that fades into the white page above and below. On small screens
+ * it is a band at the top, so the card does not cover everyone in it.
+ */
+function AuthBackground() {
+  return (
+    <div
+      className="pointer-events-none fixed inset-x-0 top-0 h-lvh overflow-hidden"
+      aria-hidden="true"
+    >
+      <img
+        src="/login-background-1920.webp"
+        srcSet="/login-background-960.webp 960w, /login-background-1920.webp 1920w"
+        sizes="100vw"
+        alt=""
+        width={1920}
+        height={1165}
+        fetchPriority="high"
+        decoding="async"
+        className="h-auto w-full opacity-35 [mask-image:linear-gradient(to_bottom,transparent,black_20%,black_60%,transparent)] lg:h-full lg:object-cover lg:object-[50%_30%] lg:opacity-15 lg:[mask-image:linear-gradient(to_bottom,transparent,black_65%,black_10%,transparent_93%)]"
+      />
+    </div>
+  );
+}
+
+const footerLinkClass =
+  "text-gray-600 underline-offset-4 transition-colors hover:text-gray-900 hover:underline";
+
+function AuthFooter() {
+  return (
+    <footer className="relative z-10 flex flex-col items-center gap-2 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 text-center">
+      <nav
+        aria-label="Footer"
+        className="flex items-center gap-3 text-[0.7rem] font-normal lg:text-xs"
+      >
+        <Link to="/" className={footerLinkClass}>
+          Homepage
+        </Link>
+        <div className="w-px h-3 bg-gray-300" />
+        <Link to="/privacy" className={footerLinkClass}>
+          Privacy Policy
+        </Link>
+      </nav>
+      <p className="text-[0.7rem] leading-5 text-gray-600 lg:text-xs">
+        © {new Date().getFullYear()} Clin-Grow Welfare Group. All rights
+        reserved.
+      </p>
+    </footer>
+  );
+}
+
+/** White page with centred content. The footer stays at the bottom at any height. */
 export function AuthPageShell({
-  heading,
-  sub,
-  highlights,
   children,
-  cardClassName = "px-6 py-6 md:py-7 lg:px-7 lg:pb-8 lg:pt-6",
-  contentMaxWidth = "max-w-lg",
+  cardClassName = "px-5 py-6 md:px-7 md:py-7",
+  contentMaxWidth = "max-w-[28rem]",
 }: AuthPageShellProps) {
   return (
     <>
@@ -61,37 +107,20 @@ export function AuthPageShell({
           to   { opacity: 1; transform: translateY(0); }
         }
         .auth-animate { animation: authFadeUp 0.35s cubic-bezier(0.4,0,0.2,1) both; }
+        @media (prefers-reduced-motion: reduce) { .auth-animate { animation: none; } }
       `}</style>
-      <div className="relative flex min-h-dvh flex-col bg-brand-50 lg:h-dvh lg:max-h-dvh lg:overflow-hidden lg:flex-row">
-        <AuthLeftPanel heading={heading} sub={sub} highlights={highlights} />
-
-        <div className="relative z-10 -mx-2 flex min-h-dvh flex-1 flex-col overflow-hidden lg:mx-0 lg:h-full lg:min-h-0 lg:w-1/2 lg:shrink-0">
-          <div
-            className="pointer-events-none absolute inset-0 scale-105 bg-cover bg-center bg-no-repeat opacity-[0.32]"
-            style={{ backgroundImage: 'url("/welfare.jpg")' }}
-            aria-hidden
-          />
-          {/* <div
-            className="pointer-events-none absolute inset-0 bg-linear-to-br from-white/93 via-white/90 to-brand-50/92"
-            aria-hidden
-          /> */}
-          <div
-            className="pointer-events-none absolute inset-0 bg-white/90"
-            aria-hidden
-          />
-
-          <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-2 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] md:px-3 lg:px-6 lg:py-10">
-            <div className={`w-full ${contentMaxWidth} auth-animate`}>
-              <div className={`${AUTH_CARD_CLASS} ${cardClassName}`}>
-                {children}
-              </div>
-              <LegalLinks className="mt-6 justify-center text-xs lg:text-[0.875rem]" />
-              <p className="mt-2 text-center text-[0.75rem] leading-relaxed text-gray-400 md:text-xs lg:text-[0.875rem]">
-                © {new Date().getFullYear()} Clin-Grow Welfare Group.
-              </p>
+      <div className="relative flex min-h-dvh flex-col bg-white">
+        <AuthBackground />
+        <main className="relative z-10 flex flex-1 items-center justify-center px-4 pb-6 pt-[calc(34vw+env(safe-area-inset-top))] lg:pt-6">
+          <div className={`w-full ${contentMaxWidth} auth-animate`}>
+            <div
+              className={`rounded-2xl ${cardClassName}`}
+            >
+              {children}
             </div>
           </div>
-        </div>
+        </main>
+        <AuthFooter />
       </div>
     </>
   );
