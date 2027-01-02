@@ -30,12 +30,25 @@ export type AdminUser = {
   roles: AdminRole[];
   createdAt: string;
   lastLoginAt?: string | null;
+  /** Empty for sign-ins made before this was recorded. */
+  lastLoginClient?: "portal" | "app" | null;
+  lastPortalSeenAt?: string | null;
+  lastAppSeenAt?: string | null;
+};
+
+/** Active accounts, counted from the requests they make. */
+export type UserActivity = {
+  accounts: number;
+  app30Days: number;
+  app7Days: number;
+  portal30Days: number;
+  portal7Days: number;
 };
 
 export const userAdminApi = {
   async listUsers(search?: string) {
     const { data } = await api.get("/users", { params: search ? { search } : undefined });
-    return data as { data: AdminUser[] };
+    return data as { data: AdminUser[]; activity?: UserActivity };
   },
 
   async listRoles() {

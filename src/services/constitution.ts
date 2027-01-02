@@ -43,6 +43,8 @@ export type ConstitutionVersionSummary = {
 export type ConstitutionVersionsResponse = {
   versions: ConstitutionVersionSummary[];
   acknowledgements: { members: number; accepted: number; pending: number };
+  /** Members told about the version in force. Missing for versions published before this was recorded. */
+  notices?: { members: number; notified: number; emailed: number } | null;
 };
 
 export const constitutionApi = {
@@ -61,7 +63,7 @@ export const constitutionApi = {
     if (input.label) body.append('label', input.label);
     if (input.notes) body.append('notes', input.notes);
     body.append('confirm', 'true');
-    return (await api.post<{ version: ConstitutionVersionSummary }>('/constitution/versions', body, { timeout: 60000 })).data.version;
+    return (await api.post<{ version: ConstitutionVersionSummary & { membersToNotify?: number } }>('/constitution/versions', body, { timeout: 60000 })).data.version;
   },
   openCurrentFile: async () => {
     const response = await api.get<Blob>('/constitution/file', { responseType: 'blob', timeout: 60000 });

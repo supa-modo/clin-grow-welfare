@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { FiRefreshCw, FiSave } from "react-icons/fi";
-import { TbUserCog } from "react-icons/tb";
-import { AdminPageLayout, AdminPageMain } from "@/layouts/AdminPageLayout";
+import { PiUsersThreeDuotone } from "react-icons/pi";
+import { TbDeviceMobile, TbUserCog, TbWorld } from "react-icons/tb";
+import { AdminPageLayout, AdminPageMain, AdminPageStatsGrid } from "@/layouts/AdminPageLayout";
 import { PageHeader } from "@/components/ui/PageHeader";
 import DataTable, { type Column } from "@/components/ui/DataTable";
 import { Badge } from "@/components/ui/Badge";
+import { StatCard } from "@/components/ui/StatCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -12,7 +14,7 @@ import ToggleSwitch from "@/components/ui/ToggleSwitch";
 import { NotificationModal } from "@/components/ui/NotificationModal";
 import { useUiStore } from "@/store/uiStore";
 import { useAuthStore } from "@/store/auth";
-import { userAdminApi, type AdminRole, type AdminUser } from "@/services/userAdminApi";
+import { userAdminApi, type AdminRole, type AdminUser, type UserActivity } from "@/services/userAdminApi";
 
 const OFFICIAL_ROLES = new Set([
   "Secretary",
@@ -22,6 +24,32 @@ const OFFICIAL_ROLES = new Set([
   "NominatedSignatory",
   "InternalAuditor",
 ]);
+
+const dateTime = (value: string) =>
+  new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(value));
+
+const CLIENTS = {
+  app: { label: "Mobile app", icon: TbDeviceMobile },
+  portal: { label: "Web portal", icon: TbWorld },
+};
+
+function LastLogin({ user }: { user: AdminUser }) {
+  if (!user.lastLoginAt) return <span className="text-sm text-ink-400">Never</span>;
+  const client = user.lastLoginClient ? CLIENTS[user.lastLoginClient] : null;
+  return (
+    <div className="whitespace-nowrap">
+      <p className="text-sm text-ink-800">{dateTime(user.lastLoginAt)}</p>
+      {client ? (
+        <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-500">
+          <client.icon className="h-4 w-4" aria-hidden />
+          {client.label}
+        </p>
+      ) : (
+        <p className="mt-0.5 text-xs text-ink-400">Source not recorded</p>
+      )}
+    </div>
+  );
+}
 
 function roleTone(role: string) {
   if (role === "SystemAdmin") return "danger" as const;
@@ -44,6 +72,7 @@ export function UserRolesPage() {
   const toastSuccess = useUiStore((s) => s.toastSuccess);
   const toastError = useUiStore((s) => s.toastError);
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [activity, setActivity] = useState<UserActivity | null>(null);
   const [roles, setRoles] = useState<AdminRole[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -69,6 +98,7 @@ export function UserRolesPage() {
         userAdminApi.listRoles(),
       ]);
       setUsers(userResult.data);
+      setActivity(userResult.activity ?? null);
       setRoles(roleResult.data);
     } catch (error) {
       toastError(apiError(error));
@@ -181,6 +211,21 @@ export function UserRolesPage() {
       render: (user) => <StatusBadge status={user.status} />,
     },
     {
+      key: "lastLogin",
+      header: "Last login",
+      render: (user) => <LastLogin user={user} />,
+    },
+    {
+      key: "mobileApp",
+      header: "Mobile app last used",
+      render: (user) =>
+        user.lastAppSeenAt ? (
+          <span className="whitespace-nowrap text-sm text-ink-800">{dateTime(user.lastAppSeenAt)}</span>
+        ) : (
+          <span className="text-sm text-ink-400">Not used</span>
+        ),
+    },
+    {
       key: "actions",
       header: "",
       render: (user) => (
@@ -202,9 +247,41 @@ export function UserRolesPage() {
     <AdminPageLayout className="pb-8">
       <PageHeader
         title="User roles"
-        subtitle="Promote members to official roles and review system access."
+        subtitle="Official roles, system access and last logins."
         action={<Button variant="secondary" icon={<FiRefreshCw />} onClick={() => void load(search)} disabled={loading}>Refresh</Button>}
       />
+      {activity ? (
+        <AdminPageStatsGrid>
+          <StatCard
+            icon={TbDeviceMobile}
+            iconColor="#1f7a76"
+            label="Mobile app users"
+            value={`${activity.app30Days} of ${activity.accounts}`}
+            subtitle="Used in the last 30 days"
+          />
+          <StatCard
+            icon={TbDeviceMobile}
+            iconColor="#16a34a"
+            label="Mobile app this week"
+            value={activity.app7Days}
+            subtitle="Used in the last 7 days"
+          />
+          <StatCard
+            icon={TbWorld}
+            iconColor="#2563eb"
+            label="Web portal users"
+            value={`${activity.portal30Days} of ${activity.accounts}`}
+            subtitle="Used in the last 30 days"
+          />
+          <StatCard
+            icon={PiUsersThreeDuotone}
+            iconColor="#475569"
+            label="Active accounts"
+            value={activity.accounts}
+            subtitle="Able to sign in"
+          />
+        </AdminPageStatsGrid>
+      ) : null}
       <AdminPageMain>
         {!canManageRoles ? (
           <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
