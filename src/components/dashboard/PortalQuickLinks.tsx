@@ -1,11 +1,11 @@
 import type { IconType } from "react-icons";
+import { RiUserAddLine } from "react-icons/ri";
 import {
   TbCalendarPlus,
   TbCashBanknote,
   TbCoins,
   TbFileAnalytics,
   TbReceipt,
-  TbUserPlus,
 } from "react-icons/tb";
 import { Link } from "react-router-dom";
 
@@ -22,7 +22,7 @@ const quickActions: QuickAction[] = [
     label: "Add member",
     note: "Register a new member",
     path: "/members?new=1",
-    icon: TbUserPlus,
+    icon: RiUserAddLine,
     permission: "officialsPortal.members.create",
   },
   {
@@ -85,7 +85,9 @@ export function PortalQuickLinks({
                 <Icon className="h-5 w-5" aria-hidden />
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold text-ink-900">{label}</span>
+                <span className="block text-sm font-semibold text-ink-900">
+                  {label}
+                </span>
                 <span className="block text-xs text-ink-500">{note}</span>
               </span>
             </Link>
