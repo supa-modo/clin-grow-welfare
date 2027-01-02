@@ -208,6 +208,11 @@ function Acceptance({ data }: { data: ConstitutionVersionsResponse }) {
               {pending} still to accept
             </p>
           ) : null}
+          {data.notices ? (
+            <p className="mt-1 text-xs text-ink-500">
+              Notified: {data.notices.notified} in the app and portal, {data.notices.emailed} by email
+            </p>
+          ) : null}
         </div>
       </div>
     </Panel>
@@ -275,7 +280,12 @@ export function ConstitutionVersionsPage() {
         label: label.trim() || undefined,
         notes: notes.trim() || undefined,
       });
-      toastSuccess(`Version ${version.version} published`, 'Members must accept it before they continue.');
+      toastSuccess(
+        `Version ${version.version} published`,
+        version.membersToNotify
+          ? `${version.membersToNotify} members are being notified to accept it.`
+          : 'Members must accept it before they continue.',
+      );
       setConfirmOpen(false);
       clearUpload();
       setTab('current');
@@ -471,7 +481,7 @@ export function ConstitutionVersionsPage() {
             {data?.acknowledgements.accepted
               ? ` The ${data.acknowledgements.accepted} acceptances of the current version are cleared.`
               : ''}{' '}
-            This cannot be undone.
+            All members are notified by email and in the portal and app. Mobile app users also get a phone notification. This cannot be undone.
           </>
         }
         confirmLabel="Publish"
